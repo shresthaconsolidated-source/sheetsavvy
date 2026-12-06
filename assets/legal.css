@@ -1,0 +1,18 @@
+:root { --green: #16a34a; --slate: #0f172a; --slate-600: #475569; --white: #fff; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--slate); background: #f8fafc; line-height: 1.65; }
+nav { background: var(--white); border-bottom: 1px solid #e2e8f0; }
+.nav-inner { max-width: 960px; margin: 0 auto; padding: 0.9rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+.logo { font-weight: 800; font-size: 1.25rem; color: var(--slate); text-decoration: none; }
+.logo span { color: var(--green); }
+.nav-cta { color: var(--green); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+main.legal { max-width: 760px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+main.legal h1 { font-size: 2rem; margin-bottom: 0.25rem; }
+main.legal h2 { font-size: 1.15rem; margin: 1.75rem 0 0.5rem; }
+main.legal p, main.legal li { color: var(--slate-600); margin-bottom: 0.75rem; }
+main.legal ul, main.legal ol { padding-left: 1.4rem; }
+main.legal a { color: var(--green); }
+.muted { color: #94a3b8; font-size: 0.85rem; }
+footer { background: var(--slate); padding: 2rem 1.5rem; color: #64748b; text-align: center; font-size: 0.8rem; }
+footer a { color: #94a3b8; text-decoration: none; margin: 0 0.4rem; }
+footer a:hover { color: var(--white); }

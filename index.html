@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sheet Savvy — Free Google Sheets Templates for Real People</title>
+  <meta name="description" content="Professional Google Sheets templates for budgeting, invoicing, taxes, landlords and bookkeeping. No subscription. No formulas to write. Works in any Google account." />
+  <meta name="keywords" content="google sheets template, budget tracker, invoice tracker, tax tracker, landlord spreadsheet, bookkeeping spreadsheet, free spreadsheet" />
+  <meta property="og:title" content="Sheet Savvy — Google Sheets Templates" />
+  <meta property="og:description" content="Professional, formula-free templates for budgets, invoices, taxes, rental properties and bookkeeping. Buy once, use forever." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="assets/og-preview.png" />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/" />
+  <style>
+    :root {
+      --green: #16a34a;
+      --green-light: #22c55e;
+      --green-dark: #15803d;
+      --slate: #0f172a;
+      --slate-700: #334155;
+      --slate-500: #64748b;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --white: #ffffff;
+      --radius: 12px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.08);
+      --shadow-lg: 0 8px 40px rgba(0,0,0,0.12);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--slate); background: var(--white); line-height: 1.6; }
+
+    /* ── NAV ── */
+    nav { position: sticky; top: 0; z-index: 100; background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); border-bottom: 1px solid var(--slate-200); padding: 0 1.5rem; }
+    .nav-inner { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 60px; }
+    .logo { font-size: 1.25rem; font-weight: 800; color: var(--slate); letter-spacing: -0.02em; text-decoration: none; }
+    .logo span { color: var(--green); }
+    .nav-cta { background: var(--green); color: var(--white); padding: 0.45rem 1.1rem; border-radius: 8px; font-weight: 600; font-size: 0.875rem; text-decoration: none; transition: background 0.15s; }
+    .nav-cta:hover { background: var(--green-dark); }
+
+    /* ── HERO ── */
+    .hero { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 40%, #bbf7d0 100%); padding: 5rem 1.5rem 4rem; text-align: center; }
+    .hero-badge { display: inline-block; background: #dcfce7; color: var(--green-dark); border: 1px solid #86efac; border-radius: 999px; font-size: 0.8rem; font-weight: 600; padding: 0.3rem 0.9rem; margin-bottom: 1.2rem; }
+    .hero h1 { font-size: clamp(2rem, 5vw, 3.25rem); font-weight: 900; color: var(--slate); line-height: 1.1; letter-spacing: -0.03em; max-width: 750px; margin: 0 auto 1rem; }
+    .hero h1 em { font-style: normal; color: var(--green); }
+    .hero p { font-size: 1.15rem; color: var(--slate-700); max-width: 560px; margin: 0 auto 2rem; }
+    .hero-actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+    .btn-primary { background: var(--green); color: var(--white); padding: 0.8rem 1.8rem; border-radius: 10px; font-weight: 700; font-size: 1rem; text-decoration: none; transition: transform 0.1s, background 0.15s; box-shadow: 0 4px 14px rgba(22,163,74,0.35); }
+    .btn-primary:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .btn-secondary { background: var(--white); color: var(--slate); padding: 0.8rem 1.8rem; border-radius: 10px; font-weight: 600; font-size: 1rem; text-decoration: none; border: 1.5px solid var(--slate-200); transition: border-color 0.15s; }
+    .btn-secondary:hover { border-color: var(--slate-500); }
+    .hero-stats { display: flex; gap: 2.5rem; justify-content: center; margin-top: 2.5rem; flex-wrap: wrap; }
+    .hero-stat { text-align: center; }
+    .hero-stat strong { display: block; font-size: 1.5rem; font-weight: 800; color: var(--slate); }
+    .hero-stat span { font-size: 0.8rem; color: var(--slate-500); font-weight: 500; }
+
+    /* ── SECTION WRAPPER ── */
+    section { padding: 5rem 1.5rem; }
+    .section-inner { max-width: 1100px; margin: 0 auto; }
+    .section-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--green); margin-bottom: 0.5rem; }
+    .section-title { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 800; color: var(--slate); letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+    .section-sub { font-size: 1rem; color: var(--slate-500); max-width: 540px; }
+
+    /* ── PRODUCTS GRID ── */
+    #templates { background: var(--white); }
+    .products-header { text-align: center; margin-bottom: 3rem; }
+    .products-header .section-sub { margin: 0 auto; }
+    .products-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+    .product-card { border: 1.5px solid var(--slate-200); border-radius: var(--radius); overflow: hidden; transition: box-shadow 0.2s, transform 0.15s; background: var(--white); display: flex; flex-direction: column; }
+    .product-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-3px); }
+    .product-card-img { width: 100%; aspect-ratio: 16/10; background: var(--slate-100); overflow: hidden; position: relative; }
+    .product-card-img img { width: 100%; height: 100%; object-fit: cover; }
+    .product-card-img .img-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; background: linear-gradient(135deg, #f0fdf4, #dcfce7); }
+    .product-card-body { padding: 1.25rem 1.25rem 1rem; flex: 1; display: flex; flex-direction: column; }
+    .product-badge { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 4px; margin-bottom: 0.6rem; background: #dcfce7; color: var(--green-dark); }
+    .product-title { font-size: 1.05rem; font-weight: 700; color: var(--slate); margin-bottom: 0.5rem; }
+    .product-desc { font-size: 0.875rem; color: var(--slate-500); line-height: 1.55; flex: 1; margin-bottom: 1rem; }
+    .product-features { list-style: none; margin-bottom: 1rem; }
+    .product-features li { font-size: 0.8rem; color: var(--slate-700); padding: 0.2rem 0; padding-left: 1.2rem; position: relative; }
+    .product-features li::before { content: "✓"; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+    .product-footer { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-top: 1px solid var(--slate-100); }
+    .price-block .price { font-size: 1.3rem; font-weight: 800; color: var(--slate); }
+    .price-block .price-compare { font-size: 0.8rem; color: var(--slate-500); text-decoration: line-through; }
+    .price-block .price-label { font-size: 0.7rem; color: var(--green); font-weight: 600; }
+    .btn-get { background: var(--green); color: var(--white); padding: 0.55rem 1.15rem; border-radius: 8px; font-weight: 700; font-size: 0.875rem; text-decoration: none; transition: background 0.15s; white-space: nowrap; }
+    .btn-get:hover { background: var(--green-dark); }
+
+    /* ── WHY SECTION ── */
+    #why { background: var(--slate-100); }
+    .why-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.5rem; margin-top: 2.5rem; }
+    .why-card { background: var(--white); border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow); }
+    .why-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+    .why-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.4rem; }
+    .why-card p { font-size: 0.875rem; color: var(--slate-500); }
+
+    /* ── VIDEO SECTION ── */
+    #watch { background: var(--slate); padding: 5rem 1.5rem; color: var(--white); }
+    #watch .section-label { color: var(--green-light); }
+    #watch .section-title { color: var(--white); }
+    #watch .section-sub { color: #94a3b8; }
+    .video-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 2.5rem; }
+    .video-card { background: #1e293b; border-radius: var(--radius); overflow: hidden; }
+    .video-thumb { aspect-ratio: 9/16; max-height: 300px; background: linear-gradient(135deg, #1e293b, #0f172a); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; position: relative; }
+    .video-thumb .play-btn { width: 48px; height: 48px; background: rgba(255,255,255,0.15); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+    .video-info { padding: 0.85rem 1rem; }
+    .video-info strong { font-size: 0.875rem; color: var(--white); display: block; margin-bottom: 0.25rem; }
+    .video-info span { font-size: 0.75rem; color: #64748b; }
+
+    /* ── FAQ ── */
+    #faq { background: var(--white); }
+    .faq-grid { margin-top: 2rem; display: flex; flex-direction: column; gap: 0; }
+    .faq-item { border-bottom: 1px solid var(--slate-200); padding: 1.25rem 0; }
+    .faq-q { font-size: 1rem; font-weight: 600; color: var(--slate); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .faq-q .arrow { font-size: 1.1rem; color: var(--slate-500); transition: transform 0.2s; }
+    .faq-a { font-size: 0.9rem; color: var(--slate-500); line-height: 1.65; padding-top: 0.75rem; display: none; }
+    .faq-item.open .faq-a { display: block; }
+    .faq-item.open .arrow { transform: rotate(180deg); }
+
+    /* ── CTA BANNER ── */
+    #cta { background: linear-gradient(135deg, var(--green-dark) 0%, var(--green) 100%); padding: 4rem 1.5rem; text-align: center; }
+    #cta h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 800; color: var(--white); margin-bottom: 0.75rem; letter-spacing: -0.02em; }
+    #cta p { font-size: 1rem; color: #d1fae5; margin-bottom: 2rem; }
+    #cta .btn-white { background: var(--white); color: var(--green-dark); padding: 0.85rem 2rem; border-radius: 10px; font-weight: 700; font-size: 1rem; text-decoration: none; transition: transform 0.1s; display: inline-block; }
+    #cta .btn-white:hover { transform: translateY(-2px); }
+
+    /* ── FOOTER ── */
+    footer { background: var(--slate); padding: 2rem 1.5rem; color: #64748b; text-align: center; font-size: 0.8rem; }
+    footer a { color: #94a3b8; text-decoration: none; margin: 0 0.5rem; }
+    footer a:hover { color: var(--white); }
+
+    @media (max-width: 600px) {
+      .hero { padding: 3rem 1rem 2.5rem; }
+      section { padding: 3.5rem 1rem; }
+      .hero-stats { gap: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a href="#" class="logo">Sheet<span>Savvy</span></a>
+    <a href="#templates" class="nav-cta">Browse Templates →</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-badge">🌿 Google Sheets · No subscription · Works everywhere</div>
+  <h1>Stop guessing.<br/><em>Start tracking.</em></h1>
+  <p>Professional Google Sheets templates for budgeting, invoicing, taxes, rental properties and bookkeeping — no formulas to write, no apps to install.</p>
+  <div class="hero-actions">
+    <a href="#templates" class="btn-primary">Browse Templates</a>
+    <a href="#watch" class="btn-secondary">Watch it in action ↓</a>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat"><strong>8</strong><span>Templates Ready</span></div>
+    <div class="hero-stat"><strong>$0</strong><span>No monthly fee</span></div>
+    <div class="hero-stat"><strong>5 min</strong><span>Setup time</span></div>
+  </div>
+</header>
+
+<!-- TEMPLATES -->
+<section id="templates">
+  <div class="section-inner">
+    <div class="products-header">
+      <div class="section-label">Templates</div>
+      <h2 class="section-title">Pick the one you need</h2>
+      <p class="section-sub">Every template ships with sample data, step-by-step instructions and formulas already written. Buy once, use forever.</p>
+    </div>
+    <div class="products-grid">
+
+      <!-- 1: Budget -->
+      <article class="product-card">
+        <div class="product-card-img">
+          <img src="assets/previews/budget-monthly-dashboard.png" alt="Personal Budget Tracker preview" loading="lazy" onerror="this.style.display='none';this.parentNode.innerHTML='<div class=\'img-placeholder\'>💰</div>'" />
+        </div>
+        <div class="product-card-body">
+          <span class="product-badge">Personal Finance</span>
+          <h3 class="product-title">Personal Budget Tracker</h3>
+          <p class="product-desc">Monthly dashboard with 12-month budget-vs-actual, spending categories, savings goals with progress bars and automatic charts.</p>
+          <ul class="product-features">
+            <li>Pick any month from a dropdown — everything updates</li>
+            <li>Red/green highlights when over or under budget</li>
+            <li>Savings goals with months-to-target calculator</li>
+            <li>Reusable every year</li>
+          </ul>
+        </div>
+        <div class="product-footer">
+          <div class="price-block">
+            <div class="price-label">Launch price</div>
+            <span class="price">$7.49</span>
+            <span class="price-compare"> $9.99</span>
+          </div>
+          <a href="mailto:ashishoct35@gmail.com?subject=Order%3A%20Personal%20Budget%20Tracker" data-checkout="budget-tracker" class="btn-get" >Get Template →</a>
+        </div>
+      </article>
+
+      <!-- 2: Invoice -->
+      <article class="product-card">
+        <div class="product-card-img">
+          <img src="assets/previews/invoice-dashboard.png" alt="Freelance Invoice Tracker preview" loading="lazy" onerror="this.style.display='none';this.parentNode.innerHTML='<div class=\'img-placeholder\'>🧾</div>'" />
+        </div>
+        <div class="product-card-body">
+          <span class="product-badge">Freelancers</span>
+          <h3 class="product-title">Freelance Invoice Tracker</h3>
+          <p class="product-desc">Never lose track of who owes you. Automatic overdue tracking, days-to-pay stats, per-client totals and a print-ready invoice generator.</p>
+          <ul class="product-features">
+            <li>Invoices turn red automatically when overdue</li>
+            <li>Built for 300 invoices and 50 clients</li>
+            <li>Printable invoice: pick an invoice number, it fills itself in</li>
+            <li>Collected-vs-outstanding monthly chart</li>
+          </ul>
+        </div>
+        <div class="product-footer">
+          <div class="price-block">
+            <div class="price-label">Launch price</div>
+            <span class="price">$9.99</span>
+            <span class="price-compare"> $12.99</span>
+          </div>
+          <a href="mailto:ashishoct35@gmail.com?subject=Order%3A%20Freelance%20Invoice%20Tracker" data-checkout="invoice-tracker" class="btn-get" >Get Template →</a>
+        </div>
+      </article>
+
+      <!-- 3: Tax -->
+      <article class="product-card">
+        <div class="product-card-img">
+          <img src="assets/previews/tax-summary.png" alt="Self-Employed Tax Tracker preview" loading="lazy" onerror="this.style.display='none';this.parentNode.innerHTML='<div class=\'img-placeholder\'>📊</div>'" />
+        </div>
+        <div class="product-card-body">
+          <span class="product-badge">Self-Employed · 1099</span>
+          <h3 class="product-title">Self-Employed Tax Tracker</h3>
+          <p class="product-desc">Schedule C expense log, mileage tracker with 2026 IRS mid-year rate change, quarterly estimated tax calculator and safe-harbor check.</p>
+          <ul class="product-features">
+            <li>23 Schedule C categories with IRS line numbers</li>
+            <li>Mileage log: 72.5¢ Jan–Jun, 76¢ Jul–Dec auto-applied</li>
+            <li>Q1–Q4 estimated taxes with real IRS due dates</li>
+            <li>Reusable: edit year and rates each January</li>
+          </ul>
+        </div>
+        <div class="product-footer">
+          <div class="price-block">
+            <div class="price-label">Launch price</div>
+            <span class="price">$11.99</span>
+            <span class="price-compare"> $14.99</span>
+          </div>
+          <a href="mailto:ashishoct35@gmail.com?subject=Order%3A%20Self-Employed%20Tax%20Tracker" data-checkout="tax-tracker" class="btn-get" >Get Template →</a>
+        </div>
+      </article>
+
+      <!-- 4: Landlord -->
+      <article class="product-card">
+        <div class="product-card-img">
+          <img src="assets/previews/landlord-dashboard.png" alt="Landlord & Rental Property Tracker preview" loading="lazy" onerror="this.style.display='none';this.parentNode.innerHTML='<div class=\'img-placeholder\'>🏠</div>'" />
+        </div>
+        <div class="product-card-body">
+          <span class="product-badge">Landlords · Real Estate</span>
+          <h3 class="product-title">Landlord & Rental Property Tracker</h3>
+          <p class="product-desc">Full property P&L dashboard, rent roll with MISSING-rent flags, tenant lease tracker with renewal alerts, maintenance log and a Schedule E deductible summary.</p>
+          <ul class="product-features">
+            <li>True NOI, debt service, cash flow and cap rate per property</li>
+            <li>Rent Roll grid: ✓ or MISSING for every unit, every month</li>
+            <li>Schedule E block, deposits held, leases ending in 90 days</li>
+            <li>Unlimited properties — just add rows</li>
+          </ul>
+        </div>
+        <div class="product-footer">
+          <div class="price-block">
+            <div class="price-label">Launch price</div>
+            <span class="price">$13.99</span>
+            <span class="price-compare"> $17.99</span>
+          </div>
+          <a href="mailto:ashishoct35@gmail.com?subject=Order%3A%20Landlord%20%26%20Rental%20Property%20Tracker" data-checkout="landlord-tracker" class="btn-get" >Get Template →</a>
+        </div>
+      </article>
+
+      <!-- 5: Bookkeeping -->
+      <article class="product-card">
+        <div class="product-card-img">
+          <img src="assets/previews/bookkeeping-pl.png" alt="Small-Business Bookkeeping preview" loading="lazy" onerror="this.style.display='none';this.parentNode.innerHTML='<div class=\'img-placeholder\'>📒</div>'" />
+        </div>
+        <div class="product-card-body">
+          <span class="product-badge">Small Business</span>
+          <h3 class="product-title">Small-Business Bookkeeping</h3>
+          <p class="product-desc">Full P&L statement, transaction log, accounts tracker and bank reconciliation — the QuickBooks alternative that costs $0/month.</p>
+          <ul class="product-features">
+            <li>P&L updates live as you log transactions — no double entry</li>
+            <li>20+ pre-built expense categories including COGS</li>
+            <li>Bank reconciliation that flags discrepancies automatically</li>
+            <li>Works with any currency</li>
+          </ul>
+        </div>
+        <div class="product-footer">
+          <div class="price-block">
+            <div class="price-label">Launch price</div>
+            <span class="price">$14.99</span>
+            <span class="price-compare"> $19.99</span>
+          </div>
+          <a href="mailto:ashishoct35@gmail.com?subject=Order%3A%20Small-Business%20Bookkeeping" data-checkout="bookkeeping" class="btn-get" >Get Template →</a>
+        </div>
+      </article>
+
+      <!-- 6: freelance-crm -->
+      <article class="product-card">
+        <div class="product-card-img">
+          <img src="assets/previews/freelance-crm-page-1.png" alt="Freelance Client &amp; Project Tracker preview" loading="lazy" onerror="this.style.display='none';this.parentNode.innerHTML='<div class=\'img-placeholder\'>🗂️</div>'" />
+        </div>
+        <div class="product-card-body">
+          <span class="product-badge">Freelancers · CRM</span>
+          <h3 class="product-title">Freelance Client &amp; Project Tracker</h3>
+          <p class="product-desc">A CRM in a spreadsheet: clients, projects, deadlines and a weighted sales pipeline on one live dashboard.</p>
+          <ul class="product-features">
+            <li>Dashboard: total clients, active projects, revenue, pipeline value</li>
+            <li>Weighted pipeline by win probability — forecast next month</li>
+            <li>Hours budgeted vs. logged per project</li>
+            <li>Sample data pre-loaded (4 clients, 5 projects) — clear in seconds</li>
+          </ul>
+        </div>
+        <div class="product-footer">
+          <div class="price-block">
+            <div class="price-label">Launch price</div>
+            <span class="price">$9.99</span>
+            <span class="price-compare"> $12.99</span>
+          </div>
+          <a href="mailto:ashishoct35@gmail.com?subject=Order%3A%20Freelance%20Client%20%26%20Project%20Tracker" data-checkout="freelance-crm" class="btn-get">Get Template →</a>
+        </div>
+      </article>
+
+      <!-- 7: proposal-tracker -->
+      <article class="product-card">
+        <div class="product-card-img">
+          <img src="assets/previews/proposal-tracker-1.png" alt="Freelance Proposal &amp; Quote Tracker preview" loading="lazy" onerror="this.style.display='none';this.parentNode.innerHTML='<div class=\'img-placeholder\'>📝</div>'" />
+        </div>
+        <div class="product-card-body">
+          <span class="product-badge">Freelancers · Sales</span>
+          <h3 class="product-title">Freelance Proposal &amp; Quote Tracker</h3>
+          <p class="product-desc">Track every quote you send: status, value, win rate, average deal size and overdue follow-ups.</p>
+          <ul class="product-features">
+            <li>Win rate and average deal size calculated live</li>
+            <li>Status dropdown with colour coding (sent, accepted, rejected…)</li>
+            <li>Follow-up overdue alert on the dashboard</li>
+            <li>Services price list tab for consistent quoting</li>
+          </ul>
+        </div>
+        <div class="product-footer">
+          <div class="price-block">
+            <div class="price-label">Launch price</div>
+            <span class="price">$9.99</span>
+            <span class="price-compare"> $12.99</span>
+          </div>
+          <a href="mailto:ashishoct35@gmail.com?subject=Order%3A%20Freelance%20Proposal%20%26%20Quote%20Tracker" data-checkout="proposal-tracker" class="btn-get">Get Template →</a>
+        </div>
+      </article>
+
+      <!-- 8: side-hustle -->
+      <article class="product-card">
+        <div class="product-card-img">
+          <img src="assets/previews/side-hustle-dashboard.png" alt="Side Hustle + Personal Finance Split Tracker preview" loading="lazy" onerror="this.style.display='none';this.parentNode.innerHTML='<div class=\'img-placeholder\'>🚀</div>'" />
+        </div>
+        <div class="product-card-body">
+          <span class="product-badge">Day job + side hustle</span>
+          <h3 class="product-title">Side Hustle + Personal Finance Split Tracker</h3>
+          <p class="product-desc">W-2 salary and freelance income in one sheet, kept separate, with self-employment tax and quarterly payments worked out for you.</p>
+          <ul class="product-features">
+            <li>Personal budget and side-hustle P&amp;L on separate tabs, one dashboard</li>
+            <li>Self-employment tax (15.3%) and quarterly estimates auto-calculated</li>
+            <li>Real hourly rate of your side hustle</li>
+            <li>Savings rate and net cash at a glance</li>
+          </ul>
+        </div>
+        <div class="product-footer">
+          <div class="price-block">
+            <div class="price-label">Launch price</div>
+            <span class="price">$9.00</span>
+            <span class="price-compare"> $12.99</span>
+          </div>
+          <a href="mailto:ashishoct35@gmail.com?subject=Order%3A%20Side%20Hustle%20%2B%20Personal%20Finance%20Split%20Tracker" data-checkout="side-hustle" class="btn-get">Get Template →</a>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- WHY GOOGLE SHEETS -->
+<section id="why">
+  <div class="section-inner">
+    <div class="section-label">Why Google Sheets</div>
+    <h2 class="section-title">No app to install. No subscription to cancel.</h2>
+    <div class="why-grid">
+      <div class="why-card">
+        <div class="why-icon">🌐</div>
+        <h3>Works everywhere</h3>
+        <p>Desktop, tablet, phone — Google Sheets runs in any browser. All you need is a free Google account.</p>
+      </div>
+      <div class="why-card">
+        <div class="why-icon">🔒</div>
+        <h3>Your data, your Drive</h3>
+        <p>The template lives in your own Google Drive. We never see your numbers. No login to Sheet Savvy required.</p>
+      </div>
+      <div class="why-card">
+        <div class="why-icon">♾️</div>
+        <h3>Buy once, yours forever</h3>
+        <p>No monthly fees. No feature paywalls. One payment for the template — reuse it every year.</p>
+      </div>
+      <div class="why-card">
+        <div class="why-icon">⚡</div>
+        <h3>Ready in 5 minutes</h3>
+        <p>Sample data pre-loaded so you can see it working immediately. Clear it, enter yours, done.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WATCH SECTION -->
+<section id="watch">
+  <div class="section-inner">
+    <div class="section-label">YouTube Shorts</div>
+    <h2 class="section-title">Watch it in action</h2>
+    <p class="section-sub">60-second demos of every template. Subscribe for new templates and tips every week.</p>
+    <div class="video-grid">
+      <div class="video-card">
+        <div class="video-thumb">
+          <div class="play-btn">▶</div>
+        </div>
+        <div class="video-info">
+          <strong>Landlord NOI Dashboard</strong>
+          <span>Track ALL your rental income in 60 seconds</span>
+        </div>
+      </div>
+      <div class="video-card">
+        <div class="video-thumb">
+          <div class="play-btn">▶</div>
+        </div>
+        <div class="video-info">
+          <strong>Bookkeeping P&amp;L Tracker</strong>
+          <span>Stop paying for accounting software you barely use</span>
+        </div>
+      </div>
+      <div class="video-card">
+        <div class="video-thumb">
+          <div class="play-btn">▶</div>
+        </div>
+        <div class="video-info">
+          <strong>Tax Mileage Tracker</strong>
+          <span>Track your mileage and save hundreds on taxes</span>
+        </div>
+      </div>
+    </div>
+    <p style="margin-top:1.5rem;color:#94a3b8;font-size:0.875rem;">📺 <a href="https://www.youtube.com/@SheetSavvy" style="color:#22c55e;text-decoration:none;" target="_blank" rel="noopener">Subscribe on YouTube →</a></p>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="section-inner" style="max-width:720px;">
+    <div class="section-label">FAQ</div>
+    <h2 class="section-title">Common questions</h2>
+    <div class="faq-grid">
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">Do I need a paid Google account? <span class="arrow">▾</span></div>
+        <div class="faq-a">No. A free Gmail / Google account is all you need. The templates run entirely inside Google Sheets, which is free.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">How do I get the template after buying? <span class="arrow">▾</span></div>
+        <div class="faq-a">After purchase you receive a PDF with a link. Click it, choose "Make a copy", and the template is saved to your own Google Drive — no one else can see it or edit it.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">Can I use it on my phone? <span class="arrow">▾</span></div>
+        <div class="faq-a">Yes. Google Sheets has free iOS and Android apps. All templates are designed to be fully usable on mobile.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">Will these work outside the US? <span class="arrow">▾</span></div>
+        <div class="faq-a">Most templates work for any country. The tax and mileage templates use US IRS figures by default, but all rates are editable in a Settings tab.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">What if I need help setting it up? <span class="arrow">▾</span></div>
+        <div class="faq-a">Every template includes a step-by-step Instructions tab. Email us at <a href="mailto:ashishoct35@gmail.com">ashishoct35@gmail.com</a> for support.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">Do you offer refunds? <span class="arrow">▾</span></div>
+        <div class="faq-a">Yes, within 14 days if a template does not work as described or you could not open it — we fix it or refund in full. Change-of-mind refunds are not possible once the copy link has been opened. Full details in our <a href="refunds.html">Refund Policy</a>.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA BANNER -->
+<section id="cta">
+  <h2>Start tracking your money today.</h2>
+  <p>No subscription. No app. Just a Google Sheet that works.</p>
+  <a href="#templates" class="btn-white">Browse Templates →</a>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p style="margin-bottom:0.5rem;">
+    <a href="#templates">Templates</a> ·
+    <a href="#why">Why Google Sheets</a> ·
+    <a href="#faq">FAQ</a> ·
+    <a href="terms.html">Terms</a> ·
+    <a href="privacy.html">Privacy</a> ·
+    <a href="refunds.html">Refunds</a> ·
+    <a href="mailto:ashishoct35@gmail.com">Contact</a>
+  </p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha · Digital products — not tax or legal advice.</p>
+</footer>
+
+<script>
+function toggleFaq(el) {
+  const item = el.closest('.faq-item');
+  const wasOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq-item.open').forEach(i => i.classList.remove('open'));
+  if (!wasOpen) item.classList.add('open');
+}
+</script>
+
+</body>
+</html>
