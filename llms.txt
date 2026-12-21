@@ -1,0 +1,14 @@
+# Sheet Savvy
+> One-time-purchase Google Sheets templates for budgets, freelance invoicing, self-employed expense tracking, landlords, small-business bookkeeping, freelance CRM, proposals and side-hustle finances. No subscription; the template is copied into the buyer's own Google Drive.
+
+## Templates
+- [All templates and prices](https://shresthaconsolidated-source.github.io/sheetsavvy/#templates)
+- [Freelance Invoice Tracker](https://shresthaconsolidated-source.github.io/sheetsavvy/#invoice)
+- [Small-Business Bookkeeping](https://shresthaconsolidated-source.github.io/sheetsavvy/#bookkeeping)
+- [Landlord & Rental Property Tracker](https://shresthaconsolidated-source.github.io/sheetsavvy/#landlord)
+
+## Guides
+- [How to track unpaid invoices in Google Sheets](https://shresthaconsolidated-source.github.io/sheetsavvy/guides/track-unpaid-invoices-google-sheets.html): six columns and five formulas (status, days overdue, outstanding total, per-client balance, average days to pay).
+
+## Policies
+- [Terms](https://shresthaconsolidated-source.github.io/sheetsavvy/terms.html) · [Refunds](https://shresthaconsolidated-source.github.io/sheetsavvy/refunds.html) · [Privacy](https://shresthaconsolidated-source.github.io/sheetsavvy/privacy.html)

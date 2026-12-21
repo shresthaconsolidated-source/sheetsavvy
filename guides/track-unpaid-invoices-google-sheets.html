@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Unpaid Invoices in Google Sheets (5 Formulas) — Sheet Savvy</title>
+  <meta name="description" content="Build an unpaid-invoice tracker in Google Sheets: six columns, a status formula that flags overdue invoices, days overdue, total outstanding, per-client balances and average days to pay." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/track-unpaid-invoices-google-sheets.html" />
+  <meta property="og:title" content="How to Track Unpaid Invoices in Google Sheets" />
+  <meta property="og:description" content="Six columns and five formulas that show who owes you, how much, and how late." />
+  <meta property="og:type" content="article" />
+  <meta property="og:image" content="https://shresthaconsolidated-source.github.io/sheetsavvy/assets/previews/invoice-dashboard.png" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to track unpaid invoices in Google Sheets",
+    "description": "Six columns and five formulas that flag overdue invoices and total what each client owes.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Set up six columns", "text": "Invoice #, Client, Issue date, Due date, Amount, Paid date."},
+      {"@type": "HowToStep", "name": "Add a status formula", "text": "In G2: =IF(A2=\"\",\"\",IF(F2<>\"\",\"Paid\",IF(TODAY()>D2,\"Overdue\",\"Open\")))"},
+      {"@type": "HowToStep", "name": "Add days overdue and days to pay", "text": "H2: =IF(G2=\"Overdue\",TODAY()-D2,\"\")  I2: =IF(F2<>\"\",F2-C2,\"\")"},
+      {"@type": "HowToStep", "name": "Total what is outstanding", "text": "=SUMIFS(E2:E,G2:G,\"Open\")+SUMIFS(E2:E,G2:G,\"Overdue\")"},
+      {"@type": "HowToStep", "name": "Highlight overdue rows", "text": "Format > Conditional formatting > Custom formula =$G2=\"Overdue\" applied to A2:I."}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#invoice" class="nav-cta">Invoice Tracker template →</a></div></nav>
+<main class="legal">
+  <h1>How to track unpaid invoices in Google Sheets</h1>
+  <p class="muted">Updated 22 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list each invoice on one row with its due date and paid date, then add a status formula that returns <em>Paid</em>, <em>Open</em> or <em>Overdue</em>. A SUMIFS on that status column gives your total outstanding, and conditional formatting turns overdue rows red. It takes about 15 minutes to build.</p>
+  </div>
+
+  <h2>1. Set up six columns</h2>
+  <p>Put these headers in row 1. Each invoice gets one row; you only ever type in these six columns.</p>
+  <table>
+    <tr><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr>
+    <tr><td>Invoice #</td><td>Client</td><td>Issue date</td><td>Due date</td><td>Amount</td><td>Paid date</td></tr>
+    <tr><td>1001</td><td>Acme Co</td><td>2026-11-02</td><td>2026-12-02</td><td>850</td><td></td></tr>
+  </table>
+  <p>Format C, D and F as dates (Format → Number → Date) and leave Paid date blank until the money lands in your bank.</p>
+
+  <h2>2. Status: Paid, Open or Overdue</h2>
+  <p>In G1 type <em>Status</em>, then in G2:</p>
+  <pre>=IF(A2="","",IF(F2&lt;&gt;"","Paid",IF(TODAY()&gt;D2,"Overdue","Open")))</pre>
+  <p>The first check keeps empty rows blank, so you can copy the formula down a few hundred rows in advance. Because it uses <code>TODAY()</code>, an invoice flips from Open to Overdue on its own the day after it is due.</p>
+
+  <h2>3. Days overdue and days to pay</h2>
+  <p>H2 (Days overdue):</p>
+  <pre>=IF(G2="Overdue",TODAY()-D2,"")</pre>
+  <p>I2 (Days to pay, filled once the invoice is paid):</p>
+  <pre>=IF(F2&lt;&gt;"",F2-C2,"")</pre>
+  <p>If these show a date instead of a number, set the column to Format → Number → Number.</p>
+
+  <h2>4. Totals: outstanding, overdue, average days to pay</h2>
+  <p>Put these anywhere outside the table, for example in a small summary block in column K:</p>
+  <pre>Total outstanding:   =SUMIFS(E2:E,G2:G,"Open")+SUMIFS(E2:E,G2:G,"Overdue")
+Overdue only:        =SUMIFS(E2:E,G2:G,"Overdue")
+Avg days to pay:     =IFERROR(ROUND(AVERAGE(I2:I),1),"")</pre>
+  <p><code>AVERAGE</code> skips the blank text the formula leaves on unpaid rows, so it only averages invoices that have been paid.</p>
+
+  <h2>5. What each client owes</h2>
+  <p>Type a client name in K10, then next to it:</p>
+  <pre>=SUMIFS($E$2:$E,$B$2:$B,K10,$G$2:$G,"&lt;&gt;Paid")</pre>
+  <p>To list every client automatically, put <code>=SORT(UNIQUE(FILTER(B2:B,B2:B&lt;&gt;"")))</code> in K10 and copy the SUMIFS down beside it.</p>
+
+  <h2>6. Turn overdue rows red</h2>
+  <ol>
+    <li>Format → Conditional formatting, and type <code>A2:I</code> in <em>Apply to range</em>.</li>
+    <li>Under Format rules choose <em>Custom formula is</em>.</li>
+    <li>Enter <code>=$G2="Overdue"</code> and pick a light red fill.</li>
+  </ol>
+  <p>The <code>$</code> before G keeps every cell in the row looking at the status column, so the whole row changes colour.</p>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Dates typed as text.</strong> If <code>TODAY()&gt;D2</code> never flags anything, the due date is probably text. Retype it or use Format → Number → Date.</li>
+    <li><strong>Marking paid when the client says "sent".</strong> Fill Paid date only when the deposit clears, or your outstanding total will be too low.</li>
+    <li><strong>Client names spelled two ways.</strong> "Acme" and "Acme Co" count as two clients. Use Data → Data validation with a client list to keep names consistent.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Rather not build it?</strong> The <a href="../index.html#invoice">Sheet Savvy Freelance Invoice Tracker</a> has all of this ready: overdue flags, days-to-pay stats, per-client totals, a collected-vs-outstanding chart and a printable invoice that fills itself in. One-time price, works in any Google account.</p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
