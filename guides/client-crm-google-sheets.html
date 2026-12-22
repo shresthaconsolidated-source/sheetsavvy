@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Simple Client CRM in Google Sheets (with a Weighted Pipeline) — Sheet Savvy</title>
+  <meta name="description" content="Build a freelance client CRM in Google Sheets: one pipeline tab, stage probabilities, weighted pipeline value, overdue follow-up flags, win rate and a sorted next-actions list. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/client-crm-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Simple Client CRM in Google Sheets" />
+  <meta property="og:description" content="One pipeline tab and six formulas: weighted pipeline value, overdue follow-ups, win rate and a next-actions list sorted by date." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make a simple client CRM in Google Sheets with a weighted pipeline",
+    "description": "A Pipeline tab with one row per deal, a Stages tab with win probabilities, formulas for weighted value and follow-up flags, and a Dashboard with open pipeline, weighted pipeline, win rate, overdue count and a sorted next-actions list.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Create the Stages tab", "text": "Tab Stages, A2:B6: Lead 10%, Proposal sent 40%, Negotiating 70%, Won 100%, Lost 0%."},
+      {"@type": "HowToStep", "name": "One row per deal", "text": "Tab Pipeline with columns Client, Project, Stage, Value, Next action (date). Make Stage a dropdown from Stages!A2:A6."},
+      {"@type": "HowToStep", "name": "Probability and weighted value", "text": "F2: =IFERROR(VLOOKUP(C2,Stages!$A$2:$B$6,2,FALSE),\"\"). G2: =IF(D2=\"\",\"\",D2*F2)"},
+      {"@type": "HowToStep", "name": "Follow-up flag", "text": "H2: =IF(OR(E2=\"\",C2=\"Won\",C2=\"Lost\"),\"\",IF(E2<TODAY(),\"OVERDUE\",IF(E2-TODAY()<=2,\"Soon\",\"\")))"},
+      {"@type": "HowToStep", "name": "Dashboard totals", "text": "Open pipeline: =SUMIFS(Pipeline!D:D,Pipeline!C:C,\"<>Won\",Pipeline!C:C,\"<>Lost\"). Weighted: same with column G. Win rate: =IFERROR(COUNTIF(Pipeline!C:C,\"Won\")/(COUNTIF(Pipeline!C:C,\"Won\")+COUNTIF(Pipeline!C:C,\"Lost\")),\"\"). Overdue: =COUNTIF(Pipeline!H:H,\"OVERDUE\")."},
+      {"@type": "HowToStep", "name": "Next-actions list", "text": "=SORT(FILTER(Pipeline!A2:E,Pipeline!E2:E<>\"\",Pipeline!C2:C<>\"Won\",Pipeline!C2:C<>\"Lost\"),5,TRUE)"}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#crm" class="nav-cta">Client &amp; Project CRM template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a simple client CRM in Google Sheets (with a weighted pipeline)</h1>
+  <p class="muted">Updated 22 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> put one row per deal on a <em>Pipeline</em> tab (client, project, stage, value, next action date). A small <em>Stages</em> tab gives each stage a win probability; <code>VLOOKUP</code> pulls it in and <em>value × probability</em> is the weighted value. A follow-up column flags dates that have passed, and a <em>Dashboard</em> tab adds up the open pipeline, the weighted pipeline and your win rate, and lists the next actions sorted by date.</p>
+  </div>
+
+  <h2>1. The Stages tab</h2>
+  <p>Create a tab named <code>Stages</code> with your sales stages and how likely a deal at that stage is to close. Use your own numbers once you have some history; these are reasonable starting guesses.</p>
+  <table>
+    <tr><th>A: Stage</th><th>B: Probability</th></tr>
+    <tr><td>Lead</td><td>10%</td></tr>
+    <tr><td>Proposal sent</td><td>40%</td></tr>
+    <tr><td>Negotiating</td><td>70%</td></tr>
+    <tr><td>Won</td><td>100%</td></tr>
+    <tr><td>Lost</td><td>0%</td></tr>
+  </table>
+
+  <h2>2. The Pipeline tab: one row per deal</h2>
+  <p>Create a tab named <code>Pipeline</code> with headers in row 1: <em>Client, Project, Stage, Value, Next action, Probability, Weighted, Follow-up</em>. You type A to E; F to H are formulas.</p>
+  <table>
+    <tr><th>A: Client</th><th>B: Project</th><th>C: Stage</th><th>D: Value</th><th>E: Next action</th></tr>
+    <tr><td>Acme Bakery</td><td>Website refresh</td><td>Proposal sent</td><td>4,000</td><td>2026-12-23</td></tr>
+    <tr><td>Northside Dental</td><td>Monthly SEO</td><td>Negotiating</td><td>6,000</td><td>2026-12-21</td></tr>
+    <tr><td>Lumen Studio</td><td>Logo</td><td>Lead</td><td>1,500</td><td>2026-12-30</td></tr>
+    <tr><td>Harbor Cafe</td><td>Menu design</td><td>Won</td><td>2,000</td><td></td></tr>
+    <tr><td>Pine Yoga</td><td>Booking app</td><td>Lost</td><td>8,000</td><td></td></tr>
+  </table>
+  <p>Make Stage a dropdown so it always matches the Stages tab: select C2:C, then Data → Data validation → Dropdown (from a range) → <code>Stages!A2:A6</code>. "Proposal Sent" with a capital S would otherwise get no probability.</p>
+
+  <h2>3. Probability and weighted value</h2>
+  <p>In F2 and G2, then copy down:</p>
+  <pre>Probability (F2):  =IFERROR(VLOOKUP(C2, Stages!$A$2:$B$6, 2, FALSE), "")
+Weighted (G2):     =IF(D2="", "", D2*F2)</pre>
+  <p>Format F as a percentage. Acme's 4,000 proposal at 40% is worth 1,600 weighted; Northside's 6,000 at 70% is worth 4,200.</p>
+
+  <h2>4. A follow-up flag</h2>
+  <p>The CRM only helps if it tells you who to chase. In H2, then copy down:</p>
+  <pre>=IF(OR(E2="", C2="Won", C2="Lost"), "",
+   IF(E2&lt;TODAY(), "OVERDUE",
+   IF(E2-TODAY()&lt;=2, "Soon", "")))</pre>
+  <p>On 22 December, Northside (due the 21st) shows <em>OVERDUE</em>, Acme (due the 23rd) shows <em>Soon</em>, and closed deals stay blank. Add conditional formatting on H2:H: text is exactly <code>OVERDUE</code> → light red, <code>Soon</code> → light amber.</p>
+
+  <h2>5. The Dashboard</h2>
+  <p>On a tab named <code>Dashboard</code>:</p>
+  <pre>Open pipeline:    =SUMIFS(Pipeline!D:D, Pipeline!C:C, "&lt;&gt;Won", Pipeline!C:C, "&lt;&gt;Lost")
+Weighted:         =SUMIFS(Pipeline!G:G, Pipeline!C:C, "&lt;&gt;Won", Pipeline!C:C, "&lt;&gt;Lost")
+Win rate:         =IFERROR(COUNTIF(Pipeline!C:C,"Won") /
+                   (COUNTIF(Pipeline!C:C,"Won") + COUNTIF(Pipeline!C:C,"Lost")), "")
+Overdue:          =COUNTIF(Pipeline!H:H, "OVERDUE")
+Won (total):      =SUMIFS(Pipeline!D:D, Pipeline!C:C, "Won")</pre>
+  <p>With the example rows:</p>
+  <table>
+    <tr><th>Open pipeline</th><th>Weighted</th><th>Win rate</th><th>Overdue</th><th>Won</th></tr>
+    <tr><td>11,500</td><td>5,950</td><td>50%</td><td>1</td><td>2,000</td></tr>
+  </table>
+  <p>The open pipeline says 11,500 is on the table; the weighted figure, 5,950, is the more honest guess of what will actually turn into work. If the weighted number is lower than the income you need over the next couple of months, you need more leads now, not later.</p>
+
+  <h2>6. A next-actions list sorted by date</h2>
+  <p>Below the totals, one formula lists every open deal with a next action, earliest first:</p>
+  <pre>=SORT(FILTER(Pipeline!A2:E,
+             Pipeline!E2:E&lt;&gt;"",
+             Pipeline!C2:C&lt;&gt;"Won",
+             Pipeline!C2:C&lt;&gt;"Lost"), 5, TRUE)</pre>
+  <p>With the example it returns Northside (21 Dec), Acme (23 Dec), Lumen (30 Dec). Leave the cells below and to the right empty, or the formula shows <code>#REF!</code> because it has nowhere to spill.</p>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Counting won deals in the pipeline.</strong> Won work is income, not pipeline. The <code>"&lt;&gt;Won"</code> and <code>"&lt;&gt;Lost"</code> conditions keep both out of the totals.</li>
+    <li><strong>Next action dates stored as text.</strong> If nothing ever shows OVERDUE, the dates are probably text (left-aligned). Use Format → Number → Date, or re-type them.</li>
+    <li><strong>Never closing deals.</strong> A lead that went quiet three months ago inflates the pipeline. Mark it Lost; you can move it back if they return.</li>
+    <li><strong>Recurring work.</strong> For a retainer, put one month's fee (or a fixed term such as 12 months) in Value and note which in the Project column, so totals stay comparable.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Rather not build it?</strong> The <a href="../index.html#crm">Sheet Savvy Freelance Client &amp; Project CRM</a> has clients, projects, deadlines and this weighted pipeline on one live dashboard. One-time price, works in any Google account.</p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="track-unpaid-invoices-google-sheets.html">Guide: track unpaid invoices</a> · <a href="budget-vs-actual-google-sheets.html">Guide: budget vs actual</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
