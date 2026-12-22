@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Monthly Budget vs Actual in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Build a monthly budget in Google Sheets that compares budget vs actual by category: a transactions log, one SUMIFS formula, remaining and % used, a pace check and a savings rate." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/budget-vs-actual-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Monthly Budget vs Actual in Google Sheets" />
+  <meta property="og:description" content="A transactions log plus one SUMIFS formula shows spent, remaining and % used per category, and warns when you are spending faster than the month is passing." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make a monthly budget vs actual in Google Sheets",
+    "description": "A transactions log, a budget tab with one SUMIFS formula per category, remaining and % used, a pace check, an uncategorised check and a savings rate.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Log every transaction", "text": "Tab Transactions with columns Date, Description, Category, Amount. Spending and income are positive numbers; income uses the category Income."},
+      {"@type": "HowToStep", "name": "Pick the month", "text": "On tab Budget, B1 holds the first day of the month you are looking at, e.g. =DATE(2026,12,1)."},
+      {"@type": "HowToStep", "name": "Actual per category", "text": "Categories in A4:A30, budget in B. C4: =SUMIFS(Transactions!$D:$D,Transactions!$C:$C,$A4,Transactions!$A:$A,\">=\"&$B$1,Transactions!$A:$A,\"<\"&EDATE($B$1,1))"},
+      {"@type": "HowToStep", "name": "Remaining and % used", "text": "D4: =B4-C4. E4: =IFERROR(C4/B4,\"\")"},
+      {"@type": "HowToStep", "name": "Pace check", "text": "Month gone in B2: =MAX(0,MIN(1,(TODAY()-$B$1+1)/DAY(EOMONTH($B$1,0)))). F4: =IF(B4=\"\",\"\",IF(E4>$B$2,\"Ahead of pace\",\"OK\"))"},
+      {"@type": "HowToStep", "name": "Catch uncategorised spending and show the savings rate", "text": "Uncategorised: total spending in the month (category not Income) minus SUM(C4:C30). Savings rate: =IFERROR((income-spending)/income,\"\")."}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#budget" class="nav-cta">Budget Tracker template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a monthly budget vs actual in Google Sheets</h1>
+  <p class="muted">Updated 22 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> log every transaction on one tab (date, description, category, amount). On a <em>Budget</em> tab, list your categories with a monthly budget next to each, and use one <code>SUMIFS</code> formula to add up what you actually spent in that category this month. Two more columns give <em>remaining</em> and <em>% used</em>. Change one date cell to look at any other month.</p>
+  </div>
+
+  <h2>1. Log every transaction on its own tab</h2>
+  <p>Create a tab named <code>Transactions</code>. Each purchase or deposit is one row. Enter spending as a positive number and give income the category <code>Income</code>.</p>
+  <table>
+    <tr><th>A: Date</th><th>B: Description</th><th>C: Category</th><th>D: Amount</th></tr>
+    <tr><td>2026-12-01</td><td>Salary</td><td>Income</td><td>3,200.00</td></tr>
+    <tr><td>2026-12-01</td><td>Rent</td><td>Rent</td><td>1,400.00</td></tr>
+    <tr><td>2026-12-04</td><td>Supermarket</td><td>Groceries</td><td>82.40</td></tr>
+    <tr><td>2026-12-09</td><td>Thai takeaway</td><td>Dining out</td><td>38.00</td></tr>
+    <tr><td>2026-12-11</td><td>Supermarket</td><td>Groceries</td><td>64.15</td></tr>
+  </table>
+  <p>Make column C a dropdown so categories are always spelled the same: select C2:C, then Data → Data validation → Dropdown (from a range) → <code>Budget!A4:A30</code>, and add <code>Income</code> to that list or allow it as a second option. A typo like "Grocery" would otherwise fall out of every total.</p>
+
+  <h2>2. Set up the Budget tab</h2>
+  <p>On a tab named <code>Budget</code>:</p>
+  <ul>
+    <li><strong>B1</strong>: the first day of the month you want to see, <code>=DATE(2026,12,1)</code>. Format it as <code>mmmm yyyy</code>. To look at another month, change only this cell.</li>
+    <li><strong>A3:F3</strong>: headers <em>Category, Budget, Actual, Remaining, % used, Pace</em>.</li>
+    <li><strong>A4 down</strong>: one category per row (Rent, Groceries, Dining out, Transport…), with the monthly budget in column B.</li>
+  </ul>
+
+  <h2>3. The formula: actual spending per category</h2>
+  <p>In C4, then copy down:</p>
+  <pre>=SUMIFS(Transactions!$D:$D,
+        Transactions!$C:$C, $A4,
+        Transactions!$A:$A, "&gt;="&amp;$B$1,
+        Transactions!$A:$A, "&lt;"&amp;EDATE($B$1,1))</pre>
+  <p>It adds every amount in that category dated from the 1st of the chosen month up to, but not including, the 1st of the next month. Then:</p>
+  <pre>Remaining (D4):  =B4-C4
+% used (E4):     =IFERROR(C4/B4,"")</pre>
+  <p>Format E as a percentage. With the example rows and budgets of Rent 1,400, Groceries 400, Dining out 150 and Transport 120, December reads:</p>
+  <table>
+    <tr><th>Category</th><th>Budget</th><th>Actual</th><th>Remaining</th><th>% used</th></tr>
+    <tr><td>Rent</td><td>1,400.00</td><td>1,400.00</td><td>0.00</td><td>100%</td></tr>
+    <tr><td>Groceries</td><td>400.00</td><td>146.55</td><td>253.45</td><td>37%</td></tr>
+    <tr><td>Dining out</td><td>150.00</td><td>38.00</td><td>112.00</td><td>25%</td></tr>
+    <tr><td>Transport</td><td>120.00</td><td>0.00</td><td>120.00</td><td>0%</td></tr>
+  </table>
+
+  <h2>4. A pace check: are you spending faster than the month?</h2>
+  <p>"37% used" means little on its own: it is fine on the 20th, worrying on the 5th. Put the share of the month that has passed in B2:</p>
+  <pre>B2:  =MAX(0, MIN(1, (TODAY()-$B$1+1) / DAY(EOMONTH($B$1,0))))
+F4:  =IF(B4="","", IF(E4&gt;$B$2, "Ahead of pace", "OK"))</pre>
+  <p>On 11 December B2 is 35%, so Groceries at 37% shows <em>Ahead of pace</em>, a nudge rather than an alarm. Past months show 100% in B2, so only categories over budget get flagged. Skip the pace column for fixed bills like rent, which are paid in one go.</p>
+
+  <h2>5. Catch uncategorised spending</h2>
+  <p>Spending with a category that isn't on the budget list is silently left out. One cell finds it:</p>
+  <pre>Uncategorised (C32):
+=SUMIFS(Transactions!$D:$D, Transactions!$C:$C, "&lt;&gt;Income",
+        Transactions!$A:$A, "&gt;="&amp;$B$1,
+        Transactions!$A:$A, "&lt;"&amp;EDATE($B$1,1)) - SUM(C4:C30)</pre>
+  <p>Anything other than 0 means a misspelt or missing category. Filter the Transactions tab for that month to find it.</p>
+
+  <h2>6. Income and savings rate</h2>
+  <pre>Income (C34):        =SUMIFS(Transactions!$D:$D, Transactions!$C:$C, "Income",
+                             Transactions!$A:$A, "&gt;="&amp;$B$1,
+                             Transactions!$A:$A, "&lt;"&amp;EDATE($B$1,1))
+Spent (C35):         =SUM(C4:C30)+C32
+Savings rate (C36):  =IFERROR((C34-C35)/C34, "")</pre>
+  <p>With the example, income 3,200 minus spending 1,584.55 gives a savings rate of about 50% so far this month.</p>
+
+  <h2>7. Colour it</h2>
+  <ol>
+    <li>Select E4:E30, Format → Conditional formatting → <em>Greater than</em> <code>1</code>, light red fill (over budget).</li>
+    <li>Select F4:F30, add a rule <em>Text is exactly</em> <code>Ahead of pace</code>, light amber fill.</li>
+    <li>Optional: Format → Conditional formatting → Color scale on E4:E30 for a quick heat map.</li>
+  </ol>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Dates stored as text.</strong> If every Actual is 0, the dates in column A are probably text (left-aligned). Select the column and use Format → Number → Date, or re-enter them.</li>
+    <li><strong>Refunds.</strong> Enter a refund as a negative amount in the original category, so it reduces that category's spending.</li>
+    <li><strong>Moving money between your own accounts.</strong> Transfers to savings are not spending. Give them a category such as <code>Transfer</code> and leave it out of the budget list and the uncategorised formula (add <code>Transactions!$C:$C,"&lt;&gt;Transfer"</code>).</li>
+    <li><strong>Annual bills.</strong> Insurance paid once a year wrecks one month. Budget it monthly (yearly ÷ 12) in a sinking-fund category and record a transfer to savings each month instead.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Rather not build it?</strong> The <a href="../index.html#budget">Sheet Savvy Personal Budget Tracker</a> has this budget vs actual built in, with an income, expenses and savings rate dashboard. One-time price, works in any Google account.</p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="track-unpaid-invoices-google-sheets.html">Guide: track unpaid invoices</a> · <a href="rent-roll-google-sheets.html">Guide: rent roll</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
