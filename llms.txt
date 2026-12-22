@@ -9,6 +9,7 @@
 
 ## Guides
 - [How to track unpaid invoices in Google Sheets](https://shresthaconsolidated-source.github.io/sheetsavvy/guides/track-unpaid-invoices-google-sheets.html): six columns and five formulas (status, days overdue, outstanding total, per-client balance, average days to pay).
+- [How to make a rent roll in Google Sheets that flags missing rent](https://shresthaconsolidated-source.github.io/sheetsavvy/guides/rent-roll-google-sheets.html): payments log plus one SUMIFS/LET formula showing paid, Short $X or MISSING per unit per month; collected vs expected totals.
 
 ## Policies
 - [Terms](https://shresthaconsolidated-source.github.io/sheetsavvy/terms.html) · [Refunds](https://shresthaconsolidated-source.github.io/sheetsavvy/refunds.html) · [Privacy](https://shresthaconsolidated-source.github.io/sheetsavvy/privacy.html)

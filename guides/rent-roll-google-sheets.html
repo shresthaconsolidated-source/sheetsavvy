@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Rent Roll in Google Sheets That Flags Missing Rent — Sheet Savvy</title>
+  <meta name="description" content="Build a rent roll in Google Sheets: a payments log, one row per unit, one column per month, and a formula that shows ✓, Short $X or MISSING for every unit every month." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/rent-roll-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Rent Roll in Google Sheets That Flags Missing Rent" />
+  <meta property="og:description" content="A payments log plus one formula shows which units paid, which paid short and which haven't paid, every month." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+    .miss { color: #b91c1c; font-weight: 600; }
+    .ok { color: #15803d; font-weight: 600; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make a rent roll in Google Sheets that flags missing rent",
+    "description": "A payments log, one row per unit, one column per month, and a formula that returns a check mark, Short $X or MISSING.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Log every payment", "text": "Tab Payments with columns Date, Unit, Amount. One row per deposit."},
+      {"@type": "HowToStep", "name": "Set up the rent roll", "text": "Tab Rent Roll: Unit, Tenant, Monthly rent in A-C; month start dates across row 1 from D1 (D1 = DATE(2026,1,1), E1 = EDATE(D1,1))."},
+      {"@type": "HowToStep", "name": "Add the status formula", "text": "D2: =IF($A2=\"\",\"\",IF(TODAY()<D$1+5,\"\",LET(paid,SUMIFS(Payments!$C:$C,Payments!$B:$B,$A2,Payments!$A:$A,\">=\"&D$1,Payments!$A:$A,\"<\"&EDATE(D$1,1)),IF(paid>=$C2,\"✓\",IF(paid=0,\"MISSING\",\"Short \"&TEXT($C2-paid,\"$#,##0\"))))))"},
+      {"@type": "HowToStep", "name": "Total collected vs expected", "text": "Collected per month: =SUMIFS(Payments!$C:$C,Payments!$A:$A,\">=\"&D$1,Payments!$A:$A,\"<\"&EDATE(D$1,1)); expected: =SUM($C$2:$C$50)."},
+      {"@type": "HowToStep", "name": "Colour the flags", "text": "Conditional formatting on D2:O50: Text contains MISSING = red fill; Text contains Short = amber fill."}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#landlord" class="nav-cta">Landlord Tracker template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a rent roll in Google Sheets that flags missing rent</h1>
+  <p class="muted">Updated 22 December 2026 · 7-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep a <em>Payments</em> tab where every deposit is one row (date, unit, amount). On a <em>Rent Roll</em> tab, list units down the side and month start dates across the top. One SUMIFS formula adds up what each unit paid in each month and shows <span class="ok">✓</span>, <em>Short $X</em> or <span class="miss">MISSING</span>. You never edit the grid by hand; it updates as you log payments.</p>
+  </div>
+
+  <h2>1. Log every payment on its own tab</h2>
+  <p>Create a tab named <code>Payments</code> with three columns. Each time rent lands in your bank, add one row. Split or partial payments are just extra rows.</p>
+  <table>
+    <tr><th>A: Date</th><th>B: Unit</th><th>C: Amount</th></tr>
+    <tr><td>2026-12-01</td><td>101</td><td>1,450</td></tr>
+    <tr><td>2026-12-03</td><td>102</td><td>800</td></tr>
+    <tr><td>2026-12-09</td><td>102</td><td>400</td></tr>
+  </table>
+  <p>Use the bank deposit date, not the date the tenant says they sent it. Unit names must be spelled exactly as on the rent roll (Data → Data validation → Dropdown from a range keeps them consistent).</p>
+
+  <h2>2. Set up the rent roll grid</h2>
+  <p>On a tab named <code>Rent Roll</code>, put <em>Unit</em>, <em>Tenant</em> and <em>Monthly rent</em> in A1:C1, then one row per unit. Across row 1, from D1, put the first day of each month:</p>
+  <pre>D1:  =DATE(2026,1,1)
+E1:  =EDATE(D1,1)      ← copy right to O1 for 12 months</pre>
+  <p>Format row 1 with Format → Number → Custom date and time → <code>mmm yyyy</code> so the headers read "Jan 2026", "Feb 2026", and so on. They stay real dates, which the formula needs.</p>
+
+  <h2>3. The formula: ✓, Short $X or MISSING</h2>
+  <p>In D2, then copy across to O and down for every unit:</p>
+  <pre>=IF($A2="","",IF(TODAY()&lt;D$1+5,"",
+  LET(paid, SUMIFS(Payments!$C:$C, Payments!$B:$B, $A2,
+                   Payments!$A:$A, "&gt;="&amp;D$1,
+                   Payments!$A:$A, "&lt;"&amp;EDATE(D$1,1)),
+      IF(paid&gt;=$C2, "✓",
+        IF(paid=0, "MISSING", "Short "&amp;TEXT($C2-paid,"$#,##0"))))))</pre>
+  <p>How it works:</p>
+  <ul>
+    <li><code>SUMIFS</code> adds every payment for that unit dated from the 1st of the month up to, but not including, the 1st of the next month.</li>
+    <li><code>TODAY()&lt;D$1+5</code> leaves future months, and the first five days of the current month, blank. That is a grace period for rent due on the 1st; change the 5 to match your lease.</li>
+    <li>The <code>$</code> signs lock the unit column and the header row, so one formula works for the whole grid.</li>
+  </ul>
+  <p>With the example payments above (rent 1,450 for unit 101 and 1,200 for unit 102), unit 101 shows <span class="ok">✓</span> for December and unit 102 shows <span class="ok">✓</span> too, because its two payments add up to the 1,200 rent. If the second payment were missing, it would show <em>Short $400</em>.</p>
+
+  <h2>4. Collected vs expected, per month</h2>
+  <p>Below the last unit (say row 52), add two totals and copy them across:</p>
+  <pre>Expected (C52 label, D52):   =SUM($C$2:$C$50)
+Collected (D53):             =SUMIFS(Payments!$C:$C, Payments!$A:$A, "&gt;="&amp;D$1,
+                                     Payments!$A:$A, "&lt;"&amp;EDATE(D$1,1))
+Collection rate (D54):       =IFERROR(D53/D52,"")</pre>
+  <p>Format D54 as a percentage. A month under 100% tells you to look up the grid for the red cells.</p>
+
+  <h2>5. Colour the flags</h2>
+  <ol>
+    <li>Select D2:O50, then Format → Conditional formatting.</li>
+    <li>Rule 1: <em>Text contains</em> <code>MISSING</code>, light red fill.</li>
+    <li>Add another rule: <em>Text contains</em> <code>Short</code>, light amber fill.</li>
+    <li>Optional third rule: <em>Text is exactly</em> <code>✓</code>, light green fill.</li>
+  </ol>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Header months typed as text.</strong> If every cell shows MISSING, row 1 probably holds "Jan" as text. Use <code>DATE</code> and <code>EDATE</code> as above.</li>
+    <li><strong>Last month's late rent paid this month.</strong> A payment dated 2 December for November's rent counts toward December. Either date that row as the last day of November, or add a <em>For month</em> column to Payments and sum on it instead of the date.</li>
+    <li><strong>Security deposits in the payments log.</strong> They make a unit look paid when it isn't. Keep deposits on a separate tab.</li>
+    <li><strong>Rent changes mid-year.</strong> Column C holds one rent per unit. When a lease renews at a new rent, start a new row for the new lease period or keep a rent history column per year.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Rather not build it?</strong> The <a href="../index.html#landlord">Sheet Savvy Landlord &amp; Rental Property Tracker</a> has this rent roll built in, plus a property P&amp;L dashboard, NOI and cash flow per property, a lease tracker that lists leases ending in the next 90 days, and a maintenance log. One-time price, works in any Google account.</p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="track-unpaid-invoices-google-sheets.html">Guide: track unpaid invoices</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
