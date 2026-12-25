@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Inventory in Google Sheets (with Reorder Flags) — Sheet Savvy</title>
+  <meta name="description" content="A simple inventory tracker in Google Sheets: stock in/out log, on-hand quantity with SUMIFS, reorder and negative-count flags, stock value, days of stock left and a reorder list. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/inventory-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Inventory in Google Sheets (with Reorder Flags)" />
+  <meta property="og:description" content="Log every stock movement once; Sheets works out what's on hand, what to reorder, what it's worth and how many days of stock you have left." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to track inventory in Google Sheets with reorder flags",
+    "description": "A Moves tab logging stock in and out, an Items tab that calculates on-hand quantity, value, reorder flags and days of stock left, and a Summary tab with a reorder list.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Moves tab", "text": "Columns Date, SKU, Type (In/Out), Qty. One row per delivery, sale or adjustment."},
+      {"@type": "HowToStep", "name": "In, Out and On hand", "text": "F2: =SUMIFS(Moves!D:D,Moves!B:B,A2,Moves!C:C,\"In\"), G2: same with \"Out\", H2: =C2+F2-G2"},
+      {"@type": "HowToStep", "name": "Value and flag", "text": "I2: =MAX(H2,0)*E2, J2: =IF(H2<0,\"Check count\",IF(H2<=D2,\"Reorder\",\"\"))"},
+      {"@type": "HowToStep", "name": "Days of stock left", "text": "K2: =LET(s,SUMIFS(Moves!D:D,Moves!B:B,A2,Moves!C:C,\"Out\",Moves!A:A,\">=\"&Summary!$B$1-30),IF(OR(s=0,H2<=0),\"\",ROUND(H2/(s/30),0)))"},
+      {"@type": "HowToStep", "name": "Reorder list", "text": "Summary!D1: =SORT(FILTER({Items!A2:B,Items!H2:H,Items!K2:K},Items!J2:J=\"Reorder\"),4,TRUE)"}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track inventory in Google Sheets (with reorder flags)</h1>
+  <p class="muted">Updated 25 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> don't type stock levels by hand. Log every delivery and sale on a <em>Moves</em> tab (date, SKU, In or Out, quantity). An <em>Items</em> tab adds up the moves with SUMIFS to get the quantity on hand, flags anything at or below its reorder point, and estimates how many days of stock are left from the last 30 days of sales. A <em>Summary</em> tab shows the stock value and a reorder list, most urgent first.</p>
+  </div>
+
+  <h2>1. The Moves tab (the only place you type quantities)</h2>
+  <p>Create a tab named <code>Moves</code> with headers <em>Date, SKU, Type, Qty</em>. Add a dropdown on Type with exactly <em>In / Out</em> (Insert → Dropdown). Quantities are always positive; the Type decides the direction.</p>
+  <table>
+    <tr><th>A: Date</th><th>B: SKU</th><th>C: Type</th><th>D: Qty</th></tr>
+    <tr><td>2026-11-20</td><td>SKU-01</td><td>Out</td><td>5</td></tr>
+    <tr><td>2026-12-01</td><td>SKU-01</td><td>Out</td><td>12</td></tr>
+    <tr><td>2026-12-05</td><td>SKU-02</td><td>Out</td><td>25</td></tr>
+    <tr><td>2026-12-08</td><td>SKU-01</td><td>In</td><td>20</td></tr>
+    <tr><td>2026-12-10</td><td>SKU-03</td><td>Out</td><td>18</td></tr>
+    <tr><td>2026-12-12</td><td>SKU-04</td><td>Out</td><td>9</td></tr>
+    <tr><td>2026-12-15</td><td>SKU-01</td><td>Out</td><td>20</td></tr>
+    <tr><td>2026-12-18</td><td>SKU-02</td><td>Out</td><td>22</td></tr>
+    <tr><td>2026-12-20</td><td>SKU-05</td><td>Out</td><td>12</td></tr>
+    <tr><td>2026-12-22</td><td>SKU-04</td><td>In</td><td>12</td></tr>
+  </table>
+  <p>Busy shop? Enter one Out row per product per day (the day's total from your till or online store report) instead of one per sale.</p>
+
+  <h2>2. The Items tab</h2>
+  <p>Create a tab named <code>Items</code> with headers <em>SKU, Item, Opening qty, Reorder at, Unit cost, In, Out, On hand, Stock value, Flag, Days left</em>. Fill A to E yourself; F to K are formulas.</p>
+  <table>
+    <tr><th>A: SKU</th><th>B: Item</th><th>C: Opening qty</th><th>D: Reorder at</th><th>E: Unit cost</th></tr>
+    <tr><td>SKU-01</td><td>Candle, large</td><td>40</td><td>15</td><td>6.50</td></tr>
+    <tr><td>SKU-02</td><td>Candle, small</td><td>60</td><td>20</td><td>3.20</td></tr>
+    <tr><td>SKU-03</td><td>Gift box</td><td>25</td><td>10</td><td>1.80</td></tr>
+    <tr><td>SKU-04</td><td>Wax melts</td><td>30</td><td>12</td><td>2.40</td></tr>
+    <tr><td>SKU-05</td><td>Matches</td><td>10</td><td>5</td><td>0.50</td></tr>
+  </table>
+  <p>Opening qty is what you counted on the shelf the day you started the sheet. Then in row 2:</p>
+  <pre>F2  In:          =SUMIFS(Moves!D:D, Moves!B:B, A2, Moves!C:C, "In")
+G2  Out:         =SUMIFS(Moves!D:D, Moves!B:B, A2, Moves!C:C, "Out")
+H2  On hand:     =C2+F2-G2
+I2  Stock value: =MAX(H2,0)*E2
+J2  Flag:        =IF(H2&lt;0, "Check count", IF(H2&lt;=D2, "Reorder", ""))</pre>
+  <p>Days of stock left, based on the last 30 days of sales (reads the date from <code>Summary!B1</code>, set up next):</p>
+  <pre>K2  =LET(s, SUMIFS(Moves!D:D, Moves!B:B, A2, Moves!C:C, "Out",
+                   Moves!A:A, "&gt;="&amp;Summary!$B$1-30),
+        IF(OR(s=0, H2&lt;=0), "", ROUND(H2/(s/30), 0)))</pre>
+  <p>Copy F2:K2 down to every item. <em>Check count</em> means the sheet thinks you have less than zero, so a delivery wasn't logged or a SKU was typed wrong. Count the shelf and add an In or Out row to correct it.</p>
+
+  <h2>3. The Summary tab</h2>
+  <p>Create a tab named <code>Summary</code>. Labels in column A, formulas in column B:</p>
+  <pre>B1  As of:                    =TODAY()
+B2  Stock value:              =SUM(Items!I2:I)
+B3  Items to reorder:         =COUNTIF(Items!J2:J, "Reorder")
+B4  Counts to check:          =COUNTIF(Items!J2:J, "Check count")
+B5  Units out, last 30 days:  =SUMIFS(Moves!D:D, Moves!C:C, "Out", Moves!A:A, "&gt;="&amp;B1-30)</pre>
+  <p>The reorder list, fewest days left first (put it in D1 with empty cells to the right and below):</p>
+  <pre>=SORT(FILTER({Items!A2:B, Items!H2:H, Items!K2:K}, Items!J2:J="Reorder"), 4, TRUE)</pre>
+
+  <h2>4. What the example shows</h2>
+  <p>With the rows above and the date 25 December 2026:</p>
+  <table>
+    <tr><th>Item</th><th>In</th><th>Out</th><th>On hand</th><th>Value</th><th>Flag</th><th>Days left</th></tr>
+    <tr><td>Candle, large</td><td>20</td><td>37</td><td>23</td><td>149.50</td><td></td><td>22</td></tr>
+    <tr><td>Candle, small</td><td>0</td><td>47</td><td>13</td><td>41.60</td><td>Reorder</td><td>8</td></tr>
+    <tr><td>Gift box</td><td>0</td><td>18</td><td>7</td><td>12.60</td><td>Reorder</td><td>12</td></tr>
+    <tr><td>Wax melts</td><td>12</td><td>9</td><td>33</td><td>79.20</td><td></td><td>110</td></tr>
+    <tr><td>Matches</td><td>0</td><td>12</td><td>-2</td><td>0.00</td><td>Check count</td><td></td></tr>
+  </table>
+  <table>
+    <tr><th>Stock value</th><th>Items to reorder</th><th>Counts to check</th><th>Units out, last 30 days</th></tr>
+    <tr><td>282.90</td><td>2</td><td>1</td><td>118</td></tr>
+  </table>
+  <p>The reorder list shows the small candles first (13 on hand, about 8 days left), then gift boxes (7 on hand, about 12 days). The large candles' 5 sold on 20 November fall outside the 30-day window, so they count toward On hand but not toward Days left. Matches went negative, so a delivery is probably missing from the log.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>On hand never changes.</strong> The SKU on the Moves tab doesn't match exactly (extra space, "SKU-1" vs "SKU-01"). Make column B a dropdown from <code>Items!A2:A</code>.</li>
+    <li><strong>Days left is blank for everything.</strong> The Moves dates are text, not dates (left-aligned). Select column A and use Format → Number → Date.</li>
+    <li><strong>Returns from customers.</strong> Log them as In. Damaged or lost stock goes in as Out with a note in a fifth column, so you can see shrinkage later.</li>
+    <li><strong>Setting the reorder point.</strong> A simple start: daily sales × supplier lead time in days, plus a week of buffer. Raise it if you keep hitting zero.</li>
+    <li><strong>Count the shelf now and then.</strong> Once a month, compare On hand with a real count and log the difference as an In or Out adjustment.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want stock purchases in your books too?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with categories, a live profit and loss statement and a bank reconciliation tab, so supplier payments and sales land in the right place. One-time price, works in any Google account.</p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="13-week-cash-flow-forecast-google-sheets.html">Guide: 13-week cash flow forecast</a> · <a href="subscription-tracker-google-sheets.html">Guide: track business subscriptions</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
