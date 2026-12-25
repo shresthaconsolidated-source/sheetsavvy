@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Business Subscriptions in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Track every software and service subscription in Google Sheets: monthly cost for monthly, yearly and weekly billing, renewal flags, 30-day renewal list, cost by category. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/subscription-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Business Subscriptions in Google Sheets" />
+  <meta property="og:description" content="One row per subscription, a monthly-cost column that handles yearly and weekly billing, renewal flags and a summary of what renews in the next 30 days." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to track business subscriptions in Google Sheets",
+    "description": "A Subs tab with one row per subscription and a Summary tab with monthly and yearly totals, upcoming renewals and cost by category.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Subs tab", "text": "Columns Name, Category, Cost, Billing (Monthly/Yearly/Weekly), Next renewal, Status (Active/Cancelled)."},
+      {"@type": "HowToStep", "name": "Monthly cost", "text": "G2: =IF(F2<>\"Active\",0,IF(D2=\"Yearly\",C2/12,IF(D2=\"Weekly\",C2*52/12,C2)))"},
+      {"@type": "HowToStep", "name": "Renewal flag", "text": "H2: =IF(F2<>\"Active\",\"\",IF(E2<Summary!$B$1,\"Update date\",IF(E2<=Summary!$B$1+7,\"Renews soon\",\"\")))"},
+      {"@type": "HowToStep", "name": "Summary totals", "text": "Summary!B1 =TODAY(), B2 =SUM(Subs!G2:G), B3 =B2*12, B4 =COUNTIFS(Subs!F:F,\"Active\",Subs!E:E,\">=\"&B1,Subs!E:E,\"<=\"&B1+30)."},
+      {"@type": "HowToStep", "name": "Upcoming renewals list", "text": "=SORT(FILTER(Subs!A2:E,Subs!F2:F=\"Active\",Subs!E2:E>=B1,Subs!E2:E<=B1+30),5,TRUE)"}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track business subscriptions in Google Sheets</h1>
+  <p class="muted">Updated 25 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list every subscription on a <em>Subs</em> tab with its cost, billing cycle, next renewal date and status. One formula turns yearly and weekly prices into a monthly cost, so you can add them up. A second flags anything renewing in the next 7 days or with an out-of-date renewal date. A <em>Summary</em> tab shows the monthly and yearly total, what renews in the next 30 days, and which category costs the most.</p>
+  </div>
+
+  <h2>1. The Subs tab</h2>
+  <p>Create a tab named <code>Subs</code> with headers in row 1: <em>Name, Category, Cost, Billing, Next renewal, Status, Monthly cost, Flag</em>. For Billing and Status, use Insert → Dropdown so the spelling is always the same (<em>Monthly / Yearly / Weekly</em> and <em>Active / Cancelled</em>). The formulas match these words exactly.</p>
+  <table>
+    <tr><th>A: Name</th><th>B: Category</th><th>C: Cost</th><th>D: Billing</th><th>E: Next renewal</th><th>F: Status</th></tr>
+    <tr><td>Google Workspace</td><td>Software</td><td>14</td><td>Monthly</td><td>2027-01-03</td><td>Active</td></tr>
+    <tr><td>Canva Pro</td><td>Design</td><td>120</td><td>Yearly</td><td>2027-01-12</td><td>Active</td></tr>
+    <tr><td>Adobe Acrobat</td><td>Software</td><td>19.99</td><td>Monthly</td><td>2027-01-18</td><td>Active</td></tr>
+    <tr><td>Zoom</td><td>Software</td><td>149.90</td><td>Yearly</td><td>2027-06-30</td><td>Active</td></tr>
+    <tr><td>Stock photos</td><td>Design</td><td>29</td><td>Monthly</td><td>2026-12-20</td><td>Active</td></tr>
+    <tr><td>Old CRM</td><td>Sales</td><td>45</td><td>Monthly</td><td>2027-01-05</td><td>Cancelled</td></tr>
+    <tr><td>Window cleaning</td><td>Office</td><td>40</td><td>Weekly</td><td>2026-12-29</td><td>Active</td></tr>
+  </table>
+  <p>Keep cancelled rows instead of deleting them. You'll see what you dropped, and you can check that the charge really stopped on the next statement.</p>
+
+  <h2>2. Monthly cost and renewal flag</h2>
+  <p>In G2, convert each price to a monthly amount (cancelled rows count as zero):</p>
+  <pre>=IF(F2&lt;&gt;"Active", 0, IF(D2="Yearly", C2/12, IF(D2="Weekly", C2*52/12, C2)))</pre>
+  <p>Weekly uses 52 weeks ÷ 12 months, not 4, because most months have more than four weeks. In H2, flag renewals (it reads today's date from <code>Summary!B1</code>, set up in the next step):</p>
+  <pre>=IF(F2&lt;&gt;"Active", "", IF(E2&lt;Summary!$B$1, "Update date",
+   IF(E2&lt;=Summary!$B$1+7, "Renews soon", "")))</pre>
+  <p>Copy G2:H2 down. <em>Update date</em> means the renewal date has passed: the charge probably went through, so roll the date forward to the next cycle.</p>
+
+  <h2>3. The Summary tab</h2>
+  <p>Create a tab named <code>Summary</code>. Labels in column A, formulas in column B:</p>
+  <pre>B1  As of:                    =TODAY()
+B2  Monthly total:            =SUM(Subs!G2:G)
+B3  Yearly total:             =B2*12
+B4  Renewals next 30 days:    =COUNTIFS(Subs!F:F, "Active", Subs!E:E, "&gt;="&amp;B1,
+                                        Subs!E:E, "&lt;="&amp;B1+30)
+B5  Cost of those renewals:   =SUMIFS(Subs!C:C, Subs!F:F, "Active", Subs!E:E, "&gt;="&amp;B1,
+                                       Subs!E:E, "&lt;="&amp;B1+30)
+B6  Renewal dates to update:  =COUNTIFS(Subs!F:F, "Active", Subs!E:E, "&lt;"&amp;B1)</pre>
+  <p>Cost by category, biggest first (put it in A8 with empty cells below):</p>
+  <pre>=QUERY(Subs!A1:G, "select B, sum(G) where F='Active' group by B
+   order by sum(G) desc label sum(G) 'Monthly'", 1)</pre>
+  <p>And a list of everything renewing in the next 30 days, soonest first (put it in D1 with empty cells to the right and below):</p>
+  <pre>=SORT(FILTER(Subs!A2:E, Subs!F2:F="Active", Subs!E2:E&gt;=B1, Subs!E2:E&lt;=B1+30), 5, TRUE)</pre>
+
+  <h2>4. What the example shows</h2>
+  <p>With the rows above and the date 25 December 2026:</p>
+  <table>
+    <tr><th>Monthly total</th><th>Yearly total</th><th>Renewals next 30 days</th><th>Cost of those renewals</th><th>Dates to update</th></tr>
+    <tr><td>258.82</td><td>3,105.78</td><td>4</td><td>193.99</td><td>1</td></tr>
+  </table>
+  <table>
+    <tr><th>Category</th><th>Monthly</th></tr>
+    <tr><td>Office</td><td>173.33</td></tr>
+    <tr><td>Software</td><td>46.48</td></tr>
+    <tr><td>Design</td><td>39.00</td></tr>
+  </table>
+  <p>Window cleaning gets <em>Renews soon</em>, stock photos gets <em>Update date</em>, and the cancelled CRM adds nothing. The renewal list shows Window cleaning, Google Workspace, Canva Pro and Adobe Acrobat. Canva's 120 yearly charge is the one to decide on before 12 January. Note that "cost of those renewals" counts the next charge only, so the weekly cleaning shows once (40), not four times.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Monthly cost shows the full price for a yearly plan.</strong> The Billing cell says "Annual" or "yearly " with a space. Use the dropdown values.</li>
+    <li><strong>Renewal counts are zero.</strong> The dates are stored as text (left-aligned). Select column E and use Format → Number → Date.</li>
+    <li><strong>#REF! on the list or category table.</strong> Something is typed in the cells the result needs to spill into. Clear them.</li>
+    <li><strong>Free trials.</strong> Add them as Active with the trial end date as the renewal date and the price you'll pay after. The 7-day flag reminds you to cancel or keep it.</li>
+    <li><strong>Prices change.</strong> When the renewal email shows a new price, update Cost right away; the totals follow.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Rather not build it?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with categories, a live profit and loss statement and a bank reconciliation tab, so every subscription charge lands in the right place. One-time price, works in any Google account.</p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: monthly bank reconciliation</a> · <a href="budget-vs-actual-google-sheets.html">Guide: budget vs actual</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
