@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Project Profitability (Job Costing) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Track profit per project or job in Google Sheets: log hours and costs once, then SUMIFS gives labour cost, other costs, profit, margin, hours used, a Losing money / Over hours flag and earned per hour. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/project-profitability-google-sheets.html" />
+  <meta property="og:title" content="How to Track Project Profitability (Job Costing) in Google Sheets" />
+  <meta property="og:description" content="Log hours and project costs as you go; Sheets shows profit, margin and hours used for every project and flags the ones losing money." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to track project profitability (job costing) in Google Sheets",
+    "description": "A Time tab of hours per project, a Costs tab of project expenses and a Projects tab that sums both with SUMIFS to show labour cost, other costs, profit, margin, hours used against budget, a status flag and earned per hour.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Time and Costs tabs", "text": "Time: Date, Project, Person, Hours. Costs: Date, Project, Description, Amount."},
+      {"@type": "HowToStep", "name": "Projects tab inputs", "text": "Project, Client, Price, Budget hours, Cost per hour, Status."},
+      {"@type": "HowToStep", "name": "Hours and costs", "text": "G2: =SUMIFS(Time!D:D,Time!B:B,A2), H2: =G2*E2, I2: =SUMIFS(Costs!D:D,Costs!B:B,A2)"},
+      {"@type": "HowToStep", "name": "Profit and margin", "text": "J2: =C2-H2-I2, K2: =IFERROR(J2/C2,\"\"), L2: =IFERROR(G2/D2,\"\")"},
+      {"@type": "HowToStep", "name": "Flag", "text": "M2: =IF(A2=\"\",\"\",IF(J2<0,\"Losing money\",IF(L2>1,\"Over hours\",IF(L2>=0.9,\"Near budget\",\"OK\"))))"}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track project profitability (job costing) in Google Sheets</h1>
+  <p class="muted">Updated 26 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep three tabs. <em>Time</em> logs hours per project, <em>Costs</em> logs money spent on a project, and <em>Projects</em> has one row per job with its price, budget hours and your cost per hour. Two <code>SUMIFS</code> pull the hours and costs into each project row; from there profit is price minus labour minus other costs, and one <code>IF</code> flags jobs that are losing money or running over their hours, while you can still do something about it.</p>
+  </div>
+
+  <h2>1. The Time and Costs tabs</h2>
+  <p>Create a tab named <code>Time</code> with headers <em>Date, Project, Person, Hours</em>, and a tab named <code>Costs</code> with <em>Date, Project, Description, Amount</em>. Make both <em>Project</em> columns a dropdown from the Projects list (Data → Data validation → Dropdown (from a range) → <code>Projects!A2:A</code>) so the names always match.</p>
+  <table>
+    <tr><th>A: Date</th><th>B: Project</th><th>C: Person</th><th>D: Hours</th></tr>
+    <tr><td>2026-11-02</td><td>Website redesign</td><td>Sam</td><td>12</td></tr>
+    <tr><td>2026-11-09</td><td>Website redesign</td><td>Priya</td><td>18</td></tr>
+    <tr><td>2026-11-16</td><td>Website redesign</td><td>Sam</td><td>18</td></tr>
+    <tr><td>2026-11-05</td><td>Logo and brand kit</td><td>Priya</td><td>14</td></tr>
+    <tr><td>2026-12-01</td><td>December SEO</td><td>Sam</td><td>11</td></tr>
+    <tr><td>2026-12-15</td><td>December SEO</td><td>Sam</td><td>9</td></tr>
+    <tr><td>2026-12-08</td><td>Product photos</td><td>Priya</td><td>9</td></tr>
+  </table>
+  <table>
+    <tr><th>A: Date</th><th>B: Project</th><th>C: Description</th><th>D: Amount</th></tr>
+    <tr><td>2026-11-03</td><td>Website redesign</td><td>Stock photos</td><td>120.00</td></tr>
+    <tr><td>2026-11-10</td><td>Website redesign</td><td>Booking plugin</td><td>80.00</td></tr>
+    <tr><td>2026-11-12</td><td>Logo and brand kit</td><td>Business card printing</td><td>250.00</td></tr>
+    <tr><td>2026-12-08</td><td>Product photos</td><td>Studio rental</td><td>600.00</td></tr>
+    <tr><td>2026-12-08</td><td>Product photos</td><td>Props</td><td>150.00</td></tr>
+  </table>
+
+  <h2>2. The Projects tab</h2>
+  <p>Headers in A1:N1: <em>Project, Client, Price, Budget hours, Cost per hour, Status, Hours logged, Labour cost, Other costs, Profit, Margin, Hours used, Flag, Earned per hour</em>. You type A to F; G to N are formulas.</p>
+  <p><em>Cost per hour</em> is what an hour of work costs you: an employee's hourly pay plus any extras you pay on top, or a contractor's rate. If it's only your own time, use the hourly amount you want to pay yourself, so a job that "made money" but paid you $9 an hour shows up.</p>
+  <p>Formulas in row 2, copied down:</p>
+  <pre>G2  Hours logged:     =SUMIFS(Time!D:D, Time!B:B, A2)
+H2  Labour cost:      =G2*E2
+I2  Other costs:      =SUMIFS(Costs!D:D, Costs!B:B, A2)
+J2  Profit:           =C2-H2-I2
+K2  Margin:           =IFERROR(J2/C2, "")
+L2  Hours used:       =IFERROR(G2/D2, "")
+M2  Flag:             =IF(A2="", "", IF(J2&lt;0, "Losing money",
+                        IF(L2&gt;1, "Over hours",
+                        IF(L2&gt;=0.9, "Near budget", "OK"))))
+N2  Earned per hour:  =IFERROR((C2-I2)/G2, "")</pre>
+  <p>Format K and L as percentages. Add conditional formatting on M (Format → Conditional formatting → Text is exactly "Losing money" → red; "Over hours" and "Near budget" → amber).</p>
+
+  <h2>3. What the example shows</h2>
+  <table>
+    <tr><th>Project</th><th>Price</th><th>Hours</th><th>Labour</th><th>Other</th><th>Profit</th><th>Margin</th><th>Hours used</th><th>Flag</th><th>Per hour</th></tr>
+    <tr><td>Website redesign</td><td>4,000</td><td>48 / 50</td><td>1,680</td><td>200</td><td>2,120</td><td>53%</td><td>96%</td><td>Near budget</td><td>79.17</td></tr>
+    <tr><td>Logo and brand kit</td><td>1,500</td><td>14 / 20</td><td>490</td><td>250</td><td>760</td><td>51%</td><td>70%</td><td>OK</td><td>89.29</td></tr>
+    <tr><td>December SEO</td><td>600</td><td>20 / 15</td><td>700</td><td>0</td><td>-100</td><td>-17%</td><td>133%</td><td>Losing money</td><td>30.00</td></tr>
+    <tr><td>Product photos</td><td>2,200</td><td>9 / 18</td><td>360</td><td>750</td><td>1,090</td><td>50%</td><td>50%</td><td>OK</td><td>161.11</td></tr>
+  </table>
+  <p>The SEO job took 20 hours against 15 budgeted, so it lost $100 and earned only $30 an hour. The website is still profitable but has 2 hours left of 50; any more work should be a change request. The product shoot had the biggest outside costs and still earned the most per hour.</p>
+
+  <h2>4. A summary tab</h2>
+  <pre>B1  Total price:     =SUM(Projects!C2:C)
+B2  Total profit:    =SUM(Projects!J2:J)
+B3  Overall margin:  =IFERROR(B2/B1, "")
+B4  Unmatched time rows:
+    =COUNTIFS(Time!B2:B, "&lt;&gt;")
+     - SUMPRODUCT(COUNTIF(Time!B2:B, Projects!A2:A100) * (Projects!A2:A100&lt;&gt;""))
+B5  Watch list:
+    =FILTER(Projects!A2:A &amp; " (" &amp; Projects!M2:M &amp; ")",
+            Projects!M2:M&lt;&gt;"OK", Projects!M2:M&lt;&gt;"")</pre>
+  <p>In the example: total price 8,300, total profit 3,870, overall margin 47%, 0 unmatched time rows, and the watch list shows <em>Website redesign (Near budget)</em> and <em>December SEO (Losing money)</em>. <em>Unmatched time rows</em> counts hours logged against a project name that isn't on the Projects tab (a typo or a job you forgot to add); those hours are on no project's cost, so keep it at 0.</p>
+  <p>Profit by client, in one formula (put it in D1):</p>
+  <pre>=QUERY(Projects!A1:N,
+  "select B, sum(C), sum(J) where A is not null
+   group by B order by sum(J) desc
+   label sum(C) 'Price', sum(J) 'Profit'", 1)</pre>
+  <p>Example result: Acme Dental 4,600 price / 2,020 profit, Peak Outdoor 2,200 / 1,090, Bloom Florist 1,500 / 760. A client whose monthly work keeps landing in "Losing money" (like Acme's SEO) is a pricing conversation, not a busy month.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Hours logged shows 0.</strong> The project name on the Time tab doesn't match the Projects tab exactly (often a trailing space). The dropdown in step 1 prevents it; the <em>Unmatched time rows</em> check finds old ones.</li>
+    <li><strong>Hourly-billed jobs.</strong> If you bill by the hour, set Price to <code>=G2*your_rate</code> so price grows with the hours and Hours used becomes a cap warning instead of a loss warning.</li>
+    <li><strong>Retainers.</strong> Give each month its own project row (<em>December SEO</em>, <em>January SEO</em>) so one bad month is visible instead of being averaged away.</li>
+    <li><strong>Overheads.</strong> Rent and software you'd pay anyway don't go on the Costs tab; this sheet shows each job's contribution, and your <a href="profit-and-loss-statement-google-sheets.html">monthly P&amp;L</a> shows whether all jobs together cover the overheads.</li>
+    <li><strong>Deposits and payments received.</strong> Profit here is based on the agreed price, not on cash in. Track what's still owed with an <a href="track-unpaid-invoices-google-sheets.html">unpaid invoices sheet</a>.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has the transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="profit-and-loss-statement-google-sheets.html">Guide: monthly P&amp;L</a> · <a href="quote-tracker-google-sheets.html">Guide: quote tracker</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
