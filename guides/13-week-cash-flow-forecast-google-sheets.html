@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Build a 13-Week Cash Flow Forecast in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Build a 13-week cash flow forecast in Google Sheets: list expected cash in and out, roll it into weekly totals with SUMIFS, see closing cash each week and flag the weeks you run short. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/13-week-cash-flow-forecast-google-sheets.html" />
+  <meta property="og:title" content="How to Build a 13-Week Cash Flow Forecast in Google Sheets" />
+  <meta property="og:description" content="One list of expected payments, weekly totals, a running cash balance and flags for weeks below your minimum or below zero." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to build a 13-week cash flow forecast in Google Sheets",
+    "description": "An Items tab listing every expected receipt and payment, and a Forecast tab that totals them by week, runs a closing cash balance and flags short weeks.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Items tab", "text": "Columns Date, Description, Type (In/Out), Amount. One row per expected receipt or payment in the next 13 weeks."},
+      {"@type": "HowToStep", "name": "Weeks", "text": "Forecast!A2 = the Monday of this week, A3 =A2+7, copied down to A14."},
+      {"@type": "HowToStep", "name": "Weekly cash in and out", "text": "B2: =SUMIFS(Items!$D:$D,Items!$C:$C,\"In\",Items!$A:$A,\">=\"&A2,Items!$A:$A,\"<\"&A2+7); C2 the same with \"Out\"."},
+      {"@type": "HowToStep", "name": "Closing cash", "text": "D2 =B2-C2; E2 =$I$1+D2 (opening cash in I1); E3 =E2+D3, copied down."},
+      {"@type": "HowToStep", "name": "Flags and summary", "text": "F2: =IF(E2<0,\"Short\",IF(E2<$I$2,\"Below minimum\",\"\")); lowest balance =MIN(E2:E14); first short week =IFERROR(INDEX(FILTER(A2:A14,E2:E14<0),1),\"None\")."}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to build a 13-week cash flow forecast in Google Sheets</h1>
+  <p class="muted">Updated 25 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list every payment you expect to receive or make in the next 13 weeks on an <em>Items</em> tab (date, description, In or Out, amount). A <em>Forecast</em> tab has one row per week. SUMIFS adds up each week's cash in and cash out, a running total starting from today's bank balance gives closing cash, and a flag marks any week that drops below your minimum or below zero. You see a cash gap a month or two before it happens, while you can still move a payment or chase an invoice.</p>
+  </div>
+
+  <p>Thirteen weeks is one quarter. It's short enough that you know most of the amounts, and long enough to show next quarter's big bills. It tracks <em>cash</em>, not profit: an invoice you sent counts on the day you expect the money, not the day you billed it.</p>
+
+  <h2>1. The Items tab</h2>
+  <p>Create a tab named <code>Items</code> with headers in row 1: <em>Date, Description, Type, Amount</em>. Make Type a dropdown (Insert → Dropdown) with <em>In</em> and <em>Out</em>, and keep every amount positive. The Type column says which way it goes.</p>
+  <table>
+    <tr><th>A: Date</th><th>B: Description</th><th>C: Type</th><th>D: Amount</th></tr>
+    <tr><td>2027-01-04</td><td>Card sales</td><td>In</td><td>1800</td></tr>
+    <tr><td>2027-01-05</td><td>Rent</td><td>Out</td><td>2500</td></tr>
+    <tr><td>2027-01-08</td><td>Payroll</td><td>Out</td><td>4500</td></tr>
+    <tr><td>2027-01-15</td><td>Client A retainer</td><td>In</td><td>6000</td></tr>
+    <tr><td>2027-03-01</td><td>Big supplier order</td><td>Out</td><td>7000</td></tr>
+  </table>
+  <p>The example used below has: card sales of 1,800 every Monday, a 6,000 client retainer on the 15th of each month, payroll of 4,500 every other Friday, rent 2,500 on the 5th, a loan payment of 900 on the 20th, software 300 on the 10th, a 2,400 laptop on 12 February and a 7,000 supplier order on 1 March.</p>
+  <p>Recurring items don't need typing one by one. For payroll every two weeks, put this in an empty cell and copy the dates it produces into column A:</p>
+  <pre>=SEQUENCE(7, 1, DATE(2027,1,8), 14)</pre>
+  <p>That gives seven dates, 14 days apart, starting 8 January. Use 7 as the last number for weekly items. Paste as values (Edit → Paste special → Values only) so the dates don't change.</p>
+
+  <h2>2. The Forecast tab</h2>
+  <p>Create a tab named <code>Forecast</code> with headers <em>Week starting, Cash in, Cash out, Net, Closing cash, Flag</em> in A1:F1. Put the settings on the right:</p>
+  <pre>H1  Opening cash     I1  12000     (today's bank balance)
+H2  Minimum cash     I2  5000      (the lowest balance you're comfortable with)</pre>
+  <p>In A2 type the Monday of this week (2027-01-04 in the example). In A3 enter <code>=A2+7</code> and copy it down to A14, which gives 13 weeks. Then row 2:</p>
+  <pre>B2  =SUMIFS(Items!$D:$D, Items!$C:$C, "In",  Items!$A:$A, "&gt;="&amp;A2, Items!$A:$A, "&lt;"&amp;A2+7)
+C2  =SUMIFS(Items!$D:$D, Items!$C:$C, "Out", Items!$A:$A, "&gt;="&amp;A2, Items!$A:$A, "&lt;"&amp;A2+7)
+D2  =B2-C2
+E2  =$I$1+D2
+F2  =IF(E2&lt;0, "Short", IF(E2&lt;$I$2, "Below minimum", ""))</pre>
+  <p>Copy B2:D2 and F2 down to row 14. Closing cash is different from row 3 on, because each week starts from the week before:</p>
+  <pre>E3  =E2+D3      (copy down to E14)</pre>
+
+  <h2>3. The summary</h2>
+  <p>Below the settings, labels in H and formulas in I:</p>
+  <pre>H3  Lowest balance        =MIN(E2:E14)
+H4  Week of lowest        =INDEX(A2:A14, MATCH(I3, E2:E14, 0))
+H5  First short week      =IFERROR(INDEX(FILTER(A2:A14, E2:E14&lt;0), 1), "None")
+H6  Weeks below minimum   =COUNTIF(E2:E14, "&lt;"&amp;I2)
+H7  Ending cash (wk 13)   =E14
+H8  Items outside window  =COUNTIFS(Items!A:A, "&lt;"&amp;A2) + COUNTIFS(Items!A:A, "&gt;="&amp;A14+7)</pre>
+  <p>Format I4 and I5 as dates (Format → Number → Date), or they show a number like 46447. <em>Items outside window</em> counts rows dated before week 1 or after week 13, so you notice old rows to delete or dates typed in the wrong year.</p>
+
+  <h2>4. What the example shows</h2>
+  <p>Opening cash 12,000, minimum 5,000:</p>
+  <table>
+    <tr><th>Week starting</th><th>Cash in</th><th>Cash out</th><th>Net</th><th>Closing cash</th><th>Flag</th></tr>
+    <tr><td>2027-01-04</td><td>1,800</td><td>7,300</td><td>-5,500</td><td>6,500</td><td></td></tr>
+    <tr><td>2027-01-11</td><td>7,800</td><td>0</td><td>7,800</td><td>14,300</td><td></td></tr>
+    <tr><td>2027-01-18</td><td>1,800</td><td>5,400</td><td>-3,600</td><td>10,700</td><td></td></tr>
+    <tr><td>2027-01-25</td><td>1,800</td><td>0</td><td>1,800</td><td>12,500</td><td></td></tr>
+    <tr><td>2027-02-01</td><td>1,800</td><td>7,000</td><td>-5,200</td><td>7,300</td><td></td></tr>
+    <tr><td>2027-02-08</td><td>1,800</td><td>2,700</td><td>-900</td><td>6,400</td><td></td></tr>
+    <tr><td>2027-02-15</td><td>7,800</td><td>5,400</td><td>2,400</td><td>8,800</td><td></td></tr>
+    <tr><td>2027-02-22</td><td>1,800</td><td>0</td><td>1,800</td><td>10,600</td><td></td></tr>
+    <tr><td>2027-03-01</td><td>1,800</td><td>14,000</td><td>-12,200</td><td>-1,600</td><td>Short</td></tr>
+    <tr><td>2027-03-08</td><td>1,800</td><td>300</td><td>1,500</td><td>-100</td><td>Short</td></tr>
+    <tr><td>2027-03-15</td><td>7,800</td><td>5,400</td><td>2,400</td><td>2,300</td><td>Below minimum</td></tr>
+    <tr><td>2027-03-22</td><td>1,800</td><td>0</td><td>1,800</td><td>4,100</td><td>Below minimum</td></tr>
+    <tr><td>2027-03-29</td><td>1,800</td><td>4,500</td><td>-2,700</td><td>1,400</td><td>Below minimum</td></tr>
+  </table>
+  <p>Summary: lowest balance -1,600, in the week of 1 March, which is also the first short week; 5 weeks below the minimum; 1,400 left at the end of week 13.</p>
+  <p>The business is profitable most months, yet the week of 1 March has payroll, rent and the 7,000 supplier order landing together. Seeing it in January leaves time to fix it: ask the supplier for 30-day terms or split the order, move the laptop purchase, or ask Client A to pay its March retainer early. Change the row on the Items tab and the whole forecast updates.</p>
+
+  <h2>5. Keeping it accurate</h2>
+  <ul>
+    <li><strong>Roll it forward every Monday.</strong> Change A2 to the new Monday, set I1 to the real bank balance, delete Items rows that have been paid, and add the new week 13.</li>
+    <li><strong>Use the expected payment date, not the invoice date.</strong> If a customer usually pays 45 days after the invoice, date the row 45 days later.</li>
+    <li><strong>Compare last week's forecast with what happened.</strong> If receipts keep coming in late, push future receipts back by the same amount.</li>
+    <li><strong>Be pessimistic about cash in and complete about cash out.</strong> Leave out sales you hope for; include every bill you know about, including yearly ones.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>A week shows zero when it shouldn't.</strong> The dates on the Items tab are text (left-aligned). Select column A and use Format → Number → Date.</li>
+    <li><strong>Cash out is added instead of subtracted.</strong> The Type cell says "out" with a trailing space or "Expense". Use the dropdown values.</li>
+    <li><strong>Closing cash jumps oddly in row 3 or later.</strong> E2 was copied down, so every week restarts from opening cash. Only E2 uses $I$1; E3 onward use the row above.</li>
+    <li><strong>A payment on the last day of a week lands in the next week.</strong> The date includes a time (from an imported bank file). Wrap it: <code>=INT(A2)</code>, or reformat the column as a plain date.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want the actuals side done for you?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> keeps a categorised transaction log, a live profit and loss statement and a bank reconciliation tab, so the opening cash you type into this forecast is a balance you trust. One-time price, works in any Google account.</p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="budget-vs-actual-google-sheets.html">Guide: budget vs actual</a> · <a href="bank-reconciliation-google-sheets.html">Guide: monthly bank reconciliation</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
