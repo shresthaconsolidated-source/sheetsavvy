@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Bills to Pay in Google Sheets (Accounts Payable) — Sheet Savvy</title>
+  <meta name="description" content="A simple bills-to-pay tracker in Google Sheets: Overdue / Due this week / Upcoming flags, days to due, unpaid totals, on-time payment rate, a pay list sorted by due date and unpaid by vendor. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/bills-to-pay-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Bills to Pay in Google Sheets (Accounts Payable)" />
+  <meta property="og:description" content="List each bill once, type the date when you pay it; Sheets flags what's overdue, what's due this week and how much you owe each vendor." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to track bills to pay in Google Sheets",
+    "description": "A Bills tab with vendor, bill date, due date, amount and paid-on date, status and days-to-due formulas, and a Summary tab with unpaid totals, on-time rate, a pay list and unpaid by vendor.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Bills tab", "text": "Columns Vendor, Bill date, Due date, Amount, Paid on. One row per bill; type the Paid on date when you pay it."},
+      {"@type": "HowToStep", "name": "Status", "text": "F2: =IF(A2=\"\",\"\",IF(E2<>\"\",\"Paid\",IF(C2<Summary!$B$1,\"Overdue\",IF(C2<=Summary!$B$1+7,\"Due this week\",\"Upcoming\"))))"},
+      {"@type": "HowToStep", "name": "Days to due", "text": "G2: =IF(OR(A2=\"\",E2<>\"\"),\"\",C2-Summary!$B$1)"},
+      {"@type": "HowToStep", "name": "Totals", "text": "Summary!B2: =SUMIFS(Bills!D:D,Bills!E:E,\"\",Bills!A:A,\"<>\"), B3: =SUMIFS(Bills!D:D,Bills!F:F,\"Overdue\")"},
+      {"@type": "HowToStep", "name": "Pay list", "text": "Summary!D1: =SORT(FILTER({Bills!A2:A,Bills!C2:D},Bills!E2:E=\"\",Bills!A2:A<>\"\"),2,TRUE)"}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track bills to pay in Google Sheets (accounts payable)</h1>
+  <p class="muted">Updated 25 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> put every bill on one <em>Bills</em> tab (vendor, bill date, due date, amount) and leave a <em>Paid on</em> column empty until you pay it. One formula turns each row into <em>Overdue</em>, <em>Due this week</em>, <em>Upcoming</em> or <em>Paid</em>, and another counts the days to the due date. A <em>Summary</em> tab adds up what you owe, what's overdue and what's due in the next 7 and 30 days, shows your on-time rate, and lists unpaid bills by due date and by vendor.</p>
+  </div>
+
+  <h2>1. The Bills tab</h2>
+  <p>Create a tab named <code>Bills</code> with headers <em>Vendor, Bill date, Due date, Amount, Paid on, Status, Days to due</em>. Fill A to E yourself; F and G are formulas. Leave <em>Paid on</em> blank until the money leaves your account.</p>
+  <table>
+    <tr><th>A: Vendor</th><th>B: Bill date</th><th>C: Due date</th><th>D: Amount</th><th>E: Paid on</th></tr>
+    <tr><td>Office Rent LLC</td><td>2026-12-01</td><td>2027-01-01</td><td>1,800.00</td><td></td></tr>
+    <tr><td>Paper Co</td><td>2026-11-15</td><td>2026-12-15</td><td>240.50</td><td>2026-12-14</td></tr>
+    <tr><td>Cloud Hosting</td><td>2026-12-05</td><td>2026-12-20</td><td>89.00</td><td></td></tr>
+    <tr><td>Paper Co</td><td>2026-12-10</td><td>2027-01-09</td><td>315.25</td><td></td></tr>
+    <tr><td>Electric Utility</td><td>2026-12-08</td><td>2026-12-28</td><td>162.40</td><td></td></tr>
+    <tr><td>Print Shop</td><td>2026-11-20</td><td>2026-12-10</td><td>410.00</td><td>2026-12-18</td></tr>
+    <tr><td>Freelance Designer</td><td>2026-12-12</td><td>2026-12-22</td><td>600.00</td><td></td></tr>
+    <tr><td>Software Inc</td><td>2026-12-15</td><td>2027-02-13</td><td>99.00</td><td></td></tr>
+  </table>
+  <p>In row 2 (both read today's date from <code>Summary!B1</code>, set up next):</p>
+  <pre>F2  Status:      =IF(A2="", "", IF(E2&lt;&gt;"", "Paid",
+                  IF(C2&lt;Summary!$B$1, "Overdue",
+                  IF(C2&lt;=Summary!$B$1+7, "Due this week", "Upcoming"))))
+G2  Days to due: =IF(OR(A2="", E2&lt;&gt;""), "", C2-Summary!$B$1)</pre>
+  <p>Copy F2:G2 down a few hundred rows; empty rows stay blank. A negative number in G means that many days overdue. Add conditional formatting on column F (Format → Conditional formatting → Text is exactly "Overdue" → red fill) so late bills stand out.</p>
+
+  <h2>2. The Summary tab</h2>
+  <p>Create a tab named <code>Summary</code>. Labels in column A, formulas in column B:</p>
+  <pre>B1  As of:                      =TODAY()
+B2  Unpaid total:               =SUMIFS(Bills!D:D, Bills!E:E, "", Bills!A:A, "&lt;&gt;")
+B3  Overdue:                    =SUMIFS(Bills!D:D, Bills!F:F, "Overdue")
+B4  Due in next 7 days:         =SUMIFS(Bills!D:D, Bills!F:F, "Due this week")
+B5  Unpaid due within 30 days:  =SUMIFS(Bills!D:D, Bills!E:E, "", Bills!A:A, "&lt;&gt;",
+                                        Bills!C:C, "&lt;="&amp;B1+30)
+B6  Paid on time:               =IFERROR(SUMPRODUCT((Bills!E2:E&lt;&gt;"")*(Bills!E2:E&lt;=Bills!C2:C))
+                                        /COUNT(Bills!E2:E), "")
+B7  Oldest overdue (days):      =IFERROR(-MIN(FILTER(Bills!G2:G, Bills!F2:F="Overdue")), 0)</pre>
+  <p>Format B6 as a percentage. B5 includes overdue bills, because they still need paying this month.</p>
+  <p>The pay list, earliest due date first (put it in D1 with empty cells to the right and below):</p>
+  <pre>=SORT(FILTER({Bills!A2:A, Bills!C2:D}, Bills!E2:E="", Bills!A2:A&lt;&gt;""), 2, TRUE)</pre>
+  <p>Unpaid by vendor, largest first (put it in B10):</p>
+  <pre>=QUERY(Bills!A2:F, "select A, sum(D) where F &lt;&gt; 'Paid' and A is not null
+                    group by A order by sum(D) desc label sum(D) ''", 0)</pre>
+
+  <h2>3. What the example shows</h2>
+  <p>With the rows above and the date 25 December 2026:</p>
+  <table>
+    <tr><th>Vendor</th><th>Due</th><th>Amount</th><th>Status</th><th>Days to due</th></tr>
+    <tr><td>Office Rent LLC</td><td>2027-01-01</td><td>1,800.00</td><td>Due this week</td><td>7</td></tr>
+    <tr><td>Paper Co</td><td>2026-12-15</td><td>240.50</td><td>Paid</td><td></td></tr>
+    <tr><td>Cloud Hosting</td><td>2026-12-20</td><td>89.00</td><td>Overdue</td><td>-5</td></tr>
+    <tr><td>Paper Co</td><td>2027-01-09</td><td>315.25</td><td>Upcoming</td><td>15</td></tr>
+    <tr><td>Electric Utility</td><td>2026-12-28</td><td>162.40</td><td>Due this week</td><td>3</td></tr>
+    <tr><td>Print Shop</td><td>2026-12-10</td><td>410.00</td><td>Paid</td><td></td></tr>
+    <tr><td>Freelance Designer</td><td>2026-12-22</td><td>600.00</td><td>Overdue</td><td>-3</td></tr>
+    <tr><td>Software Inc</td><td>2027-02-13</td><td>99.00</td><td>Upcoming</td><td>50</td></tr>
+  </table>
+  <table>
+    <tr><th>Unpaid total</th><th>Overdue</th><th>Next 7 days</th><th>Within 30 days</th><th>Paid on time</th><th>Oldest overdue</th></tr>
+    <tr><td>3,065.65</td><td>689.00</td><td>1,962.40</td><td>2,966.65</td><td>50%</td><td>5 days</td></tr>
+  </table>
+  <p>The pay list starts with Cloud Hosting (due 20 December), then the Freelance Designer, the electric bill and rent. By vendor, rent is the biggest open amount (1,800.00), then the designer (600.00) and Paper Co (315.25). Paper Co's first bill was paid a day early but the Print Shop bill was paid 8 days late, so the on-time rate is 50%.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Every status says "Upcoming" or "Overdue" wrongly.</strong> The dates are text, not dates (left-aligned). Select columns B, C and E and use Format → Number → Date.</li>
+    <li><strong>A bill shows as unpaid after you paid it.</strong> Paid on is still blank, or you typed "paid" instead of a date. The on-time rate needs a real date.</li>
+    <li><strong>Part payments.</strong> Split the bill into two rows (the part paid, with its date, and the remainder, with Paid on blank) so the totals stay right.</li>
+    <li><strong>Vendor totals split in two.</strong> "Paper Co" and "Paper Co." count as different vendors. Make column A a dropdown from a vendor list.</li>
+    <li><strong>Recurring bills.</strong> Add next month's rent and software rows when the bill arrives, not months ahead, or the 30-day total overstates what you owe now.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want paid bills in your books too?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with categories, a live profit and loss statement and a bank reconciliation tab, so each bill you pay lands in the right expense line. One-time price, works in any Google account.</p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="track-unpaid-invoices-google-sheets.html">Guide: track unpaid invoices</a> · <a href="13-week-cash-flow-forecast-google-sheets.html">Guide: 13-week cash flow forecast</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
