@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Do a Monthly Bank Reconciliation in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Reconcile your books to the bank statement in Google Sheets: a Cleared checkbox per transaction, deposits in transit, outstanding payments, adjusted bank balance and a Reconciled / Off by $X status. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/bank-reconciliation-google-sheets.html" />
+  <meta property="og:title" content="How to Do a Monthly Bank Reconciliation in Google Sheets" />
+  <meta property="og:description" content="One Books tab with a Cleared checkbox, one Recon tab that compares your book balance with the bank statement and tells you whether it matches." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to do a monthly bank reconciliation in Google Sheets",
+    "description": "A Books tab with a Cleared checkbox on every transaction and a Recon tab that works out the book balance, deposits in transit, outstanding payments, the adjusted bank balance and the difference.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Books tab", "text": "Columns Date, Description, Amount (in positive, out negative), Cleared (checkbox). Tick Cleared for every row that appears on the bank statement."},
+      {"@type": "HowToStep", "name": "Book balance", "text": "Recon!B4: =B3+SUMIFS(Books!C:C,Books!A:A,\"<=\"&B1) where B1 is the statement end date and B3 the opening balance."},
+      {"@type": "HowToStep", "name": "Deposits in transit and outstanding payments", "text": "B5: =SUMIFS(Books!C:C,Books!C:C,\">0\",Books!D:D,FALSE,Books!A:A,\"<=\"&B1). B6: =-SUMIFS(Books!C:C,Books!C:C,\"<0\",Books!D:D,FALSE,Books!A:A,\"<=\"&B1)."},
+      {"@type": "HowToStep", "name": "Adjusted bank balance and difference", "text": "B7: =B2+B5-B6 (B2 = statement ending balance). B8: =B4-B7. B9: =IF(ROUND(B8,2)=0,\"Reconciled\",\"Off by \"&TEXT(B8,\"#,##0.00\"))."},
+      {"@type": "HowToStep", "name": "Uncleared list", "text": "=FILTER(Books!A2:C,Books!C2:C<>\"\",Books!D2:D=FALSE,Books!A2:A<=B1)"}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to do a monthly bank reconciliation in Google Sheets</h1>
+  <p class="muted">Updated 25 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep every transaction on a <em>Books</em> tab with a <em>Cleared</em> checkbox, and tick it when the item shows on the bank statement. On a <em>Recon</em> tab, enter the statement end date and ending balance. The sheet adds back deposits that haven't reached the bank yet, takes off payments that haven't left yet, and compares the result with your book balance. Zero difference shows <em>Reconciled</em>; anything else shows <em>Off by $X</em>, which is the amount you need to find.</p>
+  </div>
+
+  <h2>1. The Books tab</h2>
+  <p>Create a tab named <code>Books</code> with headers in row 1: <em>Date, Description, Amount, Cleared</em>. Money in is positive, money out is negative. Select D2:D500 and choose Insert → Checkbox. This matters: the formulas look for unticked boxes (<code>FALSE</code>), and a plain empty cell is not the same thing.</p>
+  <table>
+    <tr><th>A: Date</th><th>B: Description</th><th>C: Amount</th><th>D: Cleared</th></tr>
+    <tr><td>2026-12-01</td><td>Client payment</td><td>1,500</td><td>☑</td></tr>
+    <tr><td>2026-12-03</td><td>Office rent</td><td>-900</td><td>☑</td></tr>
+    <tr><td>2026-12-07</td><td>Software</td><td>-49</td><td>☑</td></tr>
+    <tr><td>2026-12-10</td><td>Client payment</td><td>2,200</td><td>☑</td></tr>
+    <tr><td>2026-12-15</td><td>Contractor</td><td>-600</td><td>☑</td></tr>
+    <tr><td>2026-12-22</td><td>Supplies</td><td>-85</td><td>☑</td></tr>
+    <tr><td>2026-12-29</td><td>Check #104 printer</td><td>-340</td><td>☐</td></tr>
+    <tr><td>2026-12-31</td><td>Client deposit</td><td>750</td><td>☐</td></tr>
+    <tr><td>2027-01-02</td><td>Client payment</td><td>400</td><td>☐</td></tr>
+  </table>
+  <p>With the statement open, go down the bank's list and tick each matching row in the sheet. Tick only when the amount matches to the cent.</p>
+
+  <h2>2. The Recon tab</h2>
+  <p>Create a tab named <code>Recon</code>. Labels go in column A, values in column B. You type B1 to B3 from the statement; the rest are formulas.</p>
+  <pre>B1  Statement end date:     2026-12-31
+B2  Bank ending balance:    4051          (from the statement)
+B3  Opening balance:        2000          (books balance before the first row)
+B4  Book balance:           =B3+SUMIFS(Books!C:C, Books!A:A, "&lt;="&amp;B1)
+B5  Deposits in transit:    =SUMIFS(Books!C:C, Books!C:C, "&gt;0",
+                                Books!D:D, FALSE, Books!A:A, "&lt;="&amp;B1)
+B6  Outstanding payments:   =-SUMIFS(Books!C:C, Books!C:C, "&lt;0",
+                                Books!D:D, FALSE, Books!A:A, "&lt;="&amp;B1)
+B7  Adjusted bank balance:  =B2+B5-B6
+B8  Difference:             =B4-B7
+B9  Status:                 =IF(ROUND(B8,2)=0, "Reconciled", "Off by "&amp;TEXT(B8,"#,##0.00"))</pre>
+  <p>The date limit in every formula keeps the 2 January payment out of December's reconciliation, even though it is unticked.</p>
+
+  <h2>3. Read the result</h2>
+  <p>With the example rows:</p>
+  <table>
+    <tr><th>Book balance</th><th>Deposits in transit</th><th>Outstanding payments</th><th>Adjusted bank</th><th>Difference</th><th>Status</th></tr>
+    <tr><td>4,476</td><td>750</td><td>340</td><td>4,461</td><td>15</td><td>Off by 15.00</td></tr>
+  </table>
+  <p>The books are 15 higher than the bank. Looking at the statement again, there is a 15 monthly bank fee that was never entered. Add it to Books (2026-12-31, Bank fee, -15) and tick Cleared:</p>
+  <table>
+    <tr><th>Book balance</th><th>Deposits in transit</th><th>Outstanding payments</th><th>Adjusted bank</th><th>Difference</th><th>Status</th></tr>
+    <tr><td>4,461</td><td>750</td><td>340</td><td>4,461</td><td>0</td><td>Reconciled</td></tr>
+  </table>
+  <p>Next month, the opening balance stays the same (it is the balance before your first row), you change B1 and B2 to the new statement, and you tick the new cleared items. Check #104 and the 750 deposit get ticked when they finally show on the January statement.</p>
+
+  <h2>4. Two checks worth adding</h2>
+  <p>A list of everything still unticked up to the statement date (leave the cells below and to the right empty):</p>
+  <pre>=FILTER(Books!A2:C, Books!C2:C&lt;&gt;"", Books!D2:D=FALSE, Books!A2:A&lt;=B1)</pre>
+  <p>And a count of items unticked for more than 30 days, which are usually a lost check, a duplicate entry or a payment that never went through:</p>
+  <pre>=COUNTIFS(Books!D:D, FALSE, Books!A:A, "&lt;="&amp;(B1-30))</pre>
+
+  <h2>How to find the difference</h2>
+  <ul>
+    <li><strong>Difference equals one amount on the statement.</strong> Something on the statement is missing from Books: a bank fee, interest, or a card charge. Add it.</li>
+    <li><strong>Difference is twice an amount.</strong> A row is entered with the wrong sign (a payment typed as positive). Fix the sign.</li>
+    <li><strong>Difference divides evenly by 9.</strong> Usually two digits swapped, such as 72 typed as 27.</li>
+    <li><strong>Ticked row that isn't on the statement.</strong> Untick it; it belongs to next month or was never paid.</li>
+    <li><strong>Dates stored as text.</strong> If the book balance ignores rows you can see, the dates are probably text (left-aligned). Use Format → Number → Date.</li>
+    <li><strong>Wrong opening balance.</strong> It must be the balance before your first Books row. If last month reconciled, the balance at that statement date plus this month's rows always reconciles too.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Rather not build it?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log, a live profit and loss statement and a bank reconciliation tab that flags discrepancies for you. One-time price, works in any Google account.</p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="track-unpaid-invoices-google-sheets.html">Guide: track unpaid invoices</a> · <a href="side-hustle-personal-split-google-sheets.html">Guide: separate side hustle and personal money</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
