@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Monthly Profit and Loss Statement in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Build a monthly profit and loss (P&amp;L) statement in Google Sheets from a transaction list: SUMIFS by category and month, totals, net profit, margin, an uncategorised check and a one-formula QUERY pivot. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/profit-and-loss-statement-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Monthly Profit and Loss Statement in Google Sheets" />
+  <meta property="og:description" content="Log transactions once; Sheets builds income, expenses, net profit and margin for each month, and tells you when a row is missing a category." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make a monthly profit and loss statement in Google Sheets",
+    "description": "A Transactions tab with date, description, type, category and amount, and a P&L tab that sums each category by month with SUMIFS, then totals income and expenses, net profit and margin, with a check for uncategorised rows.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Transactions tab", "text": "Columns Date, Description, Type (Income or Expense), Category, Amount. Amounts are positive numbers."},
+      {"@type": "HowToStep", "name": "Month headers", "text": "P&L!B1: =DATE(2026,10,1), C1: =EDATE(B1,1), D1: =EDATE(C1,1)"},
+      {"@type": "HowToStep", "name": "Category by month", "text": "B3: =SUMIFS(Transactions!$E:$E,Transactions!$D:$D,$A3,Transactions!$A:$A,\">=\"&B$1,Transactions!$A:$A,\"<=\"&EOMONTH(B$1,0))"},
+      {"@type": "HowToStep", "name": "Totals", "text": "Total income =SUM(B3:B4), total expenses =SUM(B7:B11), net profit =B5-B12, margin =IFERROR(B13/B5,\"\")"},
+      {"@type": "HowToStep", "name": "Check", "text": "Uncategorised rows: =COUNTIFS(Transactions!A2:A,\"<>\",Transactions!D2:D,\"\")"}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a monthly profit and loss statement in Google Sheets</h1>
+  <p class="muted">Updated 26 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> log every transaction once on a <em>Transactions</em> tab (date, description, income or expense, category, amount). On a <em>P&amp;L</em> tab, put one category per row and one month per column, and fill the grid with a single <code>SUMIFS</code> that matches the category and the month's date range. Add total income, total expenses, net profit and profit margin below, plus two checks that catch rows with no category, so the P&amp;L always adds up to the transaction list.</p>
+  </div>
+
+  <h2>1. The Transactions tab</h2>
+  <p>Create a tab named <code>Transactions</code> with headers <em>Date, Description, Type, Category, Amount</em>. Type every amount as a positive number; the <em>Type</em> column says whether it is income or an expense. Make <em>Category</em> a dropdown (Data → Data validation → Dropdown) so the names match the P&amp;L rows exactly.</p>
+  <table>
+    <tr><th>A: Date</th><th>B: Description</th><th>C: Type</th><th>D: Category</th><th>E: Amount</th></tr>
+    <tr><td>2026-10-03</td><td>Client A project</td><td>Income</td><td>Services</td><td>2,400.00</td></tr>
+    <tr><td>2026-10-05</td><td>October rent</td><td>Expense</td><td>Rent</td><td>900.00</td></tr>
+    <tr><td>2026-10-12</td><td>Online shop sales</td><td>Income</td><td>Product sales</td><td>650.00</td></tr>
+    <tr><td>2026-10-20</td><td>Design software</td><td>Expense</td><td>Software</td><td>55.00</td></tr>
+    <tr><td>2026-10-28</td><td>Facebook ads</td><td>Expense</td><td>Advertising</td><td>180.00</td></tr>
+    <tr><td>2026-11-02</td><td>Client B retainer</td><td>Income</td><td>Services</td><td>3,000.00</td></tr>
+    <tr><td>2026-11-05</td><td>November rent</td><td>Expense</td><td>Rent</td><td>900.00</td></tr>
+    <tr><td>2026-11-14</td><td>Freelance editor</td><td>Expense</td><td>Contractors</td><td>750.00</td></tr>
+    <tr><td>2026-11-20</td><td>Design software</td><td>Expense</td><td>Software</td><td>55.00</td></tr>
+    <tr><td>2026-11-25</td><td>Online shop sales</td><td>Income</td><td>Product sales</td><td>420.00</td></tr>
+    <tr><td>2026-12-01</td><td>Client A project</td><td>Income</td><td>Services</td><td>1,800.00</td></tr>
+    <tr><td>2026-12-05</td><td>December rent</td><td>Expense</td><td>Rent</td><td>900.00</td></tr>
+    <tr><td>2026-12-09</td><td>Printer paper</td><td>Expense</td><td>Supplies</td><td>64.50</td></tr>
+    <tr><td>2026-12-18</td><td>Design software</td><td>Expense</td><td>Software</td><td>55.00</td></tr>
+    <tr><td>2026-12-22</td><td>Coffee with client</td><td>Expense</td><td></td><td>23.75</td></tr>
+  </table>
+  <p>The last row has no category on purpose; the checks in step 4 catch it.</p>
+
+  <h2>2. Month headers</h2>
+  <p>Create a tab named <code>P&amp;L</code>. Row 1 holds the first day of each month, so the formulas can build each month's date range from it:</p>
+  <pre>B1  =DATE(2026,10,1)
+C1  =EDATE(B1,1)
+D1  =EDATE(C1,1)
+E1  Total</pre>
+  <p>Format B1:D1 as a custom date <code>mmm yyyy</code> so they read Oct 2026, Nov 2026, Dec 2026. To show a full year, start B1 at January and copy the <code>EDATE</code> across to M1.</p>
+
+  <h2>3. Category rows</h2>
+  <p>Column A, from row 2 down: <em>Income</em> (a heading), <em>Services</em>, <em>Product sales</em>, <em>Total income</em>, <em>Expenses</em> (a heading), <em>Rent</em>, <em>Contractors</em>, <em>Software</em>, <em>Advertising</em>, <em>Supplies</em>, <em>Total expenses</em>, <em>Net profit</em>, <em>Profit margin</em>. Then one formula in B3, copied across B3:D4 and B7:D11:</p>
+  <pre>B3  =SUMIFS(Transactions!$E:$E, Transactions!$D:$D, $A3,
+            Transactions!$A:$A, "&gt;="&amp;B$1,
+            Transactions!$A:$A, "&lt;="&amp;EOMONTH(B$1,0))</pre>
+  <p>The <code>$</code> signs keep the category column and the header row fixed while the formula moves. Then the totals:</p>
+  <pre>B5   Total income:    =SUM(B3:B4)
+B12  Total expenses:  =SUM(B7:B11)
+B13  Net profit:      =B5-B12
+B14  Profit margin:   =IFERROR(B13/B5, "")
+E3   Total column:    =SUM(B3:D3)        (copy down every row except the margin)
+E14  Margin, period:  =IFERROR(E13/E5, "")</pre>
+  <p>Copy B5:B14 across to D. Format row 14 as a percentage.</p>
+
+  <h2>4. Two checks that keep it honest</h2>
+  <pre>B16  Uncategorised rows:  =COUNTIFS(Transactions!A2:A, "&lt;&gt;", Transactions!D2:D, "")
+B17  Not on P&amp;L:          =SUMIFS(Transactions!E:E, Transactions!A:A, "&gt;="&amp;B1,
+                                 Transactions!A:A, "&lt;="&amp;EOMONTH(D1,0)) - E5 - E12</pre>
+  <p>B16 counts rows with no category. B17 compares everything logged in the period with what the P&amp;L picked up; anything other than 0 means a blank category or a category name that doesn't match a P&amp;L row (a typo, or a new category you haven't added). Make both cells turn red when they aren't 0.</p>
+
+  <h2>5. What the example shows</h2>
+  <table>
+    <tr><th></th><th>Oct 2026</th><th>Nov 2026</th><th>Dec 2026</th><th>Total</th></tr>
+    <tr><td>Services</td><td>2,400.00</td><td>3,000.00</td><td>1,800.00</td><td>7,200.00</td></tr>
+    <tr><td>Product sales</td><td>650.00</td><td>420.00</td><td>0.00</td><td>1,070.00</td></tr>
+    <tr><th>Total income</th><th>3,050.00</th><th>3,420.00</th><th>1,800.00</th><th>8,270.00</th></tr>
+    <tr><td>Rent</td><td>900.00</td><td>900.00</td><td>900.00</td><td>2,700.00</td></tr>
+    <tr><td>Contractors</td><td>0.00</td><td>750.00</td><td>0.00</td><td>750.00</td></tr>
+    <tr><td>Software</td><td>55.00</td><td>55.00</td><td>55.00</td><td>165.00</td></tr>
+    <tr><td>Advertising</td><td>180.00</td><td>0.00</td><td>0.00</td><td>180.00</td></tr>
+    <tr><td>Supplies</td><td>0.00</td><td>0.00</td><td>64.50</td><td>64.50</td></tr>
+    <tr><th>Total expenses</th><th>1,135.00</th><th>1,705.00</th><th>1,019.50</th><th>3,859.50</th></tr>
+    <tr><th>Net profit</th><th>1,915.00</th><th>1,715.00</th><th>780.50</th><th>4,410.50</th></tr>
+    <tr><td>Profit margin</td><td>63%</td><td>50%</td><td>43%</td><td>53%</td></tr>
+  </table>
+  <p>The checks show <strong>1</strong> uncategorised row and <strong>23.75</strong> not on the P&amp;L: the client coffee. Give it a category (for example a <em>Meals</em> row added under Expenses) and both checks go back to 0. The P&amp;L also shows that December's profit fell mostly because no product sales came in, not because costs rose.</p>
+
+  <h2>6. One-formula version with QUERY</h2>
+  <p>If you just want a quick look at expenses by month without building the layout, one <code>QUERY</code> pivots the whole list (put it in an empty area, such as G1):</p>
+  <pre>=QUERY(Transactions!A1:E,
+  "select D, sum(E) where C='Expense' and A is not null
+   group by D pivot month(A)+1 label D 'Expense'", 1)</pre>
+  <p>Columns come out as month numbers (10, 11, 12). <code>month()</code> in QUERY counts from 0, hence the <code>+1</code>. A blank first row means some expense has no category. Change <code>'Expense'</code> to <code>'Income'</code> for the income side. It's handy for checking, but the SUMIFS layout is easier to read and keeps categories in your order.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Every cell is 0.</strong> The dates in column A are text (left-aligned). Select the column and use Format → Number → Date, or retype one date to check.</li>
+    <li><strong>A category shows 0 but has transactions.</strong> The name doesn't match exactly, often a trailing space or "Software " vs "Software". The <em>Not on P&amp;L</em> check will show the amount.</li>
+    <li><strong>Refunds.</strong> Log a refund you received as a negative expense amount in the same category, so the expense line shrinks instead of income growing.</li>
+    <li><strong>Transfers between your own accounts or owner money.</strong> Moving money to savings or putting your own money in isn't income or an expense. Give those rows the Type <em>Transfer</em> so they stay off the P&amp;L (the <em>Not on P&amp;L</em> check will then show them; filter them out of B17 by adding <code>Transactions!C:C, "&lt;&gt;Transfer"</code>).</li>
+    <li><strong>Loan payments.</strong> Only the interest part is an expense; the rest pays down the loan. Split the payment into two rows.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Rather start with this already built?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has the transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="budget-vs-actual-google-sheets.html">Guide: budget vs actual</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
