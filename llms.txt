@@ -14,6 +14,7 @@
 - [How to make a rent roll in Google Sheets that flags missing rent](https://shresthaconsolidated-source.github.io/sheetsavvy/guides/rent-roll-google-sheets.html): payments log plus one SUMIFS/LET formula showing paid, Short $X or MISSING per unit per month; collected vs expected totals.
 - [How to make a monthly budget vs actual in Google Sheets](https://shresthaconsolidated-source.github.io/sheetsavvy/guides/budget-vs-actual-google-sheets.html): transactions log plus one SUMIFS per category for actual, remaining and % used; pace check, uncategorised check, savings rate.
 - [How to make a simple client CRM in Google Sheets with a weighted pipeline](https://shresthaconsolidated-source.github.io/sheetsavvy/guides/client-crm-google-sheets.html): one row per deal, stage probabilities via VLOOKUP, weighted value, OVERDUE/Soon follow-up flags, open and weighted pipeline, win rate, next-actions list with SORT/FILTER.
+- [How to track quotes and proposals in Google Sheets](https://shresthaconsolidated-source.github.io/sheetsavvy/guides/quote-tracker-google-sheets.html): one row per quote, days open, Chase/EXPIRED flags, win rate by count and by value, average won quote, open quotes value, chase list with SORT/FILTER.
 
 ## Policies
 - [Terms](https://shresthaconsolidated-source.github.io/sheetsavvy/terms.html) · [Refunds](https://shresthaconsolidated-source.github.io/sheetsavvy/refunds.html) · [Privacy](https://shresthaconsolidated-source.github.io/sheetsavvy/privacy.html)

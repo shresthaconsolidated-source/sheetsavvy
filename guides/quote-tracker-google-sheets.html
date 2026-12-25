@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Quotes and Proposals in Google Sheets (Win Rate + Follow-ups) — Sheet Savvy</title>
+  <meta name="description" content="Build a freelance quote and proposal tracker in Google Sheets: days open, Chase/EXPIRED follow-up flags, win rate by count and by value, average won quote, open quotes and a chase list. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/quote-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Quotes and Proposals in Google Sheets" />
+  <meta property="og:description" content="One Quotes tab and seven formulas: which quotes to chase, which have expired, your win rate by count and by value, and what is still open." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to track quotes and proposals in Google Sheets with win rate and follow-up flags",
+    "description": "A Quotes tab with one row per quote, formulas for days open and a Chase/EXPIRED flag, and a Dashboard with win rate by count and by value, average won quote, open quotes value, won this month and a chase list.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "One row per quote", "text": "Tab Quotes with columns Date sent, Client, Description, Amount, Status (Sent, Won, Lost), Valid until. Make Status a dropdown."},
+      {"@type": "HowToStep", "name": "Days open", "text": "G2: =IF(OR(A2=\"\",E2<>\"Sent\"),\"\",TODAY()-A2)"},
+      {"@type": "HowToStep", "name": "Follow-up flag", "text": "H2: =IF(E2<>\"Sent\",\"\",IF(AND(F2<>\"\",F2<TODAY()),\"EXPIRED\",IF(TODAY()-A2>=7,\"Chase\",\"\")))"},
+      {"@type": "HowToStep", "name": "Win rate", "text": "By count: =IFERROR(COUNTIF(Quotes!E:E,\"Won\")/(COUNTIF(Quotes!E:E,\"Won\")+COUNTIF(Quotes!E:E,\"Lost\")),\"\"). By value: the same with SUMIF on the Amount column."},
+      {"@type": "HowToStep", "name": "Dashboard totals", "text": "Average won quote: =IFERROR(AVERAGEIF(Quotes!E:E,\"Won\",Quotes!D:D),\"\"). Open quotes: =SUMIF(Quotes!E:E,\"Sent\",Quotes!D:D). To chase: =COUNTIF(Quotes!H:H,\"Chase\")+COUNTIF(Quotes!H:H,\"EXPIRED\")."},
+      {"@type": "HowToStep", "name": "Chase list", "text": "=SORT(FILTER({Quotes!A2:B,Quotes!D2:D,Quotes!H2:H},Quotes!H2:H<>\"\"),1,TRUE)"}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#proposal" class="nav-cta">Proposal &amp; Quote Tracker template →</a></div></nav>
+<main class="legal">
+  <h1>How to track quotes and proposals in Google Sheets (win rate and follow-ups)</h1>
+  <p class="muted">Updated 25 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> log every quote as one row on a <em>Quotes</em> tab (date sent, client, description, amount, status, valid until). Two formula columns show how many days each open quote has waited and flag it <em>Chase</em> after 7 days or <em>EXPIRED</em> once its valid-until date passes. A <em>Dashboard</em> tab works out your win rate by count and by value, the average won quote, the value of quotes still open, and lists the quotes to chase, oldest first.</p>
+  </div>
+
+  <h2>1. The Quotes tab: one row per quote</h2>
+  <p>Create a tab named <code>Quotes</code> with headers in row 1: <em>Date sent, Client, Description, Amount, Status, Valid until, Days open, Follow-up</em>. You type A to F; G and H are formulas.</p>
+  <table>
+    <tr><th>A: Date sent</th><th>B: Client</th><th>C: Description</th><th>D: Amount</th><th>E: Status</th><th>F: Valid until</th></tr>
+    <tr><td>2026-11-15</td><td>Pine Yoga</td><td>Booking app</td><td>6,000</td><td>Sent</td><td>2026-12-15</td></tr>
+    <tr><td>2026-11-20</td><td>Cedar Law</td><td>Brochure</td><td>1,500</td><td>Won</td><td></td></tr>
+    <tr><td>2026-12-01</td><td>Acme Bakery</td><td>Website refresh</td><td>4,000</td><td>Won</td><td>2026-12-31</td></tr>
+    <tr><td>2026-12-05</td><td>Northside Dental</td><td>SEO retainer</td><td>1,800</td><td>Lost</td><td></td></tr>
+    <tr><td>2026-12-10</td><td>Lumen Studio</td><td>Logo</td><td>1,200</td><td>Sent</td><td>2027-01-10</td></tr>
+    <tr><td>2026-12-20</td><td>Harbor Cafe</td><td>Menu design</td><td>900</td><td>Sent</td><td>2027-01-20</td></tr>
+  </table>
+  <p>Make Status a dropdown so the formulas always match it: select E2:E, then Data → Data validation → Dropdown → options <code>Sent</code>, <code>Won</code>, <code>Lost</code>. A typed "sent " with a trailing space would otherwise never be chased.</p>
+
+  <h2>2. Days open</h2>
+  <p>In G2, then copy down. It only counts quotes still waiting for an answer:</p>
+  <pre>=IF(OR(A2="", E2&lt;&gt;"Sent"), "", TODAY()-A2)</pre>
+  <p>On 25 December, Lumen Studio's quote has been open 15 days and Harbor Cafe's 5. Won and lost quotes stay blank.</p>
+
+  <h2>3. A Chase / EXPIRED flag</h2>
+  <p>Most quotes are not rejected, they are forgotten. In H2, then copy down:</p>
+  <pre>=IF(E2&lt;&gt;"Sent", "",
+   IF(AND(F2&lt;&gt;"", F2&lt;TODAY()), "EXPIRED",
+   IF(TODAY()-A2&gt;=7, "Chase", "")))</pre>
+  <p>With the example, Pine Yoga shows <em>EXPIRED</em> (its quote ran out on 15 December), Lumen Studio shows <em>Chase</em>, and Harbor Cafe, sent five days ago, stays blank. Change the 7 to however long you normally wait before a follow-up. Add conditional formatting on H2:H: text is exactly <code>EXPIRED</code> → light red, <code>Chase</code> → light amber.</p>
+  <p>An expired quote is a good excuse to get back in touch: send a refreshed quote with a new valid-until date and log it as a new row.</p>
+
+  <h2>4. The Dashboard</h2>
+  <p>On a tab named <code>Dashboard</code>:</p>
+  <pre>Win rate (count):   =IFERROR(COUNTIF(Quotes!E:E,"Won") /
+                     (COUNTIF(Quotes!E:E,"Won") + COUNTIF(Quotes!E:E,"Lost")), "")
+Win rate (value):   =IFERROR(SUMIF(Quotes!E:E,"Won",Quotes!D:D) /
+                     (SUMIF(Quotes!E:E,"Won",Quotes!D:D) + SUMIF(Quotes!E:E,"Lost",Quotes!D:D)), "")
+Average won quote:  =IFERROR(AVERAGEIF(Quotes!E:E, "Won", Quotes!D:D), "")
+Open quotes value:  =SUMIF(Quotes!E:E, "Sent", Quotes!D:D)
+To chase:           =COUNTIF(Quotes!H:H,"Chase") + COUNTIF(Quotes!H:H,"EXPIRED")
+Won this month:     =SUMIFS(Quotes!D:D, Quotes!E:E, "Won",
+                     Quotes!A:A, "&gt;="&amp;(EOMONTH(TODAY(),-1)+1),
+                     Quotes!A:A, "&lt;="&amp;EOMONTH(TODAY(),0))</pre>
+  <p>With the example rows on 25 December:</p>
+  <table>
+    <tr><th>Win rate (count)</th><th>Win rate (value)</th><th>Average won</th><th>Open quotes</th><th>To chase</th><th>Won this month</th></tr>
+    <tr><td>67%</td><td>75%</td><td>2,750</td><td>8,100</td><td>2</td><td>4,000</td></tr>
+  </table>
+  <p>Format the two win rates as percentages. Both leave open quotes out, because they have not been decided yet. If your win rate by value is much lower than by count, you are winning the small jobs and losing the big ones, which is worth knowing before you quote the next big one. "Won this month" uses the date the quote was sent; add a <em>Date decided</em> column and point the formula at it if you would rather count by decision date.</p>
+
+  <h2>5. A chase list, oldest first</h2>
+  <p>Below the totals, one formula lists every quote that needs a follow-up:</p>
+  <pre>=SORT(FILTER({Quotes!A2:B, Quotes!D2:D, Quotes!H2:H},
+             Quotes!H2:H&lt;&gt;""), 1, TRUE)</pre>
+  <p>With the example it returns Pine Yoga (6,000, EXPIRED) and Lumen Studio (1,200, Chase). Leave the cells below and to the right empty, or it shows <code>#REF!</code> because it has nowhere to spill.</p>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Leaving dead quotes on Sent.</strong> A quote nobody answered in two months inflates "open quotes". Mark it Lost after your last follow-up; move it back if they return.</li>
+    <li><strong>Dates stored as text.</strong> If Days open shows <code>#VALUE!</code> or nothing is ever flagged, the dates are probably text (left-aligned). Use Format → Number → Date, or re-type them.</li>
+    <li><strong>Editing a quote instead of adding one.</strong> When you revise a price, mark the old row Lost (or add "revised" in Description) and log the new quote as its own row, so your win rate reflects what you actually offered.</li>
+    <li><strong>Retainers.</strong> For monthly work, put one month's fee (or a fixed term such as 12 months) in Amount and say which in Description, so averages stay comparable.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Rather not build it?</strong> The <a href="../index.html#proposal">Sheet Savvy Freelance Proposal &amp; Quote Tracker</a> has status, value, win rate, average deal size and overdue follow-ups on one live dashboard. One-time price, works in any Google account.</p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="client-crm-google-sheets.html">Guide: client CRM</a> · <a href="track-unpaid-invoices-google-sheets.html">Guide: track unpaid invoices</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
