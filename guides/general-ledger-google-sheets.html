@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a General Ledger in Google Sheets (with Running Balance) — Sheet Savvy</title>
+  <meta name="description" content="Build a general ledger in Google Sheets from a simple journal: pick an account and a date range, get the opening balance, every line with a running balance (SCAN), debits and credits in the period, the closing balance and a check that it matches. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/general-ledger-google-sheets.html" />
+  <meta property="og:title" content="How to Make a General Ledger in Google Sheets" />
+  <meta property="og:description" content="Pick an account and dates: opening balance, every line with a running balance, period totals and a closing balance that checks itself." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make a general ledger in Google Sheets",
+    "description": "A journal tab and an accounts list feed a GL tab: choose an account and a from/to date, and formulas return the normal side, the opening balance before the period, debits and credits in the period, the closing balance, the number of lines, every line with a running balance, and a check that the last running balance equals the closing balance.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Journal and accounts", "text": "Tab Journal with Date, Entry, Account, Description, Debit, Credit; tab Accounts with Account, Type, Normal side."},
+      {"@type": "HowToStep", "name": "Pick account and dates", "text": "Tab GL: B1 account (dropdown from Accounts!A2:A), B2 from date, B3 to date, B4 normal side with VLOOKUP."},
+      {"@type": "HowToStep", "name": "Opening, period and closing", "text": "B5 opening balance = sign x (debits - credits before B2) with SUMIFS; B6 and B7 debits and credits between B2 and B3; B8 closing = opening + sign x (B6 - B7); sign is 1 for debit-normal accounts and -1 for credit-normal accounts."},
+      {"@type": "HowToStep", "name": "Lines with running balance", "text": "A12 one formula: FILTER the account's lines in the period, then SCAN from the opening balance adding sign x (debit - credit) on each line."},
+      {"@type": "HowToStep", "name": "Check", "text": "B10 compares the last running balance with the closing balance and shows Matches."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is the difference between a journal and a general ledger?", "acceptedAnswer": {"@type": "Answer", "text": "The journal lists every entry in date order, with all its lines together. The general ledger shows the same lines regrouped by account, so you can see one account's opening balance, each change and its running balance. In Google Sheets you can keep only the journal and build the ledger view with FILTER and SCAN."}},
+      {"@type": "Question", "name": "How do I add a running balance in Google Sheets?", "acceptedAnswer": {"@type": "Answer", "text": "Use SCAN: start from the opening balance and add each line's debit minus credit. For accounts whose normal side is credit (liabilities, equity, income), multiply by -1 so the balance shows as a positive number. In the worked example the checking account runs 10,000, 8,800, 10,800, 11,600, 10,600, 10,100."}},
+      {"@type": "Question", "name": "Why does my ledger's opening balance look wrong?", "acceptedAnswer": {"@type": "Answer", "text": "The opening balance only counts journal lines dated before the from date. If earlier history isn't in the journal, add one opening-balance entry dated the day before your first month, debiting or crediting each account against owner's equity."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a general ledger in Google Sheets</h1>
+  <p class="muted">Updated 27 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep one journal tab. On a GL tab, pick an account and a date range. <code>SUMIFS</code> gives the opening balance (everything before the start date), the debits and credits in the period and the closing balance. One <code>FILTER</code> + <code>SCAN</code> formula lists every line for that account with a running balance, and a check confirms the last running balance equals the closing balance.</p>
+  </div>
+
+  <h2>1. The journal</h2>
+  <p>On a tab named <code>Journal</code>, headers <em>Date, Entry, Account, Description, Debit, Credit</em> in A1:F1. One row per line; each entry number has at least one debit line and one credit line, and its debits equal its credits.</p>
+  <table>
+    <tr><th>Date</th><th>Entry</th><th>Account</th><th>Description</th><th>Debit</th><th>Credit</th></tr>
+    <tr><td>2026-12-01</td><td>1</td><td>Checking</td><td>Owner puts money in</td><td>10,000</td><td></td></tr>
+    <tr><td>2026-12-01</td><td>1</td><td>Owner's equity</td><td>Owner puts money in</td><td></td><td>10,000</td></tr>
+    <tr><td>2026-12-03</td><td>2</td><td>Equipment</td><td>Laptop on card</td><td>2,400</td><td></td></tr>
+    <tr><td>2026-12-03</td><td>2</td><td>Credit card</td><td>Laptop on card</td><td></td><td>2,400</td></tr>
+    <tr><td>2026-12-05</td><td>3</td><td>Accounts receivable</td><td>Invoice 1001</td><td>3,500</td><td></td></tr>
+    <tr><td>2026-12-05</td><td>3</td><td>Sales</td><td>Invoice 1001</td><td></td><td>3,500</td></tr>
+    <tr><td>2026-12-10</td><td>4</td><td>Rent</td><td>December rent</td><td>1,200</td><td></td></tr>
+    <tr><td>2026-12-10</td><td>4</td><td>Checking</td><td>December rent</td><td></td><td>1,200</td></tr>
+    <tr><td>2026-12-15</td><td>5</td><td>Checking</td><td>Client pays part of 1001</td><td>2,000</td><td></td></tr>
+    <tr><td>2026-12-15</td><td>5</td><td>Accounts receivable</td><td>Client pays part of 1001</td><td></td><td>2,000</td></tr>
+    <tr><td>2026-12-18</td><td>6</td><td>Software</td><td>Accounting app on card</td><td>150</td><td></td></tr>
+    <tr><td>2026-12-18</td><td>6</td><td>Credit card</td><td>Accounting app on card</td><td></td><td>150</td></tr>
+    <tr><td>2026-12-20</td><td>7</td><td>Checking</td><td>Cash sale</td><td>800</td><td></td></tr>
+    <tr><td>2026-12-20</td><td>7</td><td>Sales</td><td>Cash sale</td><td></td><td>800</td></tr>
+    <tr><td>2026-12-28</td><td>8</td><td>Credit card</td><td>Card payment</td><td>1,000</td><td></td></tr>
+    <tr><td>2026-12-28</td><td>8</td><td>Checking</td><td>Card payment</td><td></td><td>1,000</td></tr>
+    <tr><td>2026-12-30</td><td>9</td><td>Owner's draw</td><td>Owner draw</td><td>500</td><td></td></tr>
+    <tr><td>2026-12-30</td><td>9</td><td>Checking</td><td>Owner draw</td><td></td><td>500</td></tr>
+  </table>
+
+  <h2>2. The accounts list</h2>
+  <p>On a tab named <code>Accounts</code>, headers <em>Account, Type, Normal side</em> in A1:C1. The normal side is where the balance usually sits: Debit for assets, expenses and owner's draw; Credit for liabilities, equity and income.</p>
+  <table>
+    <tr><th>Account</th><th>Type</th><th>Normal side</th></tr>
+    <tr><td>Checking</td><td>Asset</td><td>Debit</td></tr>
+    <tr><td>Accounts receivable</td><td>Asset</td><td>Debit</td></tr>
+    <tr><td>Equipment</td><td>Asset</td><td>Debit</td></tr>
+    <tr><td>Credit card</td><td>Liability</td><td>Credit</td></tr>
+    <tr><td>Owner's equity</td><td>Equity</td><td>Credit</td></tr>
+    <tr><td>Owner's draw</td><td>Equity</td><td>Debit</td></tr>
+    <tr><td>Sales</td><td>Income</td><td>Credit</td></tr>
+    <tr><td>Rent</td><td>Expense</td><td>Debit</td></tr>
+    <tr><td>Software</td><td>Expense</td><td>Debit</td></tr>
+    <tr><td>Utilities</td><td>Expense</td><td>Debit</td></tr>
+  </table>
+  <p>Then add a dropdown to Journal column C: select C2:C, Data → Data validation → Dropdown (from a range) → <code>Accounts!A2:A</code>. That stops most spelling mismatches before they happen.</p>
+
+
+  <h2>3. The GL tab: account, dates and totals</h2>
+  <p>On a tab named <code>GL</code>, labels in A1:A10 and values in B1:B10. B1 is the account (add a dropdown from <code>Accounts!A2:A</code>), B2 the from date, B3 the to date.</p>
+  <pre>B1  Account:            Checking
+B2  From:               2026-12-01
+B3  To:                 2026-12-31
+B4  Normal side:        =VLOOKUP(B1, Accounts!A:C, 3, FALSE)
+B5  Opening balance:    =IF(B4="Debit",1,-1) * (SUMIFS(Journal!E:E, Journal!C:C, B1, Journal!A:A, "&lt;"&amp;B2)
+                                         - SUMIFS(Journal!F:F, Journal!C:C, B1, Journal!A:A, "&lt;"&amp;B2))
+B6  Debits in period:   =SUMIFS(Journal!E:E, Journal!C:C, B1, Journal!A:A, "&gt;="&amp;B2, Journal!A:A, "&lt;="&amp;B3)
+B7  Credits in period:  =SUMIFS(Journal!F:F, Journal!C:C, B1, Journal!A:A, "&gt;="&amp;B2, Journal!A:A, "&lt;="&amp;B3)
+B8  Closing balance:    =B5 + IF(B4="Debit",1,-1) * (B6 - B7)
+B9  Lines:              =COUNTIFS(Journal!C:C, B1, Journal!A:A, "&gt;="&amp;B2, Journal!A:A, "&lt;="&amp;B3)
+B10 Check:              =IF(B9=0, "No lines", IF(ROUND(B8-INDEX(F12:F, B9), 2)=0, "Matches", "Check running balance"))</pre>
+  <p>The sign flips for credit-normal accounts (liabilities, equity, income), so a credit card you owe 1,550 on shows 1,550, not −1,550.</p>
+
+  <h2>4. Every line with a running balance</h2>
+  <p>Headers <em>Date, Entry, Description, Debit, Credit, Balance</em> in A11:F11, then one formula in A12 that fills the whole table:</p>
+  <pre>A12 =IF(B9=0, "No lines in this period",
+  LET(r,   FILTER(HSTACK(Journal!A2:A, Journal!B2:B, Journal!D2:D, Journal!E2:E, Journal!F2:F),
+                  Journal!C2:C=B1, Journal!A2:A&gt;=B2, Journal!A2:A&lt;=B3),
+      s,   IF(B4="Debit", 1, -1),
+      net, MAP(CHOOSECOLS(r,4), CHOOSECOLS(r,5), LAMBDA(d, c, N(d)-N(c))),
+      HSTACK(r, SCAN(B5, net, LAMBDA(bal, x, bal + s*x)))))</pre>
+  <p>Format column A as a date (Format → Number → Date). Checking, 1 to 31 December:</p>
+  <table>
+    <tr><th>Date</th><th>Entry</th><th>Description</th><th>Debit</th><th>Credit</th><th>Balance</th></tr>
+    <tr><td>2026-12-01</td><td>1</td><td>Owner puts money in</td><td>10,000</td><td></td><td>10,000</td></tr>
+    <tr><td>2026-12-10</td><td>4</td><td>December rent</td><td></td><td>1,200</td><td>8,800</td></tr>
+    <tr><td>2026-12-15</td><td>5</td><td>Client pays part of 1001</td><td>2,000</td><td></td><td>10,800</td></tr>
+    <tr><td>2026-12-20</td><td>7</td><td>Cash sale</td><td>800</td><td></td><td>11,600</td></tr>
+    <tr><td>2026-12-28</td><td>8</td><td>Card payment</td><td></td><td>1,000</td><td>10,600</td></tr>
+    <tr><td>2026-12-30</td><td>9</td><td>Owner draw</td><td></td><td>500</td><td>10,100</td></tr>
+  </table>
+  <p>Opening 0, debits 12,800, credits 2,700, closing 10,100, 6 lines, check <em>Matches</em>. The closing balance is the same 10,100 the <a href="trial-balance-google-sheets.html">trial balance</a> shows for checking.</p>
+
+  <h2>5. Try other accounts and dates</h2>
+  <table>
+    <tr><th>B1 / B2</th><th>Opening</th><th>Debits</th><th>Credits</th><th>Closing</th><th>Lines</th><th>Running balances</th></tr>
+    <tr><td>Checking / 2026-12-11</td><td>8,800</td><td>2,800</td><td>1,500</td><td>10,100</td><td>4</td><td>10,800, 11,600, 10,600, 10,100</td></tr>
+    <tr><td>Credit card / 2026-12-01</td><td>0</td><td>1,000</td><td>2,550</td><td>1,550</td><td>3</td><td>2,400, 2,550, 1,550</td></tr>
+    <tr><td>Sales / 2026-12-16</td><td>3,500</td><td>0</td><td>800</td><td>4,300</td><td>1</td><td>4,300</td></tr>
+    <tr><td>Utilities / 2026-12-01</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>No lines in this period</td></tr>
+  </table>
+  <p>Starting checking on 11 December moves the rent and the owner's deposit into the opening balance (10,000 − 1,200 = 8,800), and the running balance still ends at 10,100.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Opening balance is 0 when it shouldn't be.</strong> Only lines in the journal count. If your books started before the journal, add one opening-balance entry dated the day before, against owner's equity.</li>
+    <li><strong>Check says "Check running balance".</strong> Usually an amount stored as text. Select Journal E:F and use Format → Number → Number.</li>
+    <li><strong>An account shows no lines but has activity.</strong> The account name in the journal doesn't match the list exactly (extra space, typo). Use the dropdown on Journal column C; the <a href="trial-balance-google-sheets.html">trial balance guide</a> has a formula that names unknown accounts.</li>
+    <li><strong>Dates in A12 show as numbers.</strong> Format column A as a date.</li>
+    <li><strong>#NAME? error.</strong> SCAN, MAP, LET and HSTACK need current Google Sheets; they work in any Google account today.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="trial-balance-google-sheets.html">How to Make a Trial Balance in Google Sheets</a></li><li><a href="bank-reconciliation-google-sheets.html">How to Do a Monthly Bank Reconciliation in Google Sheets</a></li><li><a href="balance-sheet-google-sheets.html">How to Make a Simple Balance Sheet in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="trial-balance-google-sheets.html">Guide: trial balance</a> · <a href="general-ledger-google-sheets.html">Guide: general ledger</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
