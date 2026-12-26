@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Build a Break-Even Calculator in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Build a break-even calculator in Google Sheets: contribution per unit, break-even units and revenue, units needed for a profit target, margin of safety, a status flag and a price what-if table. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/break-even-calculator-google-sheets.html" />
+  <meta property="og:title" content="How to Build a Break-Even Calculator in Google Sheets" />
+  <meta property="og:description" content="Five inputs, eight formulas: how many sales cover your fixed costs, how many hit your profit target, and what a price change does." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to build a break-even calculator in Google Sheets",
+    "description": "A Costs tab listing monthly fixed costs and a Break-even tab with price, variable cost, target profit and units sold, giving contribution per unit, break-even units and revenue, units for a profit target, profit, margin of safety, a status flag and a price what-if table.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Fixed costs", "text": "Costs tab: list monthly fixed costs in A:B; Break-even!B3 =SUM(Costs!B2:B)."},
+      {"@type": "HowToStep", "name": "Contribution", "text": "B6 =B1-B2 (price minus variable cost per unit); B7 =IFERROR(B6/B1,\"\")."},
+      {"@type": "HowToStep", "name": "Break-even units", "text": "B8 =IF(B6<=0,\"Price below cost\",ROUNDUP(B3/B6,0))"},
+      {"@type": "HowToStep", "name": "Break-even revenue", "text": "B9 =IFERROR(B3/B7,\"\")"},
+      {"@type": "HowToStep", "name": "Target profit", "text": "B10 =IF(B6<=0,\"\",ROUNDUP((B3+B4)/B6,0))"},
+      {"@type": "HowToStep", "name": "Margin of safety", "text": "B12 =IFERROR((B5-B8)/B5,\"\")"}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to build a break-even calculator in Google Sheets</h1>
+  <p class="muted">Updated 26 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> break-even units = monthly fixed costs ÷ (price − variable cost per unit), rounded up. In Google Sheets that's <code>=ROUNDUP(B3/(B1-B2),0)</code>. Add four more lines and the same sheet tells you the break-even revenue, how many sales hit your profit target, how far above break-even you are this month (margin of safety) and what a price change would do.</p>
+  </div>
+
+  <h2>1. List your fixed costs</h2>
+  <p>Fixed costs are the bills that stay the same whether you sell 10 or 1,000: rent, software, insurance, your own pay, a set marketing budget. On a tab named <code>Costs</code>, put <em>Fixed cost</em> and <em>Monthly</em> in A1:B1 and one cost per row. Annual bills go in as the yearly amount ÷ 12.</p>
+  <table>
+    <tr><th>A: Fixed cost</th><th>B: Monthly</th></tr>
+    <tr><td>Rent</td><td>1,500</td></tr>
+    <tr><td>Software</td><td>220</td></tr>
+    <tr><td>Insurance</td><td>180</td></tr>
+    <tr><td>Owner pay</td><td>2,600</td></tr>
+    <tr><td>Marketing</td><td>400</td></tr>
+  </table>
+  <p>Total: 4,900 a month. Your monthly <a href="profit-and-loss-statement-google-sheets.html">profit and loss statement</a> is the easiest place to read these numbers from.</p>
+
+  <h2>2. Five inputs</h2>
+  <p>On a tab named <code>Break-even</code>, labels in column A, values in column B:</p>
+  <table>
+    <tr><th>Cell</th><th>Label</th><th>Example</th></tr>
+    <tr><td>B1</td><td>Price per unit</td><td>45</td></tr>
+    <tr><td>B2</td><td>Variable cost per unit</td><td>18</td></tr>
+    <tr><td>B3</td><td>Monthly fixed costs</td><td><code>=SUM(Costs!B2:B)</code> → 4,900</td></tr>
+    <tr><td>B4</td><td>Target monthly profit</td><td>2,000</td></tr>
+    <tr><td>B5</td><td>Units sold this month</td><td>220</td></tr>
+  </table>
+  <p><em>Variable cost</em> is what each extra sale costs you: materials, packaging, card fees, shipping, a contractor's share. If you sell services by the hour, a "unit" is one billable hour: price is your hourly rate and variable cost is what each hour costs you to deliver.</p>
+
+  <h2>3. Eight formulas</h2>
+  <pre>B6   Contribution per unit:   =B1-B2
+B7   Contribution margin %:   =IFERROR(B6/B1, "")
+B8   Break-even units:        =IF(B6&lt;=0, "Price below cost", ROUNDUP(B3/B6, 0))
+B9   Break-even revenue:      =IFERROR(B3/B7, "")
+B10  Units for target profit: =IF(B6&lt;=0, "", ROUNDUP((B3+B4)/B6, 0))
+B11  Profit this month:       =B5*B6-B3
+B12  Margin of safety:        =IFERROR((B5-B8)/B5, "")
+B13  Status:
+     =IF(B5&gt;=B10, "Target hit",
+      IF(B5&gt;=B8, "Profitable", "Below break-even"))</pre>
+  <p>Format B7 and B12 as percent (Format → Number → Percent) and B9 and B11 as currency.</p>
+  <p>Results with the example numbers:</p>
+  <table>
+    <tr><th>Line</th><th>Result</th><th>What it means</th></tr>
+    <tr><td>Contribution per unit</td><td>27</td><td>Each sale leaves 27 to pay fixed costs</td></tr>
+    <tr><td>Contribution margin</td><td>60%</td><td>60 cents of every sales dollar</td></tr>
+    <tr><td>Break-even units</td><td>182</td><td>4,900 ÷ 27 = 181.5, rounded up: you can't sell half a unit</td></tr>
+    <tr><td>Break-even revenue</td><td>8,166.67</td><td>Sales needed to cover costs</td></tr>
+    <tr><td>Units for 2,000 profit</td><td>256</td><td>(4,900 + 2,000) ÷ 27 = 255.6, rounded up</td></tr>
+    <tr><td>Profit this month</td><td>1,040</td><td>220 × 27 − 4,900</td></tr>
+    <tr><td>Margin of safety</td><td>17%</td><td>Sales could drop 17% before you lose money</td></tr>
+    <tr><td>Status</td><td>Profitable</td><td>Above break-even, short of the target</td></tr>
+  </table>
+  <p>Change B5 to 150 and the sheet shows a loss of 850, margin of safety −21% and <em>Below break-even</em>.</p>
+  <p>Hourly example: rate 95, delivery cost 25 an hour, same 4,900 fixed costs → contribution 70 an hour, break-even 70 billable hours a month.</p>
+
+  <h2>4. What if you changed the price?</h2>
+  <p>Put <em>Price</em> and <em>Break-even units</em> in A15:B15, then:</p>
+  <pre>A16  =SEQUENCE(4, 1, 40, 5)
+B16  =ARRAYFORMULA(IF(A16:A19-$B$2&lt;=0, "Never",
+        ROUNDUP($B$3/(A16:A19-$B$2), 0)))</pre>
+  <p>Example: at 40 you need 223 sales, at 45 you need 182, at 50 you need 154 and at 55 you need 133. A 5 price rise cuts the sales you need by about 15%, which is why a small price increase usually does more than a big marketing push. Change the SEQUENCE start (40) and step (5) to fit your prices.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>"Price below cost".</strong> Variable cost per unit is at or above the price, so no number of sales breaks even. Raise the price or cut the cost per unit first.</li>
+    <li><strong>Several products.</strong> Use a weighted average: average price and average variable cost across last month's sales (total sales ÷ units, total variable costs ÷ units). Or use the revenue line (B9) with your overall margin %.</li>
+    <li><strong>Mixed costs</strong> like a phone plan with a base fee plus usage. Put the base fee in fixed costs and the usage in variable cost.</li>
+    <li><strong>Forgetting your own pay.</strong> If owner pay isn't in fixed costs, "break-even" means working for free. Include it.</li>
+    <li><strong>Break-even revenue looks blank.</strong> B1 is empty or zero, so the margin % can't be worked out.</li>
+  </ul>
+  <p>Break-even is a monthly snapshot. To see when cash actually comes and goes, pair it with a <a href="13-week-cash-flow-forecast-google-sheets.html">13-week cash flow forecast</a>, and check each month's real numbers with <a href="budget-vs-actual-google-sheets.html">budget vs actual</a>.</p>
+
+  <div class="cta">
+    <p><strong>Need the real numbers to plug in?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab, so your fixed costs and margins are always up to date. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="profit-and-loss-statement-google-sheets.html">How to Make a Monthly Profit and Loss Statement in Google Sheets</a></li><li><a href="project-profitability-google-sheets.html">How to Track Project Profitability (Job Costing) in Google Sheets</a></li><li><a href="13-week-cash-flow-forecast-google-sheets.html">How to Build a 13-Week Cash Flow Forecast in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="profit-and-loss-statement-google-sheets.html">Guide: monthly P&amp;L</a> · <a href="break-even-calculator-google-sheets.html">Guide: break-even calculator</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
