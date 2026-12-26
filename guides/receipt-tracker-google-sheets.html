@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Receipts in Google Sheets (and Flag Missing Ones) — Sheet Savvy</title>
+  <meta name="description" content="Match every expense to its receipt in Google Sheets: a Drive link per expense, a MISSING / Amount differs / OK status, days without a receipt, missing value, coverage %, and a chase list sorted by amount. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/receipt-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Receipts in Google Sheets (and Flag Missing Ones)" />
+  <meta property="og:description" content="One status formula shows which expenses have a receipt, which are missing one and which receipts don't match the amount paid." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to track receipts in Google Sheets and flag missing ones",
+    "description": "An Expenses tab with a receipt link and receipt amount per expense, a status formula (MISSING, Under limit, Enter receipt amount, Amount differs, OK), days without a receipt, and a Summary tab with missing count and value, coverage by value and a chase list.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Expenses tab", "text": "Date, Vendor, Category, Amount, Receipt link, Receipt amount, Status, Days without receipt."},
+      {"@type": "HowToStep", "name": "Summary inputs", "text": "Summary!B1 receipt limit (e.g. 25), Summary!B2 =TODAY()."},
+      {"@type": "HowToStep", "name": "Status", "text": "G2: =IF(A2=\"\",\"\",IF(E2=\"\",IF(D2<Summary!$B$1,\"Under limit\",\"MISSING\"),IF(F2=\"\",\"Enter receipt amount\",IF(ROUND(F2-D2,2)<>0,\"Amount differs\",\"OK\"))))"},
+      {"@type": "HowToStep", "name": "Days without receipt", "text": "H2: =IF(G2=\"MISSING\",Summary!$B$2-A2,\"\")"},
+      {"@type": "HowToStep", "name": "Chase list", "text": "=SORT(FILTER({Expenses!A2:A,Expenses!B2:B,Expenses!D2:D},Expenses!G2:G=\"MISSING\"),3,FALSE)"}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track receipts in Google Sheets (and flag missing ones)</h1>
+  <p class="muted">Updated 26 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> give every expense row a <em>Receipt link</em> (the Google Drive link to the photo or PDF) and the <em>Receipt amount</em> printed on it. One status formula then labels each row <em>MISSING</em>, <em>Amount differs</em> or <em>OK</em>, and a summary tab shows how many receipts are missing, what they're worth and a chase list sorted by the biggest amounts, so month-end is ten minutes of tidying instead of a shoebox hunt.</p>
+  </div>
+
+  <h2>1. Store the receipts in Drive</h2>
+  <p>Make one Drive folder per year with a subfolder per month. Snap receipts with the Google Drive app (+ → Scan) and name each file <code>YYYY-MM-DD vendor amount</code>, e.g. <code>2026-12-01 Adobe 59.99</code>. In Drive, right-click the file → Share → Copy link. Email receipts: print to PDF into the same folder.</p>
+
+  <h2>2. The Expenses tab</h2>
+  <p>Headers in A1:H1: <em>Date, Vendor, Category, Amount, Receipt link, Receipt amount, Status, Days without receipt</em>. Type or paste A to D from your bank or card statement, paste the Drive link into E and the total on the receipt into F. G and H are formulas.</p>
+  <table>
+    <tr><th>A: Date</th><th>B: Vendor</th><th>C: Category</th><th>D: Amount</th><th>E: Receipt link</th><th>F: Receipt amount</th></tr>
+    <tr><td>2026-12-01</td><td>Adobe</td><td>Software</td><td>59.99</td><td>drive link</td><td>59.99</td></tr>
+    <tr><td>2026-12-02</td><td>Staples</td><td>Office supplies</td><td>84.37</td><td></td><td></td></tr>
+    <tr><td>2026-12-03</td><td>Shell</td><td>Fuel</td><td>42.10</td><td>drive link</td><td>42.10</td></tr>
+    <tr><td>2026-12-05</td><td>Starbucks</td><td>Meals</td><td>18.40</td><td></td><td></td></tr>
+    <tr><td>2026-12-08</td><td>Delta Air Lines</td><td>Travel</td><td>412.80</td><td></td><td></td></tr>
+    <tr><td>2026-12-10</td><td>Home Depot</td><td>Repairs</td><td>236.55</td><td>drive link</td><td>263.55</td></tr>
+    <tr><td>2026-12-12</td><td>Canva</td><td>Software</td><td>14.99</td><td>drive link</td><td>14.99</td></tr>
+    <tr><td>2026-12-15</td><td>Hilton</td><td>Travel</td><td>389.00</td><td>drive link</td><td></td></tr>
+    <tr><td>2026-12-18</td><td>Staples</td><td>Office supplies</td><td>127.60</td><td></td><td></td></tr>
+    <tr><td>2026-12-20</td><td>Uber</td><td>Travel</td><td>23.75</td><td></td><td></td></tr>
+  </table>
+
+  <h2>3. Two settings and two formulas</h2>
+  <p>On a tab named <code>Summary</code>, put a <em>receipt limit</em> in B1: the amount below which you won't chase a receipt (25 in this example; pick your own, or ask your bookkeeper what they need). Put <code>=TODAY()</code> in B2.</p>
+  <p>Formulas in Expenses row 2, copied down:</p>
+  <pre>G2  Status:
+    =IF(A2="", "",
+     IF(E2="",
+        IF(D2&lt;Summary!$B$1, "Under limit", "MISSING"),
+     IF(F2="", "Enter receipt amount",
+     IF(ROUND(F2-D2, 2)&lt;&gt;0, "Amount differs", "OK"))))
+
+H2  Days without receipt:
+    =IF(G2="MISSING", Summary!$B$2-A2, "")</pre>
+  <p>Add conditional formatting on G (Format → Conditional formatting → Text is exactly "MISSING" → red; "Amount differs" and "Enter receipt amount" → amber). <code>ROUND</code> stops tiny decimal leftovers from showing as a difference.</p>
+  <p>With the example data (as of 26 December): Adobe, Shell and Canva are <em>OK</em>; Staples 84.37, Delta 412.80 and Staples 127.60 are <em>MISSING</em> (24, 18 and 8 days); Starbucks and Uber are <em>Under limit</em>; Hilton has a link but no amount typed (<em>Enter receipt amount</em>); and Home Depot is <em>Amount differs</em>: the receipt says 263.55 and the bank says 236.55.</p>
+  <p>That last one is a typing slip, not a refund. A difference that divides evenly by 9 (here 27.00) almost always means two digits were swapped.</p>
+
+  <h2>4. The Summary tab</h2>
+  <pre>A3  Missing receipts:       =COUNTIF(Expenses!G2:G, "MISSING")
+A4  Missing value:          =SUMIFS(Expenses!D2:D, Expenses!G2:G, "MISSING")
+A5  Covered by value:
+    =IFERROR(SUMIFS(Expenses!D2:D, Expenses!E2:E, "&lt;&gt;", Expenses!D2:D, "&gt;="&amp;B1)
+           / SUMIFS(Expenses!D2:D, Expenses!D2:D, "&gt;="&amp;B1), "")
+A6  To fix:                 =COUNTIF(Expenses!G2:G, "Amount differs")
+                             + COUNTIF(Expenses!G2:G, "Enter receipt amount")
+A7  Oldest missing (days):  =MAX(Expenses!H2:H)
+A8  Chase list:
+    =SORT(FILTER({Expenses!A2:A, Expenses!B2:B, Expenses!D2:D},
+                 Expenses!G2:G="MISSING"), 3, FALSE)</pre>
+  <p>(Labels in column A, formulas in column B.) Example result: 3 missing receipts worth 624.77, 54% of spending over the limit covered by a receipt, 2 rows to fix, oldest missing 24 days. The chase list starts with Delta 412.80, then Staples 127.60 and Staples 84.37, biggest first, because one airline receipt matters more than five coffees.</p>
+  <p>Missing receipts by vendor (put it in F1):</p>
+  <pre>=QUERY(Expenses!A1:H,
+  "select B, count(D), sum(D) where G = 'MISSING'
+   group by B order by sum(D) desc
+   label count(D) 'Missing', sum(D) 'Value'", 1)</pre>
+  <p>Example: Delta Air Lines 1 / 412.80, Staples 2 / 211.97. A vendor that keeps showing up here is worth fixing at the source: most (airlines, Staples, Amazon, software) can email every receipt automatically, or have an account page where you can download them all at once.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>A missing receipt that can't be found.</strong> Download a copy from the vendor's website or ask them to email one; most can. If not, write a short note (date, vendor, amount, what it was for), save it as the receipt and keep the bank line as proof of payment.</li>
+    <li><strong>One receipt, several bank lines</strong> (a split payment). Paste the same link on each line and type each line's own amount in F, so every row shows OK.</li>
+    <li><strong>One bank line, several receipts</strong> (a card payment covering two orders). Merge the PDFs into one file, or link a Drive folder and type the combined total in F.</li>
+    <li><strong>Tips and currency.</strong> Restaurant tips and foreign-currency charges make the bank amount differ from the printed receipt. Type the amount you actually paid into F after checking it, and add a note in a spare column.</li>
+    <li><strong>Status stays MISSING after pasting a link.</strong> The cell has a space or the link landed in the wrong column; click E and check the formula bar.</li>
+  </ul>
+  <p>Matching receipts is easier once the bank side is done: run a <a href="bank-reconciliation-google-sheets.html">monthly bank reconciliation</a> first, then check receipts against the reconciled lines.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has the transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="bank-reconciliation-google-sheets.html">How to Do a Monthly Bank Reconciliation in Google Sheets</a></li><li><a href="bills-to-pay-tracker-google-sheets.html">How to Track Bills to Pay in Google Sheets (Accounts Payable)</a></li><li><a href="side-hustle-personal-split-google-sheets.html">How to Separate Side Hustle and Personal Money in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="profit-and-loss-statement-google-sheets.html">Guide: monthly P&amp;L</a> · <a href="receipt-tracker-google-sheets.html">Guide: receipt tracker</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
