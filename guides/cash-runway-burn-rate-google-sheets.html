@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Calculate Cash Runway and Burn Rate in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Build a cash runway calculator in Google Sheets: gross and net burn from the last 3 months, runway in months, runway above a cash buffer, the date cash runs out, a red/amber/green status, the monthly cut needed for 12 months and a 12-month cash projection. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/cash-runway-burn-rate-google-sheets.html" />
+  <meta property="og:title" content="How to Calculate Cash Runway and Burn Rate in Google Sheets" />
+  <meta property="og:description" content="Three inputs and a monthly cash table: how much you burn, how many months you have left, when cash runs out and how much to cut." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to calculate cash runway and burn rate in Google Sheets",
+    "description": "A monthly cash in / cash out table, gross and net burn averaged over the last three months, runway in months, runway above a minimum cash buffer, the date cash runs out, a traffic-light status, the monthly cut needed for 12 months of runway and a 12-month cash projection.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Inputs", "text": "B1 as-of date, B2 cash in bank today, B3 minimum cash buffer."},
+      {"@type": "HowToStep", "name": "Monthly table", "text": "A13:D13 headers Month, Cash in, Cash out, Net; one row per month from row 14; D14 =IF(A14=\"\",\"\",B14-C14) filled down."},
+      {"@type": "HowToStep", "name": "Burn", "text": "Gross burn B4 =ROUND(AVERAGE(CHOOSEROWS(FILTER(C14:C,A14:A<>\"\"),-1,-2,-3)),2); net burn B5 =ROUND(-AVERAGE(CHOOSEROWS(FILTER(D14:D,A14:A<>\"\"),-1,-2,-3)),2)."},
+      {"@type": "HowToStep", "name": "Runway", "text": "B6 =IF(B5<=0,\"Not burning cash\",ROUNDDOWN(B2/B5,1)); B7 =IF(B5<=0,\"Not burning cash\",ROUNDDOWN(MAX(0,B2-B3)/B5,1)); B8 =IF(ISNUMBER(B6),B1+ROUND(B2/B5*365/12),\"—\")."},
+      {"@type": "HowToStep", "name": "Status and cut", "text": "B9 traffic light from B7 (under 3 months red, 3 to 6 amber, 6+ green); B10 =IF(ISNUMBER(B7),MAX(0,ROUND(B5-MAX(0,B2-B3)/12,0)),0)."},
+      {"@type": "HowToStep", "name": "Projection", "text": "F14 =SEQUENCE(12), G14 =ARRAYFORMULA(EOMONTH(B1,F14:F25)), H14 =ARRAYFORMULA(ROUND(B2-F14:F25*MAX(0,B5),2))."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is the difference between gross burn and net burn?", "acceptedAnswer": {"@type": "Answer", "text": "Gross burn is all the cash going out in a month. Net burn is cash out minus cash in, the amount your bank balance actually drops. Runway uses net burn."}},
+      {"@type": "Question", "name": "How do you calculate cash runway?", "acceptedAnswer": {"@type": "Answer", "text": "Cash in the bank divided by the average monthly net burn. 48,000 of cash and a net burn of 6,500 a month gives about 7.3 months. Averaging the last three months smooths out one unusual month."}},
+      {"@type": "Question", "name": "How many months of runway should a small business have?", "acceptedAnswer": {"@type": "Answer", "text": "A common rule of thumb is at least 6 months above a minimum cash buffer, and to start acting (cutting costs, chasing invoices, arranging credit) when it drops under 3 months. Your own number depends on how seasonal and predictable your income is."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to calculate cash runway and burn rate in Google Sheets</h1>
+  <p class="muted">Updated 26 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> runway = cash in the bank ÷ average monthly net burn. Net burn is cash out minus cash in, averaged over the last three months: <code>=-AVERAGE(CHOOSEROWS(FILTER(D14:D, A14:A&lt;&gt;""), -1, -2, -3))</code>. Divide your cash by it to get months left, add those months to today for the date cash runs out, and keep a minimum buffer so "runway" means months before you hit that floor, not zero.</p>
+  </div>
+
+  <h2>1. Three inputs</h2>
+  <p>On a tab named <code>Runway</code>, labels in column A, values in column B:</p>
+  <table>
+    <tr><th>Cell</th><th>Label</th><th>Example</th></tr>
+    <tr><td>B1</td><td>As of</td><td>2026-12-31</td></tr>
+    <tr><td>B2</td><td>Cash in bank</td><td>48,000</td></tr>
+    <tr><td>B3</td><td>Minimum cash buffer</td><td>10,000</td></tr>
+  </table>
+  <p>Cash in bank is every business account added together, using the balance from your last <a href="bank-reconciliation-google-sheets.html">bank reconciliation</a>, not the app's "available" figure. The buffer is the least you ever want to hold: about one month of payroll and rent is a common choice.</p>
+
+  <h2>2. The monthly cash table</h2>
+  <p>Headers in A13:D13: <em>Month, Cash in, Cash out, Net</em>. One row per month from row 14, with the actual money that came in and went out of the bank (not invoices sent or bills received):</p>
+  <pre>D14  =IF(A14="", "", B14-C14)      fill down to row 40</pre>
+  <table>
+    <tr><th>Month</th><th>Cash in</th><th>Cash out</th><th>Net</th></tr>
+    <tr><td>Jul 2026</td><td>18,000</td><td>24,000</td><td>-6,000</td></tr>
+    <tr><td>Aug 2026</td><td>21,000</td><td>23,500</td><td>-2,500</td></tr>
+    <tr><td>Sep 2026</td><td>16,500</td><td>25,000</td><td>-8,500</td></tr>
+    <tr><td>Oct 2026</td><td>19,000</td><td>26,000</td><td>-7,000</td></tr>
+    <tr><td>Nov 2026</td><td>20,000</td><td>24,500</td><td>-4,500</td></tr>
+    <tr><td>Dec 2026</td><td>17,500</td><td>25,500</td><td>-8,000</td></tr>
+  </table>
+  <p>Leave owner draws and loan principal in cash out: they leave the bank like any other bill, even though they aren't expenses on the <a href="profit-and-loss-statement-google-sheets.html">profit and loss statement</a>. That is why runway is a cash number, not a profit number.</p>
+
+  <h2>3. Burn, runway and the cash-out date</h2>
+  <pre>B4   Gross burn (avg cash out, last 3):  =ROUND(AVERAGE(CHOOSEROWS(FILTER(C14:C, A14:A&lt;&gt;""), -1, -2, -3)), 2)
+B5   Net burn (avg monthly loss, last 3): =ROUND(-AVERAGE(CHOOSEROWS(FILTER(D14:D, A14:A&lt;&gt;""), -1, -2, -3)), 2)
+B6   Runway (months):                    =IF(B5&lt;=0, "Not burning cash", ROUNDDOWN(B2/B5, 1))
+B7   Runway above buffer (months):       =IF(B5&lt;=0, "Not burning cash", ROUNDDOWN(MAX(0, B2-B3)/B5, 1))
+B8   Cash runs out around:               =IF(ISNUMBER(B6), B1+ROUND(B2/B5*365/12), "—")</pre>
+  <p><code>FILTER</code> keeps only filled-in months and <code>CHOOSEROWS(..., -1, -2, -3)</code> takes the last three, so adding January's row moves the window automatically. ROUNDDOWN never rounds you into a month you don't have.</p>
+  <table>
+    <tr><th>Line</th><th>Result</th></tr>
+    <tr><td>Gross burn</td><td>25,333.33 a month</td></tr>
+    <tr><td>Net burn</td><td>6,500 a month (Oct -7,000, Nov -4,500, Dec -8,000)</td></tr>
+    <tr><td>Runway</td><td>7.3 months</td></tr>
+    <tr><td>Runway above the 10,000 buffer</td><td>5.8 months</td></tr>
+    <tr><td>Cash runs out around</td><td>2027-08-13</td></tr>
+  </table>
+
+  <h2>4. Status and how much to cut</h2>
+  <pre>B9   Status:  =IF(NOT(ISNUMBER(B7)), "Cash positive", IF(B7&lt;3, "Red: under 3 months",
+              IF(B7&lt;6, "Amber: 3 to 6 months", "Green: 6+ months")))
+B10  Monthly cut for 12 months above buffer:  =IF(ISNUMBER(B7), MAX(0, ROUND(B5-MAX(0, B2-B3)/12, 0)), 0)
+B11  Worst month (net):  =MIN(D14:D)</pre>
+  <p>The example shows <strong>Amber: 3 to 6 months</strong>. To make the 38,000 above the buffer last 12 months, net burn has to fall to 3,166.67, so B10 says <strong>3,333</strong> a month: more cash in, less cash out, or a mix. The worst month (-8,500 in September) is your reminder that one bad month can come again.</p>
+  <table>
+    <tr><th>Change</th><th>Net burn</th><th>Runway</th><th>Above buffer</th><th>Status</th></tr>
+    <tr><td>Example</td><td>6,500</td><td>7.3</td><td>5.8</td><td>Amber</td></tr>
+    <tr><td>Cash drops to 20,000</td><td>6,500</td><td>3.0</td><td>1.5</td><td>Red (cut 5,667/month)</td></tr>
+    <tr><td>January added: 30,000 in, 24,000 out</td><td>2,166.67</td><td>22.1</td><td>17.5</td><td>Green</td></tr>
+    <tr><td>Last 3 months all profitable</td><td>-3,666.67</td><td>Not burning cash</td><td>Not burning cash</td><td>Cash positive</td></tr>
+  </table>
+
+  <h2>5. A 12-month cash projection</h2>
+  <pre>F14  =SEQUENCE(12)
+G14  =ARRAYFORMULA(EOMONTH(B1, F14:F25))
+H14  =ARRAYFORMULA(ROUND(B2-F14:F25*MAX(0, B5), 2))
+J1   Months at or above buffer:  =COUNTIF(H14:H25, "&gt;="&amp;B3)
+J2   First month below buffer:   =IFERROR(INDEX(G14:G25, MATCH(TRUE, ARRAYFORMULA(H14:H25&lt;B3), 0)), "Not within 12 months")</pre>
+  <p>Three formulas fill twelve rows: month-end dates and the balance if the current net burn continues (41,500 at the end of January, 9,000 at the end of June, -4,000 by August). Format G and J2 as dates. J2 shows <strong>2027-06-30</strong>: that is the month to have a plan in place, well before August. Add a conditional format on H14:H25 (<em>less than</em> <code>=$B$3</code>, red fill) and the danger months stand out.</p>
+  <p>This is a straight-line projection from your recent average. For a week-by-week view with known bills, payroll dates and expected customer payments, use a <a href="13-week-cash-flow-forecast-google-sheets.html">13-week cash flow forecast</a>.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Runway looks far too long.</strong> Cash in includes a loan or an owner top-up. Record those on a separate line and leave them out of cash in, otherwise borrowed money looks like sales.</li>
+    <li><strong>Runway jumps around every month.</strong> One big customer payment or an annual bill landed in a single month. Average over six months instead: change <code>-1, -2, -3</code> to <code>-1, -2, -3, -4, -5, -6</code>.</li>
+    <li><strong>#VALUE! or #REF! in B4.</strong> Fewer than three months are filled in. Use <code>AVERAGE(FILTER(...))</code> until you have three.</li>
+    <li><strong>Seasonal business.</strong> Compare against the same months last year, not just the last three. A slow quarter that comes every year is a plan, not a crisis.</li>
+    <li><strong>Unpaid customer invoices.</strong> They aren't cash yet. <a href="track-unpaid-invoices-google-sheets.html">Chasing them</a> is often the fastest way to add a month of runway.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want the cash numbers to be right before you trust the runway?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="13-week-cash-flow-forecast-google-sheets.html">How to Build a 13-Week Cash Flow Forecast in Google Sheets</a></li><li><a href="break-even-calculator-google-sheets.html">How to Build a Break-Even Calculator in Google Sheets</a></li><li><a href="budget-vs-actual-google-sheets.html">Budget vs Actual in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="profit-and-loss-statement-google-sheets.html">Guide: monthly P&amp;L</a> · <a href="cash-runway-burn-rate-google-sheets.html">Guide: cash runway</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
