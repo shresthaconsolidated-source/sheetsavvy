@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make an Accounts Receivable Aging Report in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Build an accounts receivable (AR) aging report in Google Sheets: balance and days past due per invoice, Current / 1-30 / 31-60 / 61-90 / 90+ buckets, totals by client, % over 60 days, weighted days past due, DSO, the oldest unpaid invoice and a chase list. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/accounts-receivable-aging-report-google-sheets.html" />
+  <meta property="og:title" content="How to Make an Accounts Receivable Aging Report in Google Sheets" />
+  <meta property="og:description" content="One invoice list, three helper columns and a SUMIFS grid: who owes you what, and how late it is." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make an accounts receivable aging report in Google Sheets",
+    "description": "An invoice list with balance, days past due and an aging bucket per invoice, a client-by-bucket SUMIFS grid, bucket totals with % of AR, % over 60 days, weighted average days past due, DSO, the oldest unpaid invoice and a chase list of invoices more than 30 days late.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Invoice list", "text": "Tab Invoices, A1:F1 headers Invoice #, Client, Invoice date, Due date, Amount, Paid so far; one invoice per row."},
+      {"@type": "HowToStep", "name": "Helper columns", "text": "G2 =IF(A2=\"\",\"\",E2-F2); H2 =IF(OR(A2=\"\",G2<=0),\"\",MAX(0,Aging!$B$1-D2)); I2 nested IF returning Paid, Current, 1-30, 31-60, 61-90 or 90+ from Aging!$B$1-D2."},
+      {"@type": "HowToStep", "name": "Aging grid", "text": "Tab Aging, B1 as-of date; A4 =SORT(UNIQUE(FILTER(Invoices!B2:B,Invoices!A2:A<>\"\",Invoices!I2:I<>\"Paid\"))); B4 =IF($A4=\"\",\"\",SUMIFS(Invoices!$G:$G,Invoices!$B:$B,$A4,Invoices!$I:$I,B$3)) across Current to 90+; G4 =SUM(B4:F4)."},
+      {"@type": "HowToStep", "name": "Totals and ratios", "text": "Bucket totals with SUMIFS on the bucket column, % of AR, over 60 days, weighted days past due with SUMPRODUCT, DSO = AR / sales of the last 90 days x 90."},
+      {"@type": "HowToStep", "name": "Chase list", "text": "=SORT(FILTER({Invoices!A2:A,Invoices!B2:B,Invoices!G2:G,Invoices!H2:H},ISNUMBER(Invoices!H2:H),Invoices!H2:H>30),4,FALSE)."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is an accounts receivable aging report?", "acceptedAnswer": {"@type": "Answer", "text": "A table of the money customers owe you, split by how late it is: current (not yet due), 1-30, 31-60, 61-90 and over 90 days past due, usually with one row per customer. It shows who to chase first and how much of your receivables is at risk."}},
+      {"@type": "Question", "name": "Should aging be counted from the invoice date or the due date?", "acceptedAnswer": {"@type": "Answer", "text": "Either works if you are consistent. Counting from the due date (days past due) is the more useful view for collections, because an invoice on 30-day terms is not late on day 20. This guide counts from the due date; swap D2 for C2 to age from the invoice date."}},
+      {"@type": "Question", "name": "How do you calculate DSO in Google Sheets?", "acceptedAnswer": {"@type": "Answer", "text": "Days sales outstanding = accounts receivable / sales for the period x days in the period. With 7,350 owed and 6,250 invoiced in the last 90 days, DSO is 7,350 / 6,250 x 90 = about 106 days."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make an accounts receivable aging report in Google Sheets</h1>
+  <p class="muted">Updated 26 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep one row per invoice with its due date, amount and what has been paid. Add three helper columns (balance, days past due, bucket), then a grid with one <code>SUMIFS</code> per cell: <code>=SUMIFS(Invoices!$G:$G, Invoices!$B:$B, $A4, Invoices!$I:$I, B$3)</code> totals each client's balance in each bucket (Current, 1-30, 31-60, 61-90, 90+). Change the as-of date and the whole report re-ages itself.</p>
+  </div>
+
+  <h2>1. The invoice list</h2>
+  <p>On a tab named <code>Invoices</code>, headers in A1:F1. You only type in these six columns:</p>
+  <table>
+    <tr><th>Invoice #</th><th>Client</th><th>Invoice date</th><th>Due date</th><th>Amount</th><th>Paid so far</th></tr>
+    <tr><td>1001</td><td>Acme Co</td><td>2026-09-15</td><td>2026-10-15</td><td>1,200</td><td>0</td></tr>
+    <tr><td>1002</td><td>Brightway</td><td>2026-10-01</td><td>2026-10-31</td><td>800</td><td>800</td></tr>
+    <tr><td>1003</td><td>Acme Co</td><td>2026-10-20</td><td>2026-11-19</td><td>950</td><td>0</td></tr>
+    <tr><td>1004</td><td>Cedar Dental</td><td>2026-08-10</td><td>2026-09-09</td><td>600</td><td>200</td></tr>
+    <tr><td>1005</td><td>Brightway</td><td>2026-11-15</td><td>2026-12-15</td><td>1,500</td><td>0</td></tr>
+    <tr><td>1006</td><td>Delta Studio</td><td>2026-12-05</td><td>2027-01-04</td><td>2,000</td><td>0</td></tr>
+    <tr><td>1007</td><td>Cedar Dental</td><td>2026-11-25</td><td>2026-12-25</td><td>700</td><td>0</td></tr>
+    <tr><td>1008</td><td>Acme Co</td><td>2026-12-10</td><td>2027-01-09</td><td>1,100</td><td>500</td></tr>
+  </table>
+  <p>"Paid so far" handles part-payments: Cedar Dental paid 200 of 600, so 400 is still aging. Record a payment only when it has cleared the bank. If you already use the <a href="track-unpaid-invoices-google-sheets.html">unpaid invoices tracker</a>, this is the same list with a paid amount instead of a paid date.</p>
+
+  <h2>2. Balance, days past due and bucket</h2>
+  <p>Create a second tab named <code>Aging</code> and type the as-of date in B1 (here 2026-12-31). Back on <code>Invoices</code>, add headers <em>Balance, Days past due, Bucket</em> in G1:I1 and fill these down to row 500:</p>
+  <pre>G2  =IF(A2="", "", E2-F2)
+H2  =IF(OR(A2="", G2&lt;=0), "", MAX(0, Aging!$B$1-D2))
+I2  =IF(A2="", "", IF(G2&lt;=0, "Paid", IF(Aging!$B$1&lt;=D2, "Current",
+      IF(Aging!$B$1-D2&lt;=30, "1-30", IF(Aging!$B$1-D2&lt;=60, "31-60",
+      IF(Aging!$B$1-D2&lt;=90, "61-90", "90+"))))))</pre>
+  <p>Ages are counted from the <strong>due date</strong>, so an invoice on 30-day terms is "Current" until its due date passes. To age from the invoice date instead, replace <code>D2</code> with <code>C2</code> in H and I. Use <code>=TODAY()</code> in Aging!B1 for a live report, or a month-end date to match your books.</p>
+  <table>
+    <tr><th>Invoice</th><th>Balance</th><th>Days past due</th><th>Bucket</th></tr>
+    <tr><td>1001 Acme Co</td><td>1,200</td><td>77</td><td>61-90</td></tr>
+    <tr><td>1002 Brightway</td><td>0</td><td></td><td>Paid</td></tr>
+    <tr><td>1003 Acme Co</td><td>950</td><td>42</td><td>31-60</td></tr>
+    <tr><td>1004 Cedar Dental</td><td>400</td><td>113</td><td>90+</td></tr>
+    <tr><td>1005 Brightway</td><td>1,500</td><td>16</td><td>1-30</td></tr>
+    <tr><td>1006 Delta Studio</td><td>2,000</td><td>0</td><td>Current</td></tr>
+    <tr><td>1007 Cedar Dental</td><td>700</td><td>6</td><td>1-30</td></tr>
+    <tr><td>1008 Acme Co</td><td>600</td><td>0</td><td>Current</td></tr>
+  </table>
+
+  <h2>3. The aging grid by client</h2>
+  <p>On <code>Aging</code>, headers in A3:G3: <em>Client, Current, 1-30, 31-60, 61-90, 90+, Total</em>. The bucket headers must match the words the I column returns exactly.</p>
+  <pre>A4  =SORT(UNIQUE(FILTER(Invoices!B2:B, Invoices!A2:A&lt;&gt;"", Invoices!I2:I&lt;&gt;"Paid")))
+B4  =IF($A4="", "", SUMIFS(Invoices!$G:$G, Invoices!$B:$B, $A4, Invoices!$I:$I, B$3))
+    copy B4 across to F4, then B4:F4 down to row 20
+G4  =IF($A4="", "", SUM(B4:F4))      fill down</pre>
+  <p>A4 lists only clients who still owe something, so fully paid clients drop off on their own. The mixed references (<code>$A4</code>, <code>B$3</code>) let one formula fill the whole grid.</p>
+  <table>
+    <tr><th>Client</th><th>Current</th><th>1-30</th><th>31-60</th><th>61-90</th><th>90+</th><th>Total</th></tr>
+    <tr><td>Acme Co</td><td>600</td><td>0</td><td>950</td><td>1,200</td><td>0</td><td>2,750</td></tr>
+    <tr><td>Brightway</td><td>0</td><td>1,500</td><td>0</td><td>0</td><td>0</td><td>1,500</td></tr>
+    <tr><td>Cedar Dental</td><td>0</td><td>700</td><td>0</td><td>0</td><td>400</td><td>1,100</td></tr>
+    <tr><td>Delta Studio</td><td>2,000</td><td>0</td><td>0</td><td>0</td><td>0</td><td>2,000</td></tr>
+  </table>
+
+  <h2>4. Totals, % over 60 days and DSO</h2>
+  <p>Put the bucket names in I4:I8 (Current to 90+) and this summary beside the grid:</p>
+  <pre>J4   Amount in bucket:  =SUMIFS(Invoices!$G:$G, Invoices!$I:$I, I4)      fill to J8
+K4   % of AR:           =IF($J$9=0, "", ROUND(J4/$J$9, 3))              fill to K8
+J9   Total AR:          =SUM(J4:J8)
+J10  Over 60 days:      =J7+J8          K10  =IF($J$9=0, "", ROUND(J10/$J$9, 3))
+J11  Avg days past due (weighted by balance):
+     =IF(J9=0, "", ROUND(SUMPRODUCT(IFERROR(Invoices!H2:H*Invoices!G2:G, 0))/J9, 1))
+J12  Sales last 90 days: =SUMIFS(Invoices!E:E, Invoices!C:C, "&gt;"&amp;B1-90, Invoices!C:C, "&lt;="&amp;B1)
+J13  DSO (days):        =IF(J12=0, "", ROUND(J9/J12*90, 0))
+J14  Oldest unpaid:     =SORTN(FILTER({Invoices!A2:A, Invoices!B2:B, Invoices!H2:H, Invoices!G2:G},
+                          Invoices!A2:A&lt;&gt;"", Invoices!I2:I&lt;&gt;"Paid"), 1, 0, 3, FALSE)</pre>
+  <p>Format K as a percentage. <code>IFERROR</code> inside <code>SUMPRODUCT</code> turns the blank text on paid rows into 0, so only open balances count. J14 spills four cells: invoice, client, days past due, balance.</p>
+  <table>
+    <tr><th>Line</th><th>As of 2026-12-31</th><th>Acme pays 1001 in full</th><th>No payments by 2027-01-31</th></tr>
+    <tr><td>Current</td><td>2,600 (35.4%)</td><td>2,600 (42.3%)</td><td>0</td></tr>
+    <tr><td>1-30</td><td>2,200 (29.9%)</td><td>2,200 (35.8%)</td><td>2,600 (35.4%)</td></tr>
+    <tr><td>31-60</td><td>950 (12.9%)</td><td>950 (15.4%)</td><td>2,200 (29.9%)</td></tr>
+    <tr><td>61-90</td><td>1,200 (16.3%)</td><td>0</td><td>950 (12.9%)</td></tr>
+    <tr><td>90+</td><td>400 (5.4%)</td><td>400 (6.5%)</td><td>1,600 (21.8%)</td></tr>
+    <tr><td>Total AR</td><td>7,350</td><td>6,150</td><td>7,350</td></tr>
+    <tr><td>Over 60 days</td><td>1,600 (21.8%)</td><td>400 (6.5%)</td><td>2,550 (34.7%)</td></tr>
+    <tr><td>Avg days past due</td><td>28</td><td>18.4</td><td>57.2</td></tr>
+    <tr><td>DSO</td><td>106 days</td><td>89 days</td><td>125 days</td></tr>
+    <tr><td>Oldest unpaid</td><td>1004 Cedar Dental, 113 days, 400</td><td>same</td><td>same</td></tr>
+  </table>
+  <p>The last column is the report a month later with nobody paying: every balance moves one bucket to the right and the share over 60 days jumps from 21.8% to 34.7%. That drift is what an aging report is for spotting early.</p>
+
+  <h2>5. A chase list</h2>
+  <pre>I17  Chase list (30+ days)
+I18  =SORT(FILTER({Invoices!A2:A, Invoices!B2:B, Invoices!G2:G, Invoices!H2:H},
+       ISNUMBER(Invoices!H2:H), Invoices!H2:H&gt;30), 4, FALSE)</pre>
+  <p>Most overdue first: <strong>1004 Cedar Dental 400 (113 days), 1001 Acme Co 1,200 (77 days), 1003 Acme Co 950 (42 days)</strong>. <code>ISNUMBER</code> keeps only open invoices that have a day count. Acme owes 2,150 that is more than 30 days late across two invoices, so one call about both beats two separate reminders.</p>
+  <p>To colour the grid, select B4:F20, Format → Conditional formatting, <em>Custom formula is</em> <code>=AND(B4&gt;0, COLUMN(B4)&gt;=5)</code> with a red fill: anything sitting in 61-90 or 90+ stands out.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>A bucket column shows 0 for everyone.</strong> The header in row 3 doesn't match the bucket text exactly ("1–30" with a long dash, or a trailing space). Copy the words from the I column.</li>
+    <li><strong>Days past due shows a date.</strong> Set column H to Format → Number → Number.</li>
+    <li><strong>Nothing ever ages.</strong> Due dates were typed as text. Retype them, or check with <code>=ISNUMBER(D2)</code>.</li>
+    <li><strong>Total AR doesn't match your books.</strong> A payment was recorded in the bank but not against the invoice, or a credit note was never entered. Add a credit note's amount to "Paid so far" on the invoice it relates to, then compare Total AR with the receivables balance on your <a href="balance-sheet-google-sheets.html">balance sheet</a>.</li>
+    <li><strong>One client spelled two ways.</strong> "Acme" and "Acme Co" become two rows. Use Data → Data validation with a client list.</li>
+    <li><strong>Very old balances that will never be paid.</strong> Leaving them in inflates AR and DSO. Decide with your accountant whether to write them off, then mark them paid with a note so the report reflects what is really collectable.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want the invoice side done for you?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="track-unpaid-invoices-google-sheets.html">How to Track Unpaid Invoices in Google Sheets (5 Formulas)</a></li><li><a href="cash-runway-burn-rate-google-sheets.html">How to Calculate Cash Runway and Burn Rate in Google Sheets</a></li><li><a href="bills-to-pay-tracker-google-sheets.html">How to Track Bills to Pay in Google Sheets (Accounts Payable)</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="profit-and-loss-statement-google-sheets.html">Guide: monthly P&amp;L</a> · <a href="accounts-receivable-aging-report-google-sheets.html">Guide: AR aging report</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
