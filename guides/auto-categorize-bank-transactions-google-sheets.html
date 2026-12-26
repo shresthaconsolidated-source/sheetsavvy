@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Auto-Categorize Bank Transactions in Google Sheets (Keyword Rules) — Sheet Savvy</title>
+  <meta name="description" content="Auto-categorize bank transactions in Google Sheets with a Rules tab of keywords: one SEARCH/MATCH formula, a manual override column, an uncategorised count and list, and category totals with QUERY. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/auto-categorize-bank-transactions-google-sheets.html" />
+  <meta property="og:title" content="How to Auto-Categorize Bank Transactions in Google Sheets" />
+  <meta property="og:description" content="Paste your bank export, and a Rules tab of keywords fills in the category. Override the odd one by hand and see what's still uncategorised." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to auto-categorize bank transactions in Google Sheets with keyword rules",
+    "description": "A Rules tab of keyword and category pairs, one formula that finds the first keyword in each bank description, a manual override column, an uncategorised count and list, and category totals.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Rules tab", "text": "Rules tab: keyword in A, category in B, longer and more specific keywords first."},
+      {"@type": "HowToStep", "name": "Auto category", "text": "D2 =IF(B2=\"\",\"\",IFERROR(ARRAYFORMULA(INDEX(Rules!$B$2:$B$100,MATCH(1,ISNUMBER(SEARCH(Rules!$A$2:$A$100,B2))*(Rules!$A$2:$A$100<>\"\"),0))),\"Uncategorised\"))"},
+      {"@type": "HowToStep", "name": "Override", "text": "F2 =IF(B2=\"\",\"\",IF(E2<>\"\",E2,D2)) uses a hand-typed category in E when there is one."},
+      {"@type": "HowToStep", "name": "Check", "text": "Count and list uncategorised rows with COUNTIF and SORT(UNIQUE(FILTER(...)))."},
+      {"@type": "HowToStep", "name": "Totals", "text": "QUERY groups the Category column and sums the amounts."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Can Google Sheets categorize transactions automatically?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Keep a Rules tab of keywords and categories, then use SEARCH inside MATCH to find the first keyword that appears in each bank description and INDEX to return its category. Anything with no match shows Uncategorised."}},
+      {"@type": "Question", "name": "Why does AMAZON WEB SERVICES show as Supplies instead of Software?", "acceptedAnswer": {"@type": "Answer", "text": "The formula uses the first rule that matches, top to bottom. Put the specific keyword (amazon web services) above the general one (amazon)."}},
+      {"@type": "Question", "name": "Is SEARCH case-sensitive in Google Sheets?", "acceptedAnswer": {"@type": "Answer", "text": "No. SEARCH ignores case, so the rule shell matches SHELL OIL 57444. Use FIND if you need case-sensitive matching."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to auto-categorize bank transactions in Google Sheets (keyword rules)</h1>
+  <p class="muted">Updated 26 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep a <code>Rules</code> tab with a keyword in column A and a category in column B. For each bank line, <code>SEARCH</code> looks for every keyword in the description, <code>MATCH</code> picks the first one found, and <code>INDEX</code> returns its category. Lines with no match say <em>Uncategorised</em>, and a manual override column handles the odd cheque or transfer.</p>
+  </div>
+
+  <h2>Why bother</h2>
+  <p>Bank descriptions repeat: the same fuel station, the same software bills, the same payout processor every week. Typing a category on each one is slow and inconsistent ("Software" one month, "Subscriptions" the next). A short list of rules does most of the work, and you only look at what's left over.</p>
+
+  <h2>1. Set up the Rules tab</h2>
+  <p>On a tab named <code>Rules</code>, put <em>Keyword</em> in A1 and <em>Category</em> in B1. Add one rule per row. Keywords are any piece of text that appears in the bank description; case doesn't matter.</p>
+  <table>
+    <tr><th>A: Keyword</th><th>B: Category</th></tr>
+    <tr><td>amazon web services</td><td>Software</td></tr>
+    <tr><td>adobe</td><td>Software</td></tr>
+    <tr><td>google workspace</td><td>Software</td></tr>
+    <tr><td>shell</td><td>Fuel</td></tr>
+    <tr><td>chevron</td><td>Fuel</td></tr>
+    <tr><td>uber</td><td>Travel</td></tr>
+    <tr><td>stripe payout</td><td>Sales</td></tr>
+    <tr><td>square dep</td><td>Sales</td></tr>
+    <tr><td>amazon</td><td>Supplies</td></tr>
+    <tr><td>staples</td><td>Supplies</td></tr>
+    <tr><td>comcast</td><td>Utilities</td></tr>
+    <tr><td>state farm</td><td>Insurance</td></tr>
+  </table>
+  <p><strong>Order matters:</strong> the first matching rule wins. "amazon web services" sits above "amazon", so AWS bills land in Software and everything else from Amazon lands in Supplies.</p>
+
+  <h2>2. Paste the bank export</h2>
+  <p>On a tab named <code>Transactions</code>, headers in A1:F1: <em>Date, Description, Amount, Auto category, Override, Category</em>. Paste your bank CSV into A, B and C (money in positive, money out negative).</p>
+
+  <h2>3. Two formulas (row 2, then fill down)</h2>
+  <pre>D2  Auto category:
+    =IF(B2="", "",
+     IFERROR(ARRAYFORMULA(
+       INDEX(Rules!$B$2:$B$100,
+         MATCH(1, ISNUMBER(SEARCH(Rules!$A$2:$A$100, B2))
+                  * (Rules!$A$2:$A$100&lt;&gt;""), 0))),
+     "Uncategorised"))
+
+F2  Category (final):
+    =IF(B2="", "", IF(E2&lt;&gt;"", E2, D2))</pre>
+  <p>The <code>(Rules!$A$2:$A$100&lt;&gt;"")</code> part matters: <code>SEARCH("", …)</code> matches every description, so without it any blank row in your Rules tab would grab everything. Type a category in column E whenever you want to overrule the auto one; column F is what your reports should use.</p>
+  <p>Results with the example data:</p>
+  <table>
+    <tr><th>Description</th><th>Amount</th><th>Auto category</th><th>Override</th><th>Category</th></tr>
+    <tr><td>STRIPE PAYOUT 8842</td><td>1,240.50</td><td>Sales</td><td></td><td>Sales</td></tr>
+    <tr><td>AMAZON WEB SERVICES AWS.AMAZON.CO</td><td>-86.12</td><td>Software</td><td></td><td>Software</td></tr>
+    <tr><td>AMAZON.COM*2K4L1 AMZN.COM/BILL</td><td>-54.99</td><td>Supplies</td><td></td><td>Supplies</td></tr>
+    <tr><td>SHELL OIL 57444</td><td>-48.20</td><td>Fuel</td><td></td><td>Fuel</td></tr>
+    <tr><td>UBER *TRIP HELP.UBER.COM</td><td>-23.75</td><td>Travel</td><td></td><td>Travel</td></tr>
+    <tr><td>ADOBE *CREATIVE CLD</td><td>-59.99</td><td>Software</td><td></td><td>Software</td></tr>
+    <tr><td>CHECK 1043</td><td>-350.00</td><td>Uncategorised</td><td>Rent</td><td>Rent</td></tr>
+    <tr><td>ZELLE TO MARIA LOPEZ</td><td>-400.00</td><td>Uncategorised</td><td></td><td>Uncategorised</td></tr>
+    <tr><td>SQUARE DEP 1115</td><td>615.00</td><td>Sales</td><td></td><td>Sales</td></tr>
+    <tr><td>COMCAST CABLE COMM</td><td>-89.99</td><td>Utilities</td><td></td><td>Utilities</td></tr>
+    <tr><td>VENMO CASHOUT</td><td>75.00</td><td>Uncategorised</td><td></td><td>Uncategorised</td></tr>
+  </table>
+
+  <h2>4. One formula for the whole column (optional)</h2>
+  <p>If you'd rather not fill down, put this in D2 alone and delete D3 downwards. It spills a category for every row:</p>
+  <pre>=BYROW(B2:B, LAMBDA(d, IF(d="", "",
+   IFERROR(INDEX(Rules!$B$2:$B$100,
+     MATCH(1, ISNUMBER(SEARCH(Rules!$A$2:$A$100, d))
+              * (Rules!$A$2:$A$100&lt;&gt;""), 0)),
+   "Uncategorised"))))</pre>
+
+  <h2>5. See what's left to categorize</h2>
+  <p>On a <code>Summary</code> tab:</p>
+  <pre>Uncategorised count:  =COUNTIF(Transactions!F2:F, "Uncategorised")
+Uncategorised value:  =SUMIF(Transactions!F2:F, "Uncategorised", Transactions!C2:C)
+% categorised:        =1 - COUNTIF(Transactions!F2:F, "Uncategorised")
+                           / COUNTA(Transactions!B2:B)
+Unmatched list:       =IFERROR(SORT(UNIQUE(FILTER(Transactions!B2:B,
+                         Transactions!F2:F="Uncategorised"))), "None")</pre>
+  <p>Example: 2 uncategorised lines worth -325 (the Zelle payment and the Venmo cash-out), 82% categorised. The unmatched list is your to-do: for each one, either add a rule (if it will recur) or type an override (if it's a one-off).</p>
+
+  <h2>6. Category totals</h2>
+  <pre>=QUERY(Transactions!B1:F,
+  "select F, sum(C) where B is not null group by F order by sum(C)
+   label F 'Category', sum(C) 'Total'", 1)</pre>
+  <p>Example: Rent -350, Uncategorised -325, Software -146.11, Utilities -89.99, Supplies -54.99, Fuel -48.20, Travel -23.75, Sales 1,855.50. For a month-by-month view, feed column F into a <a href="profit-and-loss-statement-google-sheets.html">monthly profit and loss statement</a>.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Everything shows the same category.</strong> A blank cell sits inside your Rules keyword range and the <code>&lt;&gt;""</code> check was left out. Copy the formula exactly.</li>
+    <li><strong>Wrong category on a few lines.</strong> A short keyword is matching inside a longer word ("shell" also matches "SHELLY'S BAKERY"). Make the keyword longer ("shell oil") or move the more specific rule higher.</li>
+    <li><strong>Transfers between your own accounts.</strong> Give them their own category (e.g. "Transfer") so they don't inflate income or expenses, and check both sides net to zero.</li>
+    <li><strong>Rules range too short.</strong> The formula reads rows 2-100 of Rules. Change <code>100</code> if you have more rules.</li>
+    <li><strong>Auto isn't the same as checked.</strong> Rules guess from the description only. Skim the totals each month and <a href="bank-reconciliation-google-sheets.html">reconcile to the bank statement</a> before you hand the numbers to anyone.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want this already built?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="bank-reconciliation-google-sheets.html">How to Do a Monthly Bank Reconciliation in Google Sheets</a></li><li><a href="profit-and-loss-statement-google-sheets.html">How to Make a Monthly Profit and Loss Statement in Google Sheets</a></li><li><a href="receipt-tracker-google-sheets.html">How to Track Receipts in Google Sheets (and Flag Missing Ones)</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="profit-and-loss-statement-google-sheets.html">Guide: monthly P&amp;L</a> · <a href="auto-categorize-bank-transactions-google-sheets.html">Guide: auto-categorize transactions</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
