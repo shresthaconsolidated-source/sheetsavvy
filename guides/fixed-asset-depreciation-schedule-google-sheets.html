@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Fixed Asset Register and Depreciation Schedule in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Track equipment, vehicles and furniture in Google Sheets with straight-line depreciation: monthly depreciation, accumulated depreciation, net book value, year to date, the journal entry, a check against your books and a 5-year schedule. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/fixed-asset-depreciation-schedule-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Fixed Asset Register and Depreciation Schedule in Google Sheets" />
+  <meta property="og:description" content="Straight-line depreciation per asset, accumulated depreciation, net book value, the monthly journal entry and a 5-year schedule from one asset list." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make a fixed asset register and depreciation schedule in Google Sheets",
+    "description": "List each asset with its in-service date, cost, salvage value and useful life in months. Formulas give straight-line monthly depreciation, the last month, this month's depreciation (the last month absorbs the rounding cents), months used, accumulated depreciation, net book value, status and year to date; a summary shows the month's depreciation, totals, the journal entry, a check against accumulated depreciation in your books and fully depreciated assets; a second tab shows depreciation per asset for the next 5 years.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "List the assets", "text": "Tab Assets with Asset, In service, Cost, Salvage, Life (months) in A1:E1."},
+      {"@type": "HowToStep", "name": "Monthly depreciation and last month", "text": "F = ROUND((Cost - Salvage) / Life, 2); G = first day of the month Life - 1 months after the in-service month."},
+      {"@type": "HowToStep", "name": "This month, accumulated and book value", "text": "O1 holds the report month. H is this month's depreciation, I months used, J accumulated depreciation, K net book value, L status, M year to date."},
+      {"@type": "HowToStep", "name": "Summary and journal entry", "text": "Depreciation this month, year to date, total cost, accumulated depreciation, net book value, a journal entry line, a check against your books and a list of fully depreciated assets."},
+      {"@type": "HowToStep", "name": "5-year schedule", "text": "Tab Schedule: years across with SEQUENCE, assets down with FILTER, one LET + LAMBDA formula per cell and a total row."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "How do I calculate straight-line depreciation in Google Sheets?", "acceptedAnswer": {"@type": "Answer", "text": "Subtract the salvage value from the cost and divide by the useful life. Per month: =ROUND((cost - salvage) / life_in_months, 2). A 32,000 van with 8,000 salvage over 60 months depreciates 400 a month. Google Sheets also has SLN(cost, salvage, life), which gives the same figure per period."}},
+      {"@type": "Question", "name": "What is the journal entry for monthly depreciation?", "acceptedAnswer": {"@type": "Answer", "text": "Debit Depreciation expense and credit Accumulated depreciation for the month's total. In the worked example December 2026's entry is 478.57: 50 for the laptop, 400 for the van and 28.57 for the furniture."}},
+      {"@type": "Question", "name": "What is net book value?", "acceptedAnswer": {"@type": "Answer", "text": "Cost minus accumulated depreciation. The van cost 32,000 and has 7,200 of depreciation after 18 months, so its net book value is 24,800. It never goes below the salvage value of 8,000."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a fixed asset register and depreciation schedule in Google Sheets</h1>
+  <p class="muted">Updated 27 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list each asset with its in-service date, cost, salvage value and useful life in months. <code>ROUND((cost-salvage)/months, 2)</code> is the straight-line monthly depreciation, and the last month takes the leftover cents. Pick a report month and formulas give this month's depreciation, accumulated depreciation, net book value, year to date, the journal entry and a check against your books. A second tab shows depreciation per asset for the next 5 years.</p>
+  </div>
+
+  <p>This guide covers straight-line book depreciation for your own management accounts. Whoever prepares your year-end accounts may use different rules or lives, so confirm the lives and the capitalisation threshold with them.</p>
+
+  <h2>1. The asset list</h2>
+  <p>On a tab named <code>Assets</code>, headers <em>Asset, In service, Cost, Salvage, Life (months)</em> in A1:E1. Depreciation starts in the month the asset goes into use and runs for a full month that month.</p>
+  <table>
+    <tr><th>Asset</th><th>In service</th><th>Cost</th><th>Salvage</th><th>Life (months)</th></tr>
+    <tr><td>Laptop</td><td>2026-03-15</td><td>1,800</td><td>0</td><td>36</td></tr>
+    <tr><td>Delivery van</td><td>2025-07-01</td><td>32,000</td><td>8,000</td><td>60</td></tr>
+    <tr><td>Office furniture</td><td>2026-11-20</td><td>2,500</td><td>100</td><td>84</td></tr>
+    <tr><td>Old printer</td><td>2022-01-10</td><td>600</td><td>0</td><td>36</td></tr>
+  </table>
+
+  <h2>2. Monthly depreciation, accumulated and book value</h2>
+  <p>Put the report month in O1 (label "Report month" in N1), for example <code>2026-12-01</code>. Headers <em>Monthly, Last month, This month, Months used, Accumulated, Book value, Status, Year to date</em> in F1:M1, then these formulas in row 2, filled down:</p>
+  <pre>F2 =IF(A2="","",ROUND((C2-D2)/E2,2))
+G2 =IF(A2="","",EOMONTH(EDATE(B2,E2-1),-1)+1)
+H2 =IF(A2="","",IF(OR(EOMONTH($O$1,0)&lt;EOMONTH(B2,0), EOMONTH($O$1,0)&gt;EOMONTH(G2,0)), 0,
+       IF(EOMONTH($O$1,0)=EOMONTH(G2,0), (C2-D2)-F2*(E2-1), F2)))
+I2 =IF(A2="","",MAX(0, MIN(E2, (YEAR($O$1)-YEAR(B2))*12 + MONTH($O$1)-MONTH(B2) + 1)))
+J2 =IF(A2="","",IF(I2=E2, C2-D2, I2*F2))
+K2 =IF(A2="","",C2-J2)
+L2 =IF(A2="","",IF(I2=0,"Not in service yet",IF(I2=E2,"Fully depreciated","Month "&amp;I2&amp;" of "&amp;E2)))
+M2 =IF(A2="","",LET(prior, MAX(0, MIN(E2, (YEAR($O$1)-1-YEAR(B2))*12 + 12-MONTH(B2) + 1)),
+       J2 - IF(prior=E2, C2-D2, prior*F2)))</pre>
+  <p>Format G as a date. M takes accumulated depreciation at the end of last year away from accumulated now, so it is year to date through the report month. With December 2026 as the report month:</p>
+  <table>
+    <tr><th>Asset</th><th>Monthly</th><th>Last month</th><th>This month</th><th>Used</th><th>Accumulated</th><th>Book value</th><th>Status</th><th>YTD</th></tr>
+    <tr><td>Laptop</td><td>50.00</td><td>2029-02-01</td><td>50.00</td><td>10</td><td>500.00</td><td>1,300.00</td><td>Month 10 of 36</td><td>500.00</td></tr>
+    <tr><td>Delivery van</td><td>400.00</td><td>2030-06-01</td><td>400.00</td><td>18</td><td>7,200.00</td><td>24,800.00</td><td>Month 18 of 60</td><td>4,800.00</td></tr>
+    <tr><td>Office furniture</td><td>28.57</td><td>2033-10-01</td><td>28.57</td><td>2</td><td>57.14</td><td>2,442.86</td><td>Month 2 of 84</td><td>57.14</td></tr>
+    <tr><td>Old printer</td><td>16.67</td><td>2024-12-01</td><td>0</td><td>36</td><td>600.00</td><td>0</td><td>Fully depreciated</td><td>0</td></tr>
+  </table>
+  <p>Furniture: 2,400 to depreciate over 84 months is 28.57 a month, so the last month (October 2033) is 28.69 and the total lands on exactly 2,400. The van stops at its 8,000 salvage value, not at zero.</p>
+
+  <h2>3. The month's summary and journal entry</h2>
+  <p>Labels in N2:N10, formulas in O2:O10. O8 is the accumulated depreciation balance your books show at month end, typed in.</p>
+  <pre>O2  Depreciation this month:   =SUM(H2:H)
+O3  Year to date:              =SUM(M2:M)
+O4  Total cost:                =SUM(C2:C)
+O5  Accumulated depreciation:  =SUM(J2:J)
+O6  Net book value:            =SUM(K2:K)
+O7  Journal entry:             ="Debit Depreciation expense "&amp;TEXT(O2,"#,##0.00")&amp;" / Credit Accumulated depreciation "&amp;TEXT(O2,"#,##0.00")
+O8  Accumulated in books:      8357.14
+O9  Check:                     =IF(ROUND(O5-O8,2)=0, "Agrees with books",
+                                  IF(O8&gt;O5,"Books higher by ","Books lower by ")&amp;TEXT(ABS(O8-O5),"#,##0.00"))
+O10 Fully depreciated, listed: =IFERROR(TEXTJOIN(", ", TRUE, FILTER(A2:A20, A2:A20&lt;&gt;"", I2:I20=E2:E20)), "None")</pre>
+  <p>December 2026: depreciation 478.57, year to date 5,357.14, cost 36,900, accumulated 8,357.14, net book value 28,542.86, entry <em>Debit Depreciation expense 478.57 / Credit Accumulated depreciation 478.57</em>, check <em>Agrees with books</em>. "Fully depreciated, listed" names <em>Old printer</em>: if it has been thrown out, remove it from the register and from cost and accumulated depreciation in the books.</p>
+
+  <h2>4. A 5-year schedule</h2>
+  <p>On a tab named <code>Schedule</code>: A1 <em>Asset</em>, A2 <em>Total</em>, then</p>
+  <pre>B1 =SEQUENCE(1,5,YEAR(Assets!O1))
+A3 =FILTER(Assets!A2:A, Assets!A2:A&lt;&gt;"")
+B2 =SUM(B3:B)                          (fill right to F2)
+B3 =IF($A3="","",LET(i, MATCH($A3,Assets!$A:$A,0),
+       b, INDEX(Assets!$B:$B,i), c, INDEX(Assets!$C:$C,i), s, INDEX(Assets!$D:$D,i),
+       n, INDEX(Assets!$E:$E,i), f, INDEX(Assets!$F:$F,i),
+       acc, LAMBDA(y, LET(k, MAX(0, MIN(n, (y-YEAR(b))*12 + 12-MONTH(b) + 1)),
+                          IF(k=n, c-s, k*f))),
+       acc(B$1) - acc(B$1-1)))           (fill right to F and down)</pre>
+  <p><code>acc(y)</code> is accumulated depreciation at the end of year <em>y</em>, so each cell is one year's depreciation. From 2026:</p>
+  <table>
+    <tr><th>Asset</th><th>2026</th><th>2027</th><th>2028</th><th>2029</th><th>2030</th></tr>
+    <tr><td>Laptop</td><td>500.00</td><td>600.00</td><td>600.00</td><td>100.00</td><td>0</td></tr>
+    <tr><td>Delivery van</td><td>4,800.00</td><td>4,800.00</td><td>4,800.00</td><td>4,800.00</td><td>2,400.00</td></tr>
+    <tr><td>Office furniture</td><td>57.14</td><td>342.84</td><td>342.84</td><td>342.84</td><td>342.84</td></tr>
+    <tr><td>Old printer</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td><strong>Total</strong></td><td>5,357.14</td><td>5,742.84</td><td>5,742.84</td><td>5,242.84</td><td>2,742.84</td></tr>
+  </table>
+  <p>The 2026 column matches the year-to-date total in O3. The van's 2,400 in 2025 plus 4,800 x 4 plus 2,400 in 2030 is 24,000, its full cost less salvage.</p>
+
+  <h2>5. Try other report months</h2>
+  <table>
+    <tr><th>O1</th><th>This month</th><th>Year to date</th><th>Accumulated</th><th>Book value</th><th>Fully depreciated</th></tr>
+    <tr><td>2027-06-01</td><td>478.57</td><td>2,871.42</td><td>11,228.56</td><td>25,671.44</td><td>Old printer</td></tr>
+    <tr><td>2030-06-01</td><td>428.57</td><td>2,571.42</td><td>27,657.08</td><td>9,242.92</td><td>Laptop, Delivery van, Old printer</td></tr>
+  </table>
+  <p>In June 2030 the laptop is finished and the van takes its last 400, so the month drops to 428.57. With June 2027 selected and 8,357.14 still typed in O8, the check reads <em>Books lower by 2,871.42</em>: six months of entries not yet posted.</p>
+  <p>Adding an espresso machine (in service 2027-02-03, cost 4,200, no salvage, 60 months) with December 2026 selected shows 70.00 a month and <em>Not in service yet</em>; cost rises to 41,100 and net book value to 32,742.86. With June 2027 selected it is <em>Month 5 of 60</em>, the month's depreciation is 548.57 and year to date 3,221.42. In the schedule it adds 770 in 2027 (11 months) and 840 a year after that.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Check says Books higher or lower.</strong> A month's entry was missed or posted twice, or an asset was bought or thrown out without a register change. Compare the schedule's totals with the entries in your accumulated depreciation account.</li>
+    <li><strong>An asset never starts.</strong> The in-service date is stored as text. Select column B and use Format → Number → Date.</li>
+    <li><strong>You prefer to start the month after purchase.</strong> Enter the in-service date as the 1st of the next month; every formula follows.</li>
+    <li><strong>Small purchases.</strong> Many small businesses expense low-cost items straight away instead of listing them; ask whoever prepares your year-end accounts for the threshold they use.</li>
+    <li><strong>#NAME? error.</strong> LET, LAMBDA and SEQUENCE need current Google Sheets; they work in any Google account today.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="prepaid-expense-amortization-schedule-google-sheets.html">How to Make a Prepaid Expense Amortization Schedule in Google Sheets</a></li><li><a href="balance-sheet-google-sheets.html">How to Make a Simple Balance Sheet in Google Sheets</a></li><li><a href="loan-amortization-schedule-google-sheets.html">How to Make a Loan Amortization Schedule in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="prepaid-expense-amortization-schedule-google-sheets.html">Guide: prepaid expenses</a> · <a href="fixed-asset-depreciation-schedule-google-sheets.html">Guide: depreciation</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
