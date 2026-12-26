@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Deferred Revenue Schedule in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Spread annual plans, retainers and deposits customers pay up front over the months you deliver them in Google Sheets: monthly revenue, this month's recognized revenue, deferred revenue at month end, the journal entry, unbilled work, a check against your books and a 12-month schedule. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/deferred-revenue-schedule-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Deferred Revenue Schedule in Google Sheets" />
+  <meta property="og:description" content="Recognized revenue this month, deferred revenue balance, the journal entry and a 12-month schedule from one list of customer contracts paid in advance." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make a deferred revenue schedule in Google Sheets",
+    "description": "List each customer contract invoiced in advance with its amount, invoice date, first month and number of months. Formulas give the monthly revenue, the last month, revenue recognized this month (the last month absorbs the rounding cents), months delivered, revenue recognized to date, the deferred revenue still owed to the customer and a status; a summary shows the month's recognized revenue, deferred revenue at month end, any unbilled work, the journal entry and a check against your books; a second tab spreads every contract over the next 12 months.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "List the contracts", "text": "Tab Contracts with Customer, Invoiced on, Amount, First month, Months in A1:E1."},
+      {"@type": "HowToStep", "name": "Monthly revenue and last month", "text": "F = ROUND(Amount / Months, 2); G = EDATE(First month, Months - 1)."},
+      {"@type": "HowToStep", "name": "This month and to date", "text": "O1 holds the report month. H is revenue recognized this month (0 outside the contract's months, Amount minus the earlier months in the last month), I months delivered, J recognized to date, K deferred revenue (0 until the invoice date), L status."},
+      {"@type": "HowToStep", "name": "Summary and journal entry", "text": "Revenue this month = SUM(H), deferred revenue = SUM(K), the part already invoiced vs unbilled, a journal entry line, a check against the deferred revenue balance in your books, contracts ending in the next 3 months and contracts invoiced after they started."},
+      {"@type": "HowToStep", "name": "12-month schedule", "text": "Tab Schedule: months across with EDATE and SEQUENCE, customers down with FILTER, one LET formula per cell and a total row."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is deferred revenue?", "acceptedAnswer": {"@type": "Answer", "text": "Money a customer has paid or been invoiced for work you haven't delivered yet, such as an annual support plan or a retainer billed up front. In accrual books it sits in a liability account, Deferred revenue (also called unearned revenue), and each month the share you delivered moves to revenue. A 2,400 annual plan becomes 200 of revenue a month for 12 months."}},
+      {"@type": "Question", "name": "What journal entry recognizes deferred revenue each month?", "acceptedAnswer": {"@type": "Answer", "text": "Debit Deferred revenue and credit Revenue for the month's share. In the worked example December's entry is 783.37: 200 support, 500 retainer and 83.37 for the last month of an annual licence."}},
+      {"@type": "Question", "name": "What if I deliver work before I invoice it?", "acceptedAnswer": {"@type": "Answer", "text": "That part is unbilled (accrued) revenue, not deferred revenue. The sheet keeps deferred revenue at 0 until the invoice date, shows the unbilled amount separately and adds a Debit Unbilled revenue line to the entry. When the invoice goes out, the unbilled amount is cleared and only the rest goes to deferred revenue."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a deferred revenue schedule in Google Sheets</h1>
+  <p class="muted">Updated 27 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list each contract a customer paid for in advance with its amount, invoice date, first month and number of months. <code>ROUND(amount/months, 2)</code> is the monthly revenue, and the last month takes the leftover cents. Pick a report month and formulas give the revenue to recognize, deferred revenue at month end, any work delivered before it was invoiced, the journal entry and a check against your books. A second tab spreads every contract over the next 12 months.</p>
+  </div>
+
+  <h2>1. The contract list</h2>
+  <p>On a tab named <code>Contracts</code>, headers <em>Customer, Invoiced on, Amount, First month, Months</em> in A1:E1. Enter the first month as the 1st of the month you start delivering.</p>
+  <table>
+    <tr><th>Customer</th><th>Invoiced on</th><th>Amount</th><th>First month</th><th>Months</th></tr>
+    <tr><td>Northwind annual support</td><td>2026-11-03</td><td>2,400</td><td>2026-11-01</td><td>12</td></tr>
+    <tr><td>Acme 6-month retainer</td><td>2026-12-01</td><td>3,000</td><td>2026-12-01</td><td>6</td></tr>
+    <tr><td>Birch workshop deposit</td><td>2026-12-10</td><td>750</td><td>2027-02-01</td><td>1</td></tr>
+    <tr><td>Cedar annual licence</td><td>2026-01-05</td><td>1,000</td><td>2026-01-01</td><td>12</td></tr>
+  </table>
+
+  <h2>2. Monthly revenue, this month and to date</h2>
+  <p>Put the report month in O1 (label "Report month" in N1), for example <code>2026-12-01</code>. Headers <em>Monthly, Last month, This month, Months delivered, Recognized to date, Deferred, Status</em> in F1:L1, then these formulas in row 2, filled down:</p>
+  <pre>F2 =IF(A2="","",ROUND(C2/E2,2))
+G2 =IF(A2="","",EDATE(D2,E2-1))
+H2 =IF(A2="","",IF(OR(EOMONTH($O$1,0)&lt;EOMONTH(D2,0), EOMONTH($O$1,0)&gt;EOMONTH(G2,0)), 0,
+       IF(EOMONTH($O$1,0)=EOMONTH(G2,0), C2-F2*(E2-1), F2)))
+I2 =IF(A2="","",MAX(0, MIN(E2, (YEAR($O$1)-YEAR(D2))*12 + MONTH($O$1)-MONTH(D2) + 1)))
+J2 =IF(A2="","",IF(I2=E2, C2, I2*F2))
+K2 =IF(A2="","",IF(B2&gt;EOMONTH($O$1,0), 0, C2-J2))
+L2 =IF(A2="","",IF(I2=0,"Not started",IF(I2=E2,"Fully recognized","Month "&amp;I2&amp;" of "&amp;E2)))</pre>
+  <p>Format G as a date. K stays at 0 until the invoice is out, because nothing is owed back to a customer you haven't billed. With December 2026 as the report month:</p>
+  <table>
+    <tr><th>Customer</th><th>Monthly</th><th>Last month</th><th>This month</th><th>Delivered</th><th>Recognized</th><th>Deferred</th><th>Status</th></tr>
+    <tr><td>Northwind annual support</td><td>200.00</td><td>2027-10-01</td><td>200.00</td><td>2</td><td>400.00</td><td>2,000.00</td><td>Month 2 of 12</td></tr>
+    <tr><td>Acme 6-month retainer</td><td>500.00</td><td>2027-05-01</td><td>500.00</td><td>1</td><td>500.00</td><td>2,500.00</td><td>Month 1 of 6</td></tr>
+    <tr><td>Birch workshop deposit</td><td>750.00</td><td>2027-02-01</td><td>0</td><td>0</td><td>0</td><td>750.00</td><td>Not started</td></tr>
+    <tr><td>Cedar annual licence</td><td>83.33</td><td>2026-12-01</td><td>83.37</td><td>12</td><td>1,000.00</td><td>0</td><td>Fully recognized</td></tr>
+  </table>
+  <p>The Birch deposit was invoiced in December for a February workshop, so it sits in deferred revenue untouched until February. Cedar's last month is 83.37, so the licence ends at exactly 1,000.</p>
+
+  <h2>3. The month's summary and journal entry</h2>
+  <p>Labels in N2:N10, formulas in O2:O10. O7 is the deferred revenue balance your books show at month end, typed in.</p>
+  <pre>O2  Revenue recognized this month: =SUM(H2:H)
+O3  Deferred revenue at month end: =SUM(K2:K)
+O4  From deferred revenue:         =SUMIFS(H2:H, B2:B, "&lt;="&amp;EOMONTH(O1,0))
+O5  Not invoiced yet (unbilled):   =O2-O4
+O6  Journal entry:                 ="Debit Deferred revenue "&amp;TEXT(O4,"#,##0.00")
+                                     &amp;IF(O5&gt;0," / Debit Unbilled revenue "&amp;TEXT(O5,"#,##0.00"),"")
+                                     &amp;" / Credit Revenue "&amp;TEXT(O2,"#,##0.00")
+O7  Deferred revenue in books:     5250
+O8  Check:                         =IF(ROUND(O3-O7,2)=0, "Agrees with books",
+                                     IF(O7&gt;O3,"Books higher by ","Books lower by ")&amp;TEXT(ABS(O7-O3),"#,##0.00"))
+O9  Ending in next 3 months:       =IFERROR(TEXTJOIN(", ", TRUE, FILTER(A2:A20, A2:A20&lt;&gt;"",
+                                     IFERROR(EOMONTH(G2:G20,0),0)&gt;=EOMONTH(O1,0),
+                                     IFERROR(EOMONTH(G2:G20,0),0)&lt;=EOMONTH(O1,2))), "None")
+O10 Invoiced after first month:    =IFERROR(TEXTJOIN(", ", TRUE, FILTER(A2:A20, A2:A20&lt;&gt;"",
+                                     B2:B20&gt;EOMONTH(D2:D20,0))), "None")</pre>
+  <p>December 2026: revenue 783.37, deferred revenue 5,250.00, unbilled 0, entry <em>Debit Deferred revenue 783.37 / Credit Revenue 783.37</em>, check <em>Agrees with books</em>. "Ending in next 3 months" names <em>Birch workshop deposit, Cedar annual licence</em>: Cedar's licence is up for renewal, so it doubles as your renewal list.</p>
+  <p>Roll-forward check: deferred revenue at the end of November was 2,283.37 (Northwind 2,200 + Cedar 83.37). Add December's advance invoices (Acme 3,000 + Birch 750) and subtract December's 783.37: 2,283.37 + 3,750 − 783.37 = 5,250.00.</p>
+
+  <h2>4. A 12-month schedule</h2>
+  <p>On a tab named <code>Schedule</code>: A1 <em>Customer</em>, A2 <em>Total</em>, then</p>
+  <pre>B1 =ARRAYFORMULA(EDATE(Contracts!O1, SEQUENCE(1,12,0)))
+A3 =FILTER(Contracts!A2:A, Contracts!A2:A&lt;&gt;"")
+B2 =SUM(B3:B)                          (fill right to M2)
+B3 =IF($A3="","",LET(i, MATCH($A3,Contracts!$A:$A,0),
+       c, INDEX(Contracts!$C:$C,i), d, INDEX(Contracts!$D:$D,i),
+       n, INDEX(Contracts!$E:$E,i), f, INDEX(Contracts!$F:$F,i),
+       k, (YEAR(B$1)-YEAR(d))*12 + MONTH(B$1)-MONTH(d) + 1,
+       IF(OR(k&lt;1, k&gt;n), 0, IF(k=n, c-f*(n-1), f))))   (fill right to M and down)</pre>
+  <p>Format row 1 as dates. From December 2026:</p>
+  <table>
+    <tr><th>Month</th><th>Northwind</th><th>Acme</th><th>Birch</th><th>Cedar</th><th>Total</th></tr>
+    <tr><td>Dec 2026</td><td>200</td><td>500</td><td>0</td><td>83.37</td><td>783.37</td></tr>
+    <tr><td>Jan 2027</td><td>200</td><td>500</td><td>0</td><td>0</td><td>700.00</td></tr>
+    <tr><td>Feb 2027</td><td>200</td><td>500</td><td>750</td><td>0</td><td>1,450.00</td></tr>
+    <tr><td>Mar – May 2027</td><td>200</td><td>500</td><td>0</td><td>0</td><td>700.00 each</td></tr>
+    <tr><td>Jun – Oct 2027</td><td>200</td><td>0</td><td>0</td><td>0</td><td>200.00 each</td></tr>
+    <tr><td>Nov 2027</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+  </table>
+  <p>The 12 months add up to 6,033.37, which is November's closing deferred revenue (2,283.37) plus December's advance invoices (3,750). It's also a simple forecast of revenue you have already been paid for.</p>
+
+  <h2>5. Try other report months</h2>
+  <table>
+    <tr><th>O1</th><th>Revenue</th><th>Deferred revenue</th><th>Ending in next 3 months</th><th>Notes</th></tr>
+    <tr><td>2026-11-01</td><td>283.33</td><td>2,283.37</td><td>Cedar annual licence</td><td>Acme and Birch not invoiced yet, so not in the balance</td></tr>
+    <tr><td>2027-02-01</td><td>1,450.00</td><td>3,100.00</td><td>Birch workshop deposit</td><td>Workshop delivered, deposit fully recognized</td></tr>
+    <tr><td>2027-05-01</td><td>700.00</td><td>1,000.00</td><td>Acme 6-month retainer</td><td>Retainer ends; time to propose the next one</td></tr>
+  </table>
+
+  <h2>6. Work delivered before the invoice</h2>
+  <p>Add <em>Delta onboarding</em>: 1,200 invoiced 2027-01-08, first month 2026-12-01, 3 months. With December as the report month, revenue becomes 1,183.37, of which 400 is not invoiced yet. Deferred revenue stays 5,250.00, the entry reads <em>Debit Deferred revenue 783.37 / Debit Unbilled revenue 400.00 / Credit Revenue 1,183.37</em>, and "Invoiced after first month" names <em>Delta onboarding</em>.</p>
+  <p>When the 1,200 invoice goes out in January, 400 of it clears the unbilled revenue and 800 goes to deferred revenue. January then recognizes 400 more from deferred revenue, leaving 400 for February. With January as the report month the sheet shows revenue 1,100.00 and deferred revenue 4,950.00 (Northwind 1,800 + Acme 2,000 + Birch 750 + Delta 400).</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Check says Books higher or lower.</strong> An advance invoice was posted straight to revenue, or a month's entry was missed or posted twice. Compare the schedule's month totals with the entries in your deferred revenue account.</li>
+    <li><strong>A contract never starts.</strong> First month is stored as text. Select column D and use Format → Number → Date.</li>
+    <li><strong>A customer cancels part-way.</strong> Change Months to the months actually delivered and record the refund or credit note for the rest; the deferred balance for that row drops to 0.</li>
+    <li><strong>Deposits that are refundable</strong> or usage-based plans may need a different treatment. Ask whoever reviews your books how they want these recorded.</li>
+    <li><strong>#NAME? error.</strong> LET and SEQUENCE need current Google Sheets; they work in any Google account today.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="prepaid-expense-amortization-schedule-google-sheets.html">How to Make a Prepaid Expense Amortization Schedule in Google Sheets</a></li><li><a href="mrr-churn-tracker-google-sheets.html">How to Track MRR and Churn in Google Sheets</a></li><li><a href="balance-sheet-google-sheets.html">How to Make a Simple Balance Sheet in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="prepaid-expense-amortization-schedule-google-sheets.html">Guide: prepaid expenses</a> · <a href="deferred-revenue-schedule-google-sheets.html">Guide: deferred revenue</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
