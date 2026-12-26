@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Prepaid Expense Amortization Schedule in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Spread annual insurance, software plans and other prepaid costs over the months they cover in Google Sheets: monthly amount, this month's expense, prepaid balance at month end, the journal entry, a check against your books and a 12-month schedule. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/prepaid-expense-amortization-schedule-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Prepaid Expense Amortization Schedule in Google Sheets" />
+  <meta property="og:description" content="Monthly amount, this month's expense, prepaid balance, the journal entry and a 12-month schedule from one list of prepaid costs." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make a prepaid expense amortization schedule in Google Sheets",
+    "description": "List each prepaid cost with its amount, first month and number of months. Formulas give the monthly amount, the last month, this month's expense (the last month absorbs the rounding cents), months used, amount expensed to date, the remaining prepaid balance and a status; a summary shows the month's total expense, the prepaid balance at month end, the journal entry and a check against the balance in your books; a second tab spreads every item over the next 12 months.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "List the prepaid costs", "text": "Tab Prepaids with Item, Paid on, Amount, First month, Months in A1:E1."},
+      {"@type": "HowToStep", "name": "Monthly amount and last month", "text": "F = ROUND(Amount / Months, 2); G = EDATE(First month, Months - 1)."},
+      {"@type": "HowToStep", "name": "This month and to date", "text": "O1 holds the report month. H is this month's expense (0 outside the item's months, Amount minus the earlier months in the last month), I months used, J expensed to date, K remaining, L status."},
+      {"@type": "HowToStep", "name": "Summary and journal entry", "text": "Expense this month = SUM(H), prepaid balance = SUM(K), a journal entry line, a check against the prepaid balance in your books, items ending in the next 3 months and items paid after their first month."},
+      {"@type": "HowToStep", "name": "12-month schedule", "text": "Tab Schedule: months across with EDATE and SEQUENCE, items down with FILTER, one LET formula per cell and a total row."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is a prepaid expense?", "acceptedAnswer": {"@type": "Answer", "text": "A cost you pay before the months it covers, such as a year of insurance or an annual software plan. In accrual books the payment goes to an asset account, Prepaid expenses, and each month the share for that month moves to the expense account. A 1,800 annual policy becomes 150 of insurance expense per month for 12 months."}},
+      {"@type": "Question", "name": "What journal entry records prepaid amortization each month?", "acceptedAnswer": {"@type": "Answer", "text": "Debit the expense account (insurance, software and so on) and credit Prepaid expenses for the month's share. In the worked example December's entry is 233.33: 150 insurance plus 83.33 software."}},
+      {"@type": "Question", "name": "How do I handle rounding when the amount doesn't divide evenly?", "acceptedAnswer": {"@type": "Answer", "text": "Round the monthly amount to cents and let the last month take whatever is left. A 1,000 plan over 12 months is 83.33 for 11 months and 83.37 in the last month, so the item is fully expensed at exactly 1,000."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a prepaid expense amortization schedule in Google Sheets</h1>
+  <p class="muted">Updated 27 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list each prepaid cost with its amount, first month and number of months. <code>ROUND(amount/months, 2)</code> is the monthly share, and the last month takes the leftover cents. Pick a report month and formulas give this month's expense, the prepaid balance at month end, the journal entry and a check against your books. A second tab spreads every item over the next 12 months.</p>
+  </div>
+
+  <h2>1. The prepaid list</h2>
+  <p>On a tab named <code>Prepaids</code>, headers <em>Item, Paid on, Amount, First month, Months</em> in A1:E1. Enter the first month as the 1st of the month the cost starts to cover.</p>
+  <table>
+    <tr><th>Item</th><th>Paid on</th><th>Amount</th><th>First month</th><th>Months</th></tr>
+    <tr><td>Annual insurance</td><td>2026-10-15</td><td>1,800</td><td>2026-11-01</td><td>12</td></tr>
+    <tr><td>Software annual plan</td><td>2026-12-01</td><td>1,000</td><td>2026-12-01</td><td>12</td></tr>
+    <tr><td>Trade show booth</td><td>2026-09-20</td><td>900</td><td>2027-03-01</td><td>1</td></tr>
+    <tr><td>Rent paid 3 months ahead</td><td>2026-07-01</td><td>3,600</td><td>2026-07-01</td><td>3</td></tr>
+  </table>
+
+  <h2>2. Monthly share, this month and to date</h2>
+  <p>Put the report month in O1 (label "Report month" in N1), for example <code>2026-12-01</code>. Headers <em>Monthly, Last month, This month, Months used, Expensed to date, Remaining, Status</em> in F1:L1, then these formulas in row 2, filled down:</p>
+  <pre>F2 =IF(A2="","",ROUND(C2/E2,2))
+G2 =IF(A2="","",EDATE(D2,E2-1))
+H2 =IF(A2="","",IF(OR(EOMONTH($O$1,0)&lt;EOMONTH(D2,0), EOMONTH($O$1,0)&gt;EOMONTH(G2,0)), 0,
+       IF(EOMONTH($O$1,0)=EOMONTH(G2,0), C2-F2*(E2-1), F2)))
+I2 =IF(A2="","",MAX(0, MIN(E2, (YEAR($O$1)-YEAR(D2))*12 + MONTH($O$1)-MONTH(D2) + 1)))
+J2 =IF(A2="","",IF(I2=E2, C2, I2*F2))
+K2 =IF(A2="","",C2-J2)
+L2 =IF(A2="","",IF(I2=0,"Not started",IF(I2=E2,"Fully expensed","Month "&amp;I2&amp;" of "&amp;E2)))</pre>
+  <p>Format G as a date. With December 2026 as the report month:</p>
+  <table>
+    <tr><th>Item</th><th>Monthly</th><th>Last month</th><th>This month</th><th>Used</th><th>Expensed</th><th>Remaining</th><th>Status</th></tr>
+    <tr><td>Annual insurance</td><td>150.00</td><td>2027-10-01</td><td>150.00</td><td>2</td><td>300.00</td><td>1,500.00</td><td>Month 2 of 12</td></tr>
+    <tr><td>Software annual plan</td><td>83.33</td><td>2027-11-01</td><td>83.33</td><td>1</td><td>83.33</td><td>916.67</td><td>Month 1 of 12</td></tr>
+    <tr><td>Trade show booth</td><td>900.00</td><td>2027-03-01</td><td>0</td><td>0</td><td>0</td><td>900.00</td><td>Not started</td></tr>
+    <tr><td>Rent paid 3 months ahead</td><td>1,200.00</td><td>2026-09-01</td><td>0</td><td>3</td><td>3,600.00</td><td>0</td><td>Fully expensed</td></tr>
+  </table>
+  <p>The booth was paid in September but covers the March show, so it sits in prepaid expenses untouched until March.</p>
+
+  <h2>3. The month's summary and journal entry</h2>
+  <p>Labels in N2:N8, formulas in O2:O8. O5 is the prepaid expenses balance your books show at month end, typed in.</p>
+  <pre>O2 Expense this month:          =SUM(H2:H)
+O3 Prepaid balance at month end: =SUM(K2:K)
+O4 Journal entry:               ="Debit expense accounts "&amp;TEXT(O2,"#,##0.00")&amp;" / Credit Prepaid expenses "&amp;TEXT(O2,"#,##0.00")
+O5 Prepaid balance in books:    3316.67
+O6 Check:                       =IF(ROUND(O3-O5,2)=0, "Agrees with books",
+                                   IF(O5&gt;O3,"Books higher by ","Books lower by ")&amp;TEXT(ABS(O5-O3),"#,##0.00"))
+O7 Ending in next 3 months:     =IFERROR(TEXTJOIN(", ", TRUE, FILTER(A2:A20, A2:A20&lt;&gt;"",
+                                   IFERROR(EOMONTH(G2:G20,0),0)&gt;=EOMONTH(O1,0),
+                                   IFERROR(EOMONTH(G2:G20,0),0)&lt;=EOMONTH(O1,2))), "None")
+O8 Paid after first month:      =IFERROR(TEXTJOIN(", ", TRUE, FILTER(A2:A20, A2:A20&lt;&gt;"",
+                                   B2:B20&gt;EOMONTH(D2:D20,0))), "None")</pre>
+  <p>December 2026: expense 233.33, prepaid balance 3,316.67, entry <em>Debit expense accounts 233.33 / Credit Prepaid expenses 233.33</em> (150 to insurance, 83.33 to software), check <em>Agrees with books</em>. "Ending in next 3 months" is your renewal reminder. "Paid after first month" flags costs paid after they started: those are bills you owed (accrued), not prepaids.</p>
+
+  <h2>4. A 12-month schedule</h2>
+  <p>On a tab named <code>Schedule</code>: A1 <em>Item</em>, A2 <em>Total</em>, then</p>
+  <pre>B1 =ARRAYFORMULA(EDATE(Prepaids!O1, SEQUENCE(1,12,0)))
+A3 =FILTER(Prepaids!A2:A, Prepaids!A2:A&lt;&gt;"")
+B2 =SUM(B3:B)                          (fill right to M2)
+B3 =IF($A3="","",LET(i, MATCH($A3,Prepaids!$A:$A,0),
+       c, INDEX(Prepaids!$C:$C,i), d, INDEX(Prepaids!$D:$D,i),
+       n, INDEX(Prepaids!$E:$E,i), f, INDEX(Prepaids!$F:$F,i),
+       k, (YEAR(B$1)-YEAR(d))*12 + MONTH(B$1)-MONTH(d) + 1,
+       IF(OR(k&lt;1, k&gt;n), 0, IF(k=n, c-f*(n-1), f))))   (fill right to M and down)</pre>
+  <p>Format row 1 as dates. From December 2026:</p>
+  <table>
+    <tr><th>Month</th><th>Insurance</th><th>Software</th><th>Booth</th><th>Total</th></tr>
+    <tr><td>Dec 2026 – Feb 2027</td><td>150.00</td><td>83.33</td><td>0</td><td>233.33 each</td></tr>
+    <tr><td>Mar 2027</td><td>150.00</td><td>83.33</td><td>900.00</td><td>1,133.33</td></tr>
+    <tr><td>Apr – Oct 2027</td><td>150.00</td><td>83.33</td><td>0</td><td>233.33 each</td></tr>
+    <tr><td>Nov 2027</td><td>0</td><td>83.37</td><td>0</td><td>83.37</td></tr>
+  </table>
+  <p>The 12 months add up to 3,550.00, which is the prepaid balance at the end of November 2026 (3,316.67 + December's 233.33). Software's last month is 83.37, so it ends at exactly 1,000.</p>
+
+  <h2>5. Try other report months</h2>
+  <table>
+    <tr><th>O1</th><th>Expense</th><th>Prepaid balance</th><th>Ending in next 3 months</th><th>Notes</th></tr>
+    <tr><td>2027-03-01</td><td>1,133.33</td><td>1,716.68</td><td>Trade show booth</td><td>Booth fully expensed; software month 4, 333.32 used</td></tr>
+    <tr><td>2027-09-01</td><td>233.33</td><td>316.70</td><td>Annual insurance, Software annual plan</td><td>Time to renew both</td></tr>
+    <tr><td>2027-11-01</td><td>83.37</td><td>0</td><td>Software annual plan</td><td>Everything fully expensed</td></tr>
+  </table>
+  <p>Adding a website retainer (600 paid 2027-01-10, first month 2026-12-01, 6 months) with December as the report month gives 100 a month, expense 333.33, prepaid balance 3,816.67, and "Paid after first month" names <em>Website retainer</em>.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Check says Books higher or lower.</strong> A prepaid payment was booked straight to an expense, or a month's entry was missed or posted twice. Compare the schedule's month totals with the entries in your prepaid expenses account.</li>
+    <li><strong>An item never starts.</strong> First month is stored as text. Select column D and use Format → Number → Date.</li>
+    <li><strong>Remaining shows a few cents at the end.</strong> The Months value changed after the item started; set it back, or add a one-off row for the difference.</li>
+    <li><strong>Small amounts.</strong> Many small businesses expense small prepaid costs straight away; ask whoever reviews your books for the threshold they use.</li>
+    <li><strong>#NAME? error.</strong> LET and SEQUENCE need current Google Sheets; they work in any Google account today.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="general-ledger-google-sheets.html">How to Make a General Ledger in Google Sheets</a></li><li><a href="month-end-close-checklist-google-sheets.html">How to Build a Month-End Close Checklist in Google Sheets</a></li><li><a href="balance-sheet-google-sheets.html">How to Make a Simple Balance Sheet in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="general-ledger-google-sheets.html">Guide: general ledger</a> · <a href="prepaid-expense-amortization-schedule-google-sheets.html">Guide: prepaid expenses</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
