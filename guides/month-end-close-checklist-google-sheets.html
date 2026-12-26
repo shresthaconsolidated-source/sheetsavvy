@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Month-End Close Checklist in Google Sheets (Due Dates, Overdue Flags, Close Date) — Sheet Savvy</title>
+  <meta name="description" content="Build a month-end close checklist in Google Sheets: each task due on workday N after month end, Done / Done late / Overdue 2d / Due today status, % complete, next task, open tasks by owner and the day the books closed. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/month-end-close-checklist-google-sheets.html" />
+  <meta property="og:title" content="Month-End Close Checklist in Google Sheets" />
+  <meta property="og:description" content="Give every close task a workday deadline and let the sheet show what is overdue, what is next and when the books actually closed." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to build a month-end close checklist in Google Sheets",
+    "description": "A month-end close checklist where each task is due on a workday after month end, with Done, Done late, Overdue and Due today status, % complete, the next task, open tasks by owner and the close date.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Set the month", "text": "Summary tab: first day of the month being closed in B1 and today's date in B2 (=TODAY())."},
+      {"@type": "HowToStep", "name": "List the tasks", "text": "Close tab: Task, Who, Workday (1 = first working day after month end), Done? checkbox, Done on."},
+      {"@type": "HowToStep", "name": "Due date", "text": "F2 =IF(A2=\"\",\"\",WORKDAY(EOMONTH(Summary!$B$1,0),C2)) filled down."},
+      {"@type": "HowToStep", "name": "Status", "text": "G2 shows Done, Done late, Overdue Nd, Due today or Open by comparing Done on and today with the due date."},
+      {"@type": "HowToStep", "name": "Summary", "text": "Count done and overdue tasks, show % complete, the next open task, open tasks by owner, and the date and workday the books closed."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What should a small business month-end close checklist include?", "acceptedAnswer": {"@type": "Answer", "text": "Download bank and card statements, categorise every transaction, chase missing receipts, reconcile every bank and credit card account, review unpaid invoices and bills to pay, record payroll journal entries from the payroll provider's reports, compare the P&L with last month and send the reports to the owner and accountant."}},
+      {"@type": "Question", "name": "How do I set due dates as working days after month end in Google Sheets?", "acceptedAnswer": {"@type": "Answer", "text": "Use WORKDAY(EOMONTH(month,0),N). EOMONTH gives the last day of the month and WORKDAY counts N working days forward, skipping weekends. For November 2026, workday 1 is Tuesday 1 December and workday 5 is Monday 7 December."}},
+      {"@type": "Question", "name": "How long should a month-end close take?", "acceptedAnswer": {"@type": "Answer", "text": "For a small business with tidy books, about five working days is a common target. Track the workday the last task was ticked off each month; if it keeps slipping, the late tasks in the checklist show where the time goes."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to build a month-end close checklist in Google Sheets</h1>
+  <p class="muted">Updated 26 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list each close task with the working day it's due after month end (workday 1, 2, 3...). <code>WORKDAY(EOMONTH(month,0),N)</code> turns that into a real date, a status column says <em>Done</em>, <em>Done late</em>, <em>Overdue 2d</em>, <em>Due today</em> or <em>Open</em>, and a summary shows % complete, the next task, open tasks by person and the day the books actually closed.</p>
+  </div>
+
+  <h2>Why bother</h2>
+  <p>Most small businesses don't close the month; it just drifts into the next one. Then the P&amp;L for October gets looked at in December, if at all. A checklist with deadlines in working days turns "do the books" into ten small jobs with dates, shows who is holding things up, and tells you how many days the close really took.</p>
+
+  <h2>1. The Summary tab (settings first)</h2>
+  <p>On a tab named <code>Summary</code>: <em>Month being closed</em> in A1 with the first day of that month in B1 (e.g. 1 Nov 2026), and <em>Today</em> in A2 with <code>=TODAY()</code> in B2. (Type a fixed date in B2 if you want to check how the sheet looked on a past day; the example below uses Friday 4 December 2026.)</p>
+
+  <h2>2. The checklist</h2>
+  <p>On a tab named <code>Close</code>, headers in A1:G1: <em>Task, Who, Workday, Done?, Done on, Due date, Status</em>. Make D a checkbox column (Insert &rarr; Checkbox). <em>Workday</em> is the working day after month end the task should be finished by: 1 is the first working day of the next month.</p>
+
+  <h2>3. Two formulas (row 2, then fill down)</h2>
+  <pre>F2  Due date:
+    =IF(A2="", "", WORKDAY(EOMONTH(Summary!$B$1, 0), C2))
+
+G2  Status:
+    =IF(A2="", "",
+     IF(D2=TRUE, IF(E2&gt;F2, "Done late", "Done"),
+     IF(Summary!$B$2&gt;F2, "Overdue "&amp;(NETWORKDAYS(F2, Summary!$B$2)-1)&amp;"d",
+     IF(Summary!$B$2=F2, "Due today", "Open"))))</pre>
+  <p>Format F as a date. Results for the November 2026 close, viewed on Friday 4 December (month end is Monday 30 November, so workday 1 = 1 Dec and workday 5 = Mon 7 Dec):</p>
+  <table>
+    <tr><th>Task</th><th>Who</th><th>Workday</th><th>Done?</th><th>Done on</th><th>Due date</th><th>Status</th></tr>
+    <tr><td>Download bank and card statements</td><td>Owner</td><td>1</td><td>&#9745;</td><td>1 Dec</td><td>1 Dec</td><td>Done</td></tr>
+    <tr><td>Categorise every transaction</td><td>Bookkeeper</td><td>2</td><td>&#9745;</td><td>3 Dec</td><td>2 Dec</td><td>Done late</td></tr>
+    <tr><td>Chase missing receipts</td><td>Owner</td><td>2</td><td>&#9744;</td><td></td><td>2 Dec</td><td>Overdue 2d</td></tr>
+    <tr><td>Reconcile bank accounts</td><td>Bookkeeper</td><td>3</td><td>&#9745;</td><td>3 Dec</td><td>3 Dec</td><td>Done</td></tr>
+    <tr><td>Reconcile credit cards</td><td>Bookkeeper</td><td>3</td><td>&#9744;</td><td></td><td>3 Dec</td><td>Overdue 1d</td></tr>
+    <tr><td>Review unpaid invoices</td><td>Owner</td><td>3</td><td>&#9745;</td><td>2 Dec</td><td>3 Dec</td><td>Done</td></tr>
+    <tr><td>Review bills to pay</td><td>Owner</td><td>4</td><td>&#9744;</td><td></td><td>4 Dec</td><td>Due today</td></tr>
+    <tr><td>Record payroll journal entries</td><td>Bookkeeper</td><td>4</td><td>&#9744;</td><td></td><td>4 Dec</td><td>Due today</td></tr>
+    <tr><td>Compare P&amp;L with last month</td><td>Bookkeeper</td><td>5</td><td>&#9744;</td><td></td><td>7 Dec</td><td>Open</td></tr>
+    <tr><td>Send reports to owner and accountant</td><td>Bookkeeper</td><td>5</td><td>&#9744;</td><td></td><td>7 Dec</td><td>Open</td></tr>
+  </table>
+  <p>"Overdue 2d" counts working days late: due Wednesday 2 Dec, still open on Friday 4 Dec. <code>NETWORKDAYS</code> counts both ends, hence the <code>-1</code>.</p>
+
+  <h2>4. The summary</h2>
+  <p>Back on <code>Summary</code>, labels in column A and these formulas in column B (rows 3-11). Format B5 as a percentage.</p>
+  <pre>B3  Tasks:              =COUNTA(Close!A2:A)
+B4  Done:               =COUNTIF(Close!D2:D, TRUE)
+B5  % complete:         =IF(B3=0, 0, B4/B3)
+B6  Overdue:            =COUNTIF(Close!G2:G, "Overdue*")
+B7  Done late:          =COUNTIF(Close!G2:G, "Done late")
+B8  Next task:
+    =IFERROR(INDEX(SORT(FILTER(Close!A2:F,
+       Close!D2:D&lt;&gt;TRUE, Close!A2:A&lt;&gt;""), 6, TRUE), 1, 1), "All done")
+B9  Books closed on:    =IF(AND(B3&gt;0, B4=B3), MAX(Close!E2:E), "Not closed")
+B10 Workdays to close:  =IF(ISNUMBER(B9), NETWORKDAYS(EOMONTH(B1,0), B9)-1, "")
+B11 Target close:       =WORKDAY(EOMONTH(B1,0), 5)</pre>
+  <p>On 4 December: 10 tasks, 4 done, 40% complete, 2 overdue, 1 done late, next task <em>Chase missing receipts</em> (the oldest open due date), books <em>Not closed</em>, target close 7 Dec.</p>
+  <p>Tick the rest off (two on 7 Dec) and the summary changes to 100%, 0 overdue, next task <em>All done</em>, books closed on 7 Dec, <strong>5 workdays to close</strong>, right on target. Note this down each month; a close that creeps from 5 to 9 workdays is an early sign the books are slipping.</p>
+
+  <h2>5. Open tasks by person</h2>
+  <p>In D1 of <code>Summary</code>:</p>
+  <pre>=QUERY(Close!A1:G,
+  "select B, count(A) where D = FALSE and A is not null
+   group by B label count(A) 'Open'", 1)</pre>
+  <p>Example on 4 December: Bookkeeper 4, Owner 2. When everything is ticked, only the header row is left.</p>
+
+  <h2>Reusing it next month</h2>
+  <ul>
+    <li><strong>Change one cell.</strong> Set B1 to the first of the next month, untick column D and clear column E. Every due date moves by itself.</li>
+    <li><strong>Keep a history.</strong> Before clearing, right-click the <code>Close</code> tab &rarr; Duplicate and rename the copy (e.g. <em>Close Nov 2026</em>). Change its formulas to values (copy, then Paste special &rarr; Values only) so the old statuses don't change.</li>
+    <li><strong>Public holidays.</strong> WORKDAY skips weekends only. List your holidays in a range (e.g. Summary!H2:H20) and use <code>WORKDAY(EOMONTH(Summary!$B$1,0), C2, Summary!$H$2:$H$20)</code>, and add the same range as the third argument to NETWORKDAYS.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Due dates show as numbers like 46357.</strong> Format column F (and Summary B9, B11) as Format &rarr; Number &rarr; Date.</li>
+    <li><strong>A task shows Done late when it wasn't.</strong> Check Done on is a real date, not text: it should right-align in the cell. Text dates compare wrongly.</li>
+    <li><strong>Books closed on shows a date but tasks are still open.</strong> It only shows once every task is ticked; if it shows early, a row has a ticked box with a blank task name. Delete the stray tick.</li>
+    <li><strong>The reconciliation tasks are always late.</strong> That's usually where the work is. A <a href="bank-reconciliation-google-sheets.html">monthly bank reconciliation sheet</a> and <a href="auto-categorize-bank-transactions-google-sheets.html">automatic categorisation rules</a> take most of the time out of workdays 2-3.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want this already built?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="bank-reconciliation-google-sheets.html">How to Do a Monthly Bank Reconciliation in Google Sheets</a></li><li><a href="profit-and-loss-statement-google-sheets.html">How to Make a Monthly Profit and Loss Statement in Google Sheets</a></li><li><a href="receipt-tracker-google-sheets.html">How to Track Receipts in Google Sheets (and Flag Missing Ones)</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="profit-and-loss-statement-google-sheets.html">Guide: monthly P&amp;L</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close checklist</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
