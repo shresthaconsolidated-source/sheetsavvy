@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Employee Expense Reimbursements in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Build an employee expense reimbursement tracker in Google Sheets: one claims log, a status per claim (Needs receipt, Waiting approval, Approved - to pay, Paid), a policy limit check, days waiting, what you owe each person and the next payment run. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/expense-reimbursement-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Employee Expense Reimbursements in Google Sheets" />
+  <meta property="og:description" content="One claims log, three helper columns and a summary: who you owe, what is waiting for approval and what goes in the next payment run." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to track employee expense reimbursements in Google Sheets",
+    "description": "A claims log with a receipt checkbox, approved and paid dates, a status, a policy limit check and days waiting per claim, then a summary of what is owed to each person, what is pending approval, what was paid this month, the next payment run and spend by category.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Policy tab", "text": "Tab Policy, A1:B1 headers Category, Limit per claim; one category per row."},
+      {"@type": "HowToStep", "name": "Claims log", "text": "Tab Claims, A1:H1 headers Date, Employee, Category, Description, Amount, Receipt (checkbox), Approved (date), Paid (date); one claim per row."},
+      {"@type": "HowToStep", "name": "Helper columns", "text": "I2 status =IF(A2=\"\",\"\",IF(H2<>\"\",\"Paid\",IF(G2<>\"\",\"Approved - to pay\",IF(F2=FALSE,\"Needs receipt\",\"Waiting approval\")))); J2 policy check with VLOOKUP against Policy returning OK, Over by X or No policy; K2 days waiting =IF(OR(A2=\"\",H2<>\"\"),\"\",Summary!$B$1-A2)."},
+      {"@type": "HowToStep", "name": "Summary by person", "text": "Tab Summary, B1 as-of date; A4 =SORT(UNIQUE(FILTER(Claims!B2:B,Claims!A2:A<>\"\"))); SUMIFS by employee and status for owed and pending, SUMIFS on the paid date for paid this month, MAX(FILTER()) for the oldest unpaid claim."},
+      {"@type": "HowToStep", "name": "Payment run and checks", "text": "=SORT(FILTER({Claims!B2:B,Claims!A2:A,Claims!D2:D,Claims!E2:E},Claims!I2:I=\"Approved - to pay\"),1,TRUE,2,TRUE); counts of missing receipts, over-limit claims and claims unpaid for more than 14 days; QUERY totals by category."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "How do I track employee expense reimbursements in Google Sheets?", "acceptedAnswer": {"@type": "Answer", "text": "Keep one row per claim with the date, person, category, amount, a receipt checkbox, the date it was approved and the date it was paid. A status formula turns those into Needs receipt, Waiting approval, Approved - to pay or Paid, and a SUMIFS by person and status shows what you owe each employee."}},
+      {"@type": "Question", "name": "How do I flag expense claims over the policy limit?", "acceptedAnswer": {"@type": "Answer", "text": "Put each category and its limit per claim on a Policy tab, then compare: =IFERROR(IF(E2>VLOOKUP(C2,Policy!$A:$B,2,FALSE),\"Over by \"&TEXT(E2-VLOOKUP(C2,Policy!$A:$B,2,FALSE),\"0.00\"),\"OK\"),\"No policy\"). A 96.40 meal against a 75 limit shows Over by 21.40; a category missing from the Policy tab shows No policy."}},
+      {"@type": "Question", "name": "How should reimbursements be recorded in the books?", "acceptedAnswer": {"@type": "Answer", "text": "Record each claim under the expense category it belongs to (meals, travel, supplies) when it is approved, and the payment to the employee as clearing what you owe them. Totals by category from this tracker should match those expense lines in your books; ask your accountant how they want reimbursements coded."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track employee expense reimbursements in Google Sheets</h1>
+  <p class="muted">Updated 26 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep one row per claim with a receipt checkbox, an approved date and a paid date. One status formula turns those into <em>Needs receipt</em>, <em>Waiting approval</em>, <em>Approved - to pay</em> or <em>Paid</em>, and <code>=SUMIFS(Claims!$E:$E, Claims!$B:$B, $A4, Claims!$I:$I, "Approved - to pay")</code> shows what you owe each person. A <code>FILTER</code> on the same status is your next payment run.</p>
+  </div>
+
+  <h2>1. The policy tab</h2>
+  <p>On a tab named <code>Policy</code>, headers <em>Category, Limit per claim</em> in A1:B1. These are your own spending rules, not anything official:</p>
+  <table>
+    <tr><th>Category</th><th>Limit per claim</th></tr>
+    <tr><td>Meals</td><td>75</td></tr>
+    <tr><td>Travel</td><td>500</td></tr>
+    <tr><td>Supplies</td><td>200</td></tr>
+    <tr><td>Software</td><td>100</td></tr>
+  </table>
+
+  <h2>2. The claims log</h2>
+  <p>On a tab named <code>Claims</code>, headers in A1:H1. Insert → Checkbox on F2:F500 for the receipt column. You only type in these eight columns:</p>
+  <table>
+    <tr><th>Date</th><th>Employee</th><th>Category</th><th>Description</th><th>Amount</th><th>Receipt</th><th>Approved</th><th>Paid</th></tr>
+    <tr><td>2026-11-28</td><td>Maya</td><td>Travel</td><td>Train to client</td><td>142.50</td><td>☑</td><td>2026-12-01</td><td>2026-12-05</td></tr>
+    <tr><td>2026-12-02</td><td>Leo</td><td>Meals</td><td>Client lunch</td><td>96.40</td><td>☑</td><td>2026-12-04</td><td></td></tr>
+    <tr><td>2026-12-08</td><td>Maya</td><td>Supplies</td><td>Printer ink</td><td>38.99</td><td>☐</td><td></td><td></td></tr>
+    <tr><td>2026-12-10</td><td>Leo</td><td>Software</td><td>Design app month</td><td>29.00</td><td>☑</td><td>2026-12-12</td><td></td></tr>
+    <tr><td>2026-12-15</td><td>Priya</td><td>Travel</td><td>Hotel 1 night</td><td>189.00</td><td>☑</td><td></td><td></td></tr>
+    <tr><td>2026-12-18</td><td>Priya</td><td>Parking</td><td>Airport parking</td><td>36.00</td><td>☑</td><td></td><td></td></tr>
+    <tr><td>2026-12-20</td><td>Maya</td><td>Meals</td><td>Team coffee</td><td>22.75</td><td>☑</td><td>2026-12-22</td><td>2026-12-23</td></tr>
+  </table>
+  <p>Use the date on the receipt in column A, not the date the claim was typed in. Add data validation on column C with the Policy list (Data → Data validation → Dropdown from a range <code>Policy!A2:A</code>) so categories are always spelled the same way.</p>
+
+  <h2>3. Status, policy check and days waiting</h2>
+  <p>Create a third tab named <code>Summary</code> and type the as-of date in B1 (here 2026-12-31). Back on <code>Claims</code>, add headers <em>Status, Policy check, Days waiting</em> in I1:K1 and fill these down to row 500:</p>
+  <pre>I2  =IF(A2="", "", IF(H2&lt;&gt;"", "Paid", IF(G2&lt;&gt;"", "Approved - to pay",
+      IF(F2=FALSE, "Needs receipt", "Waiting approval"))))
+J2  =IF(A2="", "", IFERROR(IF(E2&gt;VLOOKUP(C2, Policy!$A:$B, 2, FALSE),
+      "Over by "&amp;TEXT(E2-VLOOKUP(C2, Policy!$A:$B, 2, FALSE), "0.00"), "OK"), "No policy"))
+K2  =IF(OR(A2="", H2&lt;&gt;""), "", Summary!$B$1-A2)</pre>
+  <p>The status checks the latest step first: a paid date beats an approved date, which beats a missing receipt. <code>IFERROR</code> catches a category that isn't on the Policy tab and shows <em>No policy</em> instead of an error. Days waiting counts from the receipt date to the as-of date and goes blank once a claim is paid.</p>
+  <table>
+    <tr><th>Claim</th><th>Status</th><th>Policy check</th><th>Days waiting</th></tr>
+    <tr><td>Maya, train</td><td>Paid</td><td>OK</td><td></td></tr>
+    <tr><td>Leo, client lunch</td><td>Approved - to pay</td><td>Over by 21.40</td><td>29</td></tr>
+    <tr><td>Maya, printer ink</td><td>Needs receipt</td><td>OK</td><td>23</td></tr>
+    <tr><td>Leo, design app</td><td>Approved - to pay</td><td>OK</td><td>21</td></tr>
+    <tr><td>Priya, hotel</td><td>Waiting approval</td><td>OK</td><td>16</td></tr>
+    <tr><td>Priya, parking</td><td>Waiting approval</td><td>No policy</td><td>13</td></tr>
+    <tr><td>Maya, coffee</td><td>Paid</td><td>OK</td><td></td></tr>
+  </table>
+  <p>Leo's lunch was approved even though it was over the meal limit. The flag doesn't block anything; it makes sure the person approving sees it. Parking has no limit yet, so either add it to Policy or decide it never needs one.</p>
+
+  <h2>4. What you owe each person</h2>
+  <p>On <code>Summary</code>, headers in A3:E3: <em>Employee, Owed (approved), Pending approval, Paid this month, Oldest unpaid (days)</em>.</p>
+  <pre>A4  =SORT(UNIQUE(FILTER(Claims!B2:B, Claims!A2:A&lt;&gt;"")))
+B4  =IF($A4="", "", SUMIFS(Claims!$E:$E, Claims!$B:$B, $A4, Claims!$I:$I, "Approved - to pay"))
+C4  =IF($A4="", "", SUMIFS(Claims!$E:$E, Claims!$B:$B, $A4, Claims!$I:$I, "Waiting approval")
+                  + SUMIFS(Claims!$E:$E, Claims!$B:$B, $A4, Claims!$I:$I, "Needs receipt"))
+D4  =IF($A4="", "", SUMIFS(Claims!$E:$E, Claims!$B:$B, $A4,
+      Claims!$H:$H, "&gt;="&amp;(EOMONTH($B$1,-1)+1), Claims!$H:$H, "&lt;="&amp;EOMONTH($B$1,0)))
+E4  =IF($A4="", "", IFERROR(MAX(FILTER(Claims!$K$2:$K, Claims!$B$2:$B=$A4,
+      ISNUMBER(Claims!$K$2:$K))), 0))
+    fill B4:E4 down to row 15</pre>
+  <table>
+    <tr><th>Employee</th><th>Owed (approved)</th><th>Pending approval</th><th>Paid this month</th><th>Oldest unpaid (days)</th></tr>
+    <tr><td>Leo</td><td>125.40</td><td>0</td><td>0</td><td>29</td></tr>
+    <tr><td>Maya</td><td>0</td><td>38.99</td><td>165.25</td><td>23</td></tr>
+    <tr><td>Priya</td><td>0</td><td>225.00</td><td>0</td><td>16</td></tr>
+  </table>
+  <p>"Paid this month" uses the paid date, so Maya's November train ticket counts in December because that's when she got the money. Leo has waited 29 days for 125.40 already approved: that is the one to fix first.</p>
+
+  <h2>5. The payment run and a few checks</h2>
+  <pre>G4   Next payment run total:  =SUMIFS(Claims!E:E, Claims!I:I, "Approved - to pay")
+G5   Waiting approval:        =SUMIFS(Claims!E:E, Claims!I:I, "Waiting approval")
+G6   Claims missing a receipt: =COUNTIFS(Claims!A2:A, "&lt;&gt;", Claims!F2:F, FALSE)
+G7   Over policy limit:       =COUNTIF(Claims!J2:J, "Over by*")
+G8   Category with no policy: =COUNTIF(Claims!J2:J, "No policy")
+G9   Unpaid over 14 days:     =COUNTIFS(Claims!K2:K, "&gt;14")
+
+G13  =SORT(FILTER({Claims!B2:B, Claims!A2:A, Claims!D2:D, Claims!E2:E},
+       Claims!I2:I="Approved - to pay"), 1, TRUE, 2, TRUE)</pre>
+  <p>(The labels go in column G, the formulas next to them in column H.) G13 spills the payment run: person, date, description, amount, grouped by person so you can pay each one in a single transfer.</p>
+  <table>
+    <tr><th>Check</th><th>As of 2026-12-31</th><th>After paying Leo on 12-30 and approving Priya's hotel</th></tr>
+    <tr><td>Next payment run total</td><td>125.40</td><td>189.00</td></tr>
+    <tr><td>Waiting approval</td><td>225.00</td><td>36.00</td></tr>
+    <tr><td>Claims missing a receipt</td><td>1</td><td>1</td></tr>
+    <tr><td>Over policy limit</td><td>1</td><td>1</td></tr>
+    <tr><td>Category with no policy</td><td>1</td><td>1</td></tr>
+    <tr><td>Unpaid over 14 days</td><td>4</td><td>2</td></tr>
+    <tr><td>Payment run</td><td>Leo, client lunch 96.40; Leo, design app 29.00</td><td>Priya, hotel 189.00</td></tr>
+    <tr><td>Leo: owed / paid this month</td><td>125.40 / 0</td><td>0 / 125.40</td></tr>
+  </table>
+
+  <h2>6. Spend by category</h2>
+  <pre>G20  =QUERY(Claims!A1:I, "select C, sum(E), count(E) where A is not null
+       group by C order by sum(E) desc label sum(E) 'Total', count(E) 'Claims'", 1)</pre>
+  <p>Result: Travel 331.50 (2 claims), Meals 119.15 (2), Supplies 38.99 (1), Parking 36.00 (1), Software 29.00 (1). Add <code>and I = 'Paid'</code> to the <code>where</code> part to total only what has actually been paid out. These category totals are what should land on the matching lines of your <a href="profit-and-loss-statement-google-sheets.html">profit and loss statement</a>.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Every claim says Needs receipt.</strong> Column F holds text ("yes") instead of checkboxes. Select F2:F500 and Insert → Checkbox.</li>
+    <li><strong>Days waiting shows a date.</strong> Set column K to Format → Number → Number.</li>
+    <li><strong>A person appears twice in the summary.</strong> "Leo" and "Leo " (trailing space) are two names. Use a dropdown on column B as well.</li>
+    <li><strong>Policy check says No policy for a real category.</strong> The spelling on Claims and Policy differs ("Meal" vs "Meals"). The dropdown from Policy!A2:A prevents it.</li>
+    <li><strong>The same receipt claimed twice.</strong> Add <code>=COUNTIFS(B:B, B2, E:E, E2, A:A, A2)&gt;1</code> in a spare column to flag duplicates of person + amount + date.</li>
+    <li><strong>Paid this month doesn't match the bank.</strong> A transfer covered several claims and only some got a paid date. Fill the paid date on every claim in the run.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="receipt-tracker-google-sheets.html">Receipt tracker in Google Sheets</a></li><li><a href="petty-cash-log-google-sheets.html">How to Keep a Petty Cash Log in Google Sheets</a></li><li><a href="bills-to-pay-tracker-google-sheets.html">How to Track Bills to Pay in Google Sheets (Accounts Payable)</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="profit-and-loss-statement-google-sheets.html">Guide: monthly P&amp;L</a> · <a href="expense-reimbursement-tracker-google-sheets.html">Guide: expense reimbursements</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
