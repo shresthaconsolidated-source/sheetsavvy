@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Keep a Petty Cash Log in Google Sheets (with Cash Count Check) — Sheet Savvy</title>
+  <meta name="description" content="Keep a petty cash log in Google Sheets: running balance, a cash count that says Balanced or Short $X, the top-up that restores your float, a low-cash alert, missing receipts and totals by category. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/petty-cash-log-google-sheets.html" />
+  <meta property="og:title" content="How to Keep a Petty Cash Log in Google Sheets" />
+  <meta property="og:description" content="Log every payout from the cash tin, count the cash, and let the sheet tell you if it balances and how much to top up." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to keep a petty cash log in Google Sheets",
+    "description": "A petty cash log with a running balance, a cash count check, the top-up needed to restore the float, a low-cash alert, missing-receipt flags and totals by category.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Set the float", "text": "Summary tab: float (opening cash) in B1 and a low-cash alert level in B2."},
+      {"@type": "HowToStep", "name": "Log payouts", "text": "PettyCash tab: Date, Description, Category, Paid out, Topped up, Receipt? checkbox."},
+      {"@type": "HowToStep", "name": "Running balance", "text": "G2 =IF(A2=\"\",\"\",Summary!$B$1+SUM(E$2:E2)-SUM(D$2:D2)) filled down."},
+      {"@type": "HowToStep", "name": "Count the cash", "text": "Type the counted cash; Difference = counted minus expected; Status shows Balanced, Short or Over."},
+      {"@type": "HowToStep", "name": "Top up", "text": "Top-up to restore float =MAX(0,B1-B5); totals by category with QUERY."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "How do I keep track of petty cash in Google Sheets?", "acceptedAnswer": {"@type": "Answer", "text": "Log every payout and top-up on one tab with a running balance (float plus top-ups minus payouts). When you count the tin, compare the counted cash with the balance the sheet expects; the difference tells you if it is balanced, short or over."}},
+      {"@type": "Question", "name": "How much should I top up petty cash?", "acceptedAnswer": {"@type": "Answer", "text": "With a fixed float, top up by the amount spent since the float was last full: float minus the cash that should be in the tin. In the example the float is 200 and 129.46 should be left, so the top-up is 70.54."}},
+      {"@type": "Question", "name": "What if the petty cash is short?", "acceptedAnswer": {"@type": "Answer", "text": "Check for a payout that was never logged, a receipt typed with the wrong amount, or a top-up logged twice. If you can't find it, log the difference as a cash over/short line so the balance matches the tin again."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to keep a petty cash log in Google Sheets (with a cash count check)</h1>
+  <p class="muted">Updated 26 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> log every payout and top-up on one tab, with a running balance of <em>float + top-ups &minus; payouts</em>. When you count the tin, type the counted amount; the sheet compares it with what should be there and says <em>Balanced</em>, <em>Short 2.46</em> or <em>Over</em>, works out the top-up that brings the float back to full, and lists payouts with no receipt.</p>
+  </div>
+
+  <h2>Why bother</h2>
+  <p>A cash tin is the one part of the books with no bank statement behind it. If nobody logs it, the month ends with a pile of crumpled receipts and a total that never quite matches. A short log, counted once a week, keeps the difference to a few cents and tells you exactly what to put back.</p>
+
+  <h2>1. Set up the Summary tab</h2>
+  <p>On a tab named <code>Summary</code>: <em>Float (opening cash)</em> in A1 with the amount in B1 (e.g. 200), and <em>Low-cash alert below</em> in A2 with B2 = 50. The rest of this tab gets filled in step 4.</p>
+
+  <h2>2. The log</h2>
+  <p>On a tab named <code>PettyCash</code>, headers in A1:H1: <em>Date, Description, Category, Paid out, Topped up, Receipt?, Balance, Check</em>. Make F a checkbox column (Insert &rarr; Checkbox). Each row is either a payout (column D) or a top-up from the bank (column E), never both.</p>
+
+  <h2>3. Two formulas (row 2, then fill down)</h2>
+  <pre>G2  Balance:
+    =IF(A2="", "", Summary!$B$1 + SUM(E$2:E2) - SUM(D$2:D2))
+
+H2  Check:
+    =IF(A2="", "", IF(D2="", "",
+       IF(F2=TRUE, "OK", "Receipt missing")))</pre>
+  <p>Results with the example data (float 200):</p>
+  <table>
+    <tr><th>Date</th><th>Description</th><th>Category</th><th>Paid out</th><th>Topped up</th><th>Receipt?</th><th>Balance</th><th>Check</th></tr>
+    <tr><td>1 Dec</td><td>Postage stamps</td><td>Postage</td><td>18.40</td><td></td><td>&#9745;</td><td>181.60</td><td>OK</td></tr>
+    <tr><td>2 Dec</td><td>Coffee and milk</td><td>Office kitchen</td><td>12.75</td><td></td><td>&#9745;</td><td>168.85</td><td>OK</td></tr>
+    <tr><td>4 Dec</td><td>Parking for client visit</td><td>Travel</td><td>9.00</td><td></td><td>&#9744;</td><td>159.85</td><td>Receipt missing</td></tr>
+    <tr><td>7 Dec</td><td>Printer paper</td><td>Supplies</td><td>24.99</td><td></td><td>&#9745;</td><td>134.86</td><td>OK</td></tr>
+    <tr><td>9 Dec</td><td>Courier to client</td><td>Postage</td><td>31.50</td><td></td><td>&#9745;</td><td>103.36</td><td>OK</td></tr>
+    <tr><td>11 Dec</td><td>Cleaning supplies</td><td>Supplies</td><td>15.30</td><td></td><td>&#9744;</td><td>88.06</td><td>Receipt missing</td></tr>
+    <tr><td>14 Dec</td><td>Top-up from bank</td><td>Top-up</td><td></td><td>100.00</td><td></td><td>188.06</td><td></td></tr>
+    <tr><td>15 Dec</td><td>Snacks for team meeting</td><td>Office kitchen</td><td>42.60</td><td></td><td>&#9745;</td><td>145.46</td><td>OK</td></tr>
+    <tr><td>18 Dec</td><td>Taxi to bank</td><td>Travel</td><td>16.00</td><td></td><td>&#9744;</td><td>129.46</td><td>Receipt missing</td></tr>
+  </table>
+
+  <h2>4. Count the cash and check it</h2>
+  <p>Back on <code>Summary</code>, labels in column A and these formulas in column B (rows 3-12). Count the notes and coins in the tin and type the total in B6.</p>
+  <pre>B3  Paid out:                  =SUM(PettyCash!D2:D)
+B4  Topped up:                 =SUM(PettyCash!E2:E)
+B5  Cash that should be there: =B1 + B4 - B3
+B6  Cash counted:              (type it, e.g. 127)
+B7  Difference:                =B6 - B5
+B8  Status:
+    =IF(B6="", "Count the cash",
+     IF(ROUND(B7,2)=0, "Balanced",
+     IF(B7&lt;0, "Short "&amp;TEXT(-B7,"0.00"), "Over "&amp;TEXT(B7,"0.00"))))
+B9  Top-up to restore float:   =MAX(0, B1 - B5)
+B10 Low cash?:                 =IF(B5&lt;B2, "Top up now", "OK")
+B11 Payouts without receipt:   =COUNTIFS(PettyCash!D2:D,"&gt;0", PettyCash!F2:F,FALSE)
+B12 Value without receipt:     =SUMIFS(PettyCash!D2:D, PettyCash!F2:F, FALSE)</pre>
+  <p>Example: paid out 170.54, topped up 100, so 129.46 should be in the tin. Counted 127.00 &rarr; difference -2.46, status <em>Short 2.46</em>. Top-up to restore the 200 float: 70.54. Three payouts worth 40.30 have no receipt. Type 129.46 as the count and the status changes to <em>Balanced</em>; raise the alert level above 129.46 and B10 says <em>Top up now</em>.</p>
+  <p><code>ROUND(B7,2)</code> stops a difference like 0.0000001 (a floating-point leftover from adding decimals) from showing as Short 0.00.</p>
+
+  <h2>5. Totals by category</h2>
+  <pre>=QUERY(PettyCash!B1:D,
+  "select C, sum(D) where D is not null group by C order by sum(D) desc
+   label C 'Category', sum(D) 'Paid out'", 1)</pre>
+  <p>Example: Office kitchen 55.35, Postage 49.90, Supplies 40.29, Travel 25.00. Top-ups have no Paid out amount, so they don't appear. Carry these totals into your main books (or a <a href="profit-and-loss-statement-google-sheets.html">monthly profit and loss statement</a>) when you top up.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>The tin is short and you can't see why.</strong> Look for a payout that was never logged, a receipt typed with swapped digits (a difference divisible by 9, like 0.45 or 2.70, is a typical sign), or a top-up entered twice. If it stays unexplained, log the difference as its own line (category "Cash over/short") so the balance matches the tin again.</li>
+    <li><strong>Balance jumps on a top-up row.</strong> That's right: the top-up adds cash. Make sure the same top-up is also recorded once in your bank account as a transfer to petty cash, not as an expense.</li>
+    <li><strong>Receipt? shows FALSE on top-up rows.</strong> Leave F empty on top-ups; the Check formula skips rows with no Paid out amount.</li>
+    <li><strong>IOUs in the tin.</strong> A note saying "Sam owes 20" isn't cash. Count only notes and coins; log the IOU as a payout until Sam pays it back, then log the repayment as a top-up.</li>
+    <li><strong>Missing receipts pile up.</strong> Chase them the same week. For a fuller system see <a href="receipt-tracker-google-sheets.html">how to track receipts in Google Sheets</a>.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want this already built?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="receipt-tracker-google-sheets.html">How to Track Receipts in Google Sheets (and Flag Missing Ones)</a></li><li><a href="bank-reconciliation-google-sheets.html">How to Do a Monthly Bank Reconciliation in Google Sheets</a></li><li><a href="auto-categorize-bank-transactions-google-sheets.html">How to Auto-Categorize Bank Transactions in Google Sheets (Keyword Rules)</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="profit-and-loss-statement-google-sheets.html">Guide: monthly P&amp;L</a> · <a href="petty-cash-log-google-sheets.html">Guide: petty cash log</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
