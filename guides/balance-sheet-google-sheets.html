@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Simple Balance Sheet in Google Sheets (with a Balance Check) — Sheet Savvy</title>
+  <meta name="description" content="Build a small-business balance sheet in Google Sheets from one list of account balances: SUMIFS by group, net profit into equity, a check that says Balances or Off by $X, working capital, current ratio and debt to equity. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/balance-sheet-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Simple Balance Sheet in Google Sheets" />
+  <meta property="og:description" content="One list of account balances, a few SUMIFS, and a check that tells you whether assets equal liabilities plus equity." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+    <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make a simple balance sheet in Google Sheets",
+    "description": "A balance sheet built from one list of account balances, with totals by group, net profit carried into equity, a balance check, working capital, current ratio and debt to equity.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "List the accounts", "text": "Accounts tab: Account, Group (Current asset, Fixed asset, Current liability, Long-term liability, Equity, Income, Expense), Balance."},
+      {"@type": "HowToStep", "name": "Total each group", "text": "BalanceSheet tab: =SUMIFS(Accounts!C:C,Accounts!B:B,\"Current asset\") and the same for every group."},
+      {"@type": "HowToStep", "name": "Carry net profit into equity", "text": "Net profit this year = Income total minus Expense total, added to the equity accounts."},
+      {"@type": "HowToStep", "name": "Check it balances", "text": "=IF(ROUND(B3-B10,2)=0,\"Balances\",\"Off by \"&TEXT(ABS(B3-B10),\"#,##0.00\")) compares total assets with liabilities plus equity."},
+      {"@type": "HowToStep", "name": "Add the ratios", "text": "Working capital = current assets minus current liabilities; current ratio = current assets / current liabilities; debt to equity = total liabilities / total equity."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Can I make a balance sheet in Google Sheets?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Keep one tab listing every account with its group and closing balance, then total each group with SUMIFS on a second tab. Assets go on one side, liabilities and equity (including this year's net profit) on the other, and a check cell confirms the two sides match."}},
+      {"@type": "Question", "name": "Why doesn't my balance sheet balance?", "acceptedAnswer": {"@type": "Answer", "text": "Usually an account is missing or has the wrong group, this year's net profit was not added to equity, owner draws were entered as a positive number, or a balance has the wrong sign. Check the accounts with no group or an unknown group first, then compare each balance with the bank or loan statement."}},
+      {"@type": "Question", "name": "What is a good current ratio for a small business?", "acceptedAnswer": {"@type": "Answer", "text": "Current ratio is current assets divided by current liabilities. Above 1 means you can cover the bills due within a year from cash and receivables; many owners aim for 1.5 to 2. In the example it is 40,000 / 7,000 = 5.71."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a simple balance sheet in Google Sheets (with a balance check)</h1>
+  <p class="muted">Updated 26 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list every account once with its group (Current asset, Fixed asset, Current liability, Long-term liability, Equity, Income, Expense) and its closing balance. Total each group with <code>SUMIFS</code>, add this year's net profit (income minus expenses) to equity, and compare total assets with liabilities plus equity. One check cell says <em>Balances</em> or <em>Off by 450.00</em>, and three more give working capital, current ratio and debt to equity.</p>
+  </div>
+
+  <h2>Why bother</h2>
+  <p>The profit and loss statement tells you how the year went. The balance sheet tells you where the business stands today: how much cash and money owed to you, what you owe, and what's left for you as owner. Lenders and landlords ask for it, and it's the quickest way to spot a books problem, because if the two sides don't match, something is missing or mis-entered.</p>
+
+  <h2>1. The Accounts tab</h2>
+  <p>On a tab named <code>Accounts</code>, headers in A1:C1: <em>Account, Group, Balance</em>. One row per account, with the balance at the date you're reporting (the bank statement balance for cash, the loan statement for loans). Use Data &rarr; Data validation on column B with this list so the groups are always spelled the same: <code>Current asset, Fixed asset, Current liability, Long-term liability, Equity, Income, Expense</code>.</p>
+  <p>Type every balance as a positive number in its normal direction. Only accounts that reduce their group are negative: accumulated depreciation (reduces fixed assets) and owner draws (reduce equity).</p>
+  <table>
+    <tr><th>Account</th><th>Group</th><th>Balance</th></tr>
+    <tr><td>Business checking</td><td>Current asset</td><td>18,450</td></tr>
+    <tr><td>Savings</td><td>Current asset</td><td>10,000</td></tr>
+    <tr><td>Accounts receivable</td><td>Current asset</td><td>7,200</td></tr>
+    <tr><td>Inventory</td><td>Current asset</td><td>4,350</td></tr>
+    <tr><td>Equipment</td><td>Fixed asset</td><td>12,000</td></tr>
+    <tr><td>Accumulated depreciation</td><td>Fixed asset</td><td>-3,000</td></tr>
+    <tr><td>Accounts payable</td><td>Current liability</td><td>3,800</td></tr>
+    <tr><td>Credit card</td><td>Current liability</td><td>2,150</td></tr>
+    <tr><td>Accrued expenses</td><td>Current liability</td><td>1,050</td></tr>
+    <tr><td>Equipment loan</td><td>Long-term liability</td><td>8,000</td></tr>
+    <tr><td>Owner capital</td><td>Equity</td><td>20,000</td></tr>
+    <tr><td>Owner draws</td><td>Equity</td><td>-12,000</td></tr>
+    <tr><td>Retained earnings (prior years)</td><td>Equity</td><td>6,000</td></tr>
+    <tr><td>Sales</td><td>Income</td><td>120,000</td></tr>
+    <tr><td>Cost of goods sold</td><td>Expense</td><td>48,000</td></tr>
+    <tr><td>Rent</td><td>Expense</td><td>18,000</td></tr>
+    <tr><td>Wages</td><td>Expense</td><td>26,000</td></tr>
+    <tr><td>Other expenses</td><td>Expense</td><td>8,000</td></tr>
+  </table>
+  <p>Income and expense rows are this year's totals so far; you can pull them straight from a <a href="profit-and-loss-statement-google-sheets.html">monthly profit and loss statement</a>.</p>
+
+  <h2>2. The BalanceSheet tab</h2>
+  <p>On a tab named <code>BalanceSheet</code>, labels in column A and these formulas in column B:</p>
+  <pre>B1  Current assets:        =SUMIFS(Accounts!C:C, Accounts!B:B, "Current asset")
+B2  Fixed assets:          =SUMIFS(Accounts!C:C, Accounts!B:B, "Fixed asset")
+B3  Total assets:          =B1 + B2
+
+B4  Current liabilities:   =SUMIFS(Accounts!C:C, Accounts!B:B, "Current liability")
+B5  Long-term liabilities: =SUMIFS(Accounts!C:C, Accounts!B:B, "Long-term liability")
+B6  Total liabilities:     =B4 + B5
+
+B7  Owner equity accounts: =SUMIFS(Accounts!C:C, Accounts!B:B, "Equity")
+B8  Net profit this year:  =SUMIFS(Accounts!C:C, Accounts!B:B, "Income")
+                            - SUMIFS(Accounts!C:C, Accounts!B:B, "Expense")
+B9  Total equity:          =B7 + B8
+B10 Total liabilities + equity: =B6 + B9</pre>
+  <p>Example: current assets 40,000 + fixed assets 9,000 = <strong>total assets 49,000</strong>. Liabilities 7,000 + 8,000 = 15,000. Equity accounts 14,000 plus net profit 20,000 (120,000 &minus; 100,000) = 34,000. Liabilities + equity = <strong>49,000</strong>.</p>
+  <p>Net profit belongs in equity because it's money the business earned for its owner this year. Forget B8 and the sheet is off by exactly the year's profit, which is the most common reason a home-made balance sheet doesn't balance.</p>
+
+  <h2>3. The balance check</h2>
+  <pre>B11 Check:
+    =IF(ROUND(B3-B10,2)=0, "Balances",
+       "Off by " &amp; TEXT(ABS(B3-B10), "#,##0.00") &amp;
+       IF(B3&gt;B10, " (assets higher)", " (liabilities + equity higher)"))</pre>
+  <p>With the example data it says <em>Balances</em>. Change the checking balance from 18,450 to 18,000 and it says <em>Off by 450.00 (liabilities + equity higher)</em>: assets dropped, nothing else moved, so the sheet points you at a 450 gap to find. <code>ROUND</code> stops tiny decimal leftovers from showing as Off by 0.00.</p>
+
+  <h2>4. Three numbers worth watching</h2>
+  <pre>B12 Working capital:  =B1 - B4
+B13 Current ratio:    =IFERROR(ROUND(B1/B4, 2), "No current liabilities")
+B14 Debt to equity:   =IFERROR(ROUND(B6/B9, 2), "")</pre>
+  <p>Example: working capital 33,000, current ratio 5.71 (each 1 of bills due within a year is covered 5.71 times by cash, receivables and stock), debt to equity 0.44. After the 450 change: 32,550 and 5.65.</p>
+
+  <h2>5. Catch the rows that break it</h2>
+  <pre>B15 Accounts with no group:
+    =COUNTIFS(Accounts!A2:A, "&lt;&gt;", Accounts!B2:B, "")
+
+B16 Unknown groups (typos):
+    =SUMPRODUCT((Accounts!A2:A&lt;&gt;"") * (Accounts!B2:B&lt;&gt;"") *
+      ISNA(MATCH(Accounts!B2:B, {"Current asset","Fixed asset","Current liability",
+        "Long-term liability","Equity","Income","Expense"}, 0)))</pre>
+  <p>Both should be 0. Add a row "Petty cash" with group "Cash" and B16 shows 1: SUMIFS ignores that row, so its balance would silently drop out of the totals.</p>
+
+  <h2>6. A printable list of the assets</h2>
+  <p>To show the detail beside the totals, put this in D1 (repeat with <code>'Current liability|Long-term liability'</code> and <code>'Equity'</code> further down):</p>
+  <pre>=QUERY(Accounts!A1:C,
+  "select B, A, C where B matches 'Current asset|Fixed asset'
+   label B 'Group', A 'Asset', C 'Balance'", 1)</pre>
+  <p>Example: the six asset rows from checking down to accumulated depreciation, in sheet order.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Off by exactly the year's profit.</strong> B8 is missing from total equity, or the income and expense rows aren't on the Accounts tab.</li>
+    <li><strong>Off by twice the draws.</strong> Owner draws were typed as a positive number. Draws reduce equity, so enter them negative.</li>
+    <li><strong>Off by a round amount like 1,000 or 2,500.</strong> Often a loan payment recorded as an expense instead of reducing the loan balance, or a transfer between your own accounts counted twice. Compare each cash and loan balance with its statement.</li>
+    <li><strong>Off by a number divisible by 9 (like 270 or 4,500).</strong> Typical of swapped digits in one balance.</li>
+    <li><strong>Cash doesn't match the bank.</strong> Reconcile first; see <a href="bank-reconciliation-google-sheets.html">how to do a monthly bank reconciliation</a>. A balance sheet is only as good as the cash line.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want this already built?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="profit-and-loss-statement-google-sheets.html">How to Make a Monthly Profit and Loss Statement in Google Sheets</a></li><li><a href="bank-reconciliation-google-sheets.html">How to Do a Monthly Bank Reconciliation in Google Sheets</a></li><li><a href="month-end-close-checklist-google-sheets.html">How to Build a Month-End Close Checklist in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="profit-and-loss-statement-google-sheets.html">Guide: monthly P&amp;L</a> · <a href="balance-sheet-google-sheets.html">Guide: balance sheet</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
