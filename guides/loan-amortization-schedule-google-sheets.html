@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Loan Amortization Schedule in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Build a loan amortization schedule in Google Sheets: monthly payment with PMT, a payment-by-payment table of interest, principal and balance, payoff date, total interest, an extra-payment what-if and a balance-on-any-date lookup. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/loan-amortization-schedule-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Loan Amortization Schedule in Google Sheets" />
+  <meta property="og:description" content="Five inputs and one table: every payment split into interest and principal, the payoff date, total interest and what an extra 100 a month saves." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make a loan amortization schedule in Google Sheets",
+    "description": "Inputs for loan amount, annual rate, years, first payment date and extra payment; a monthly payment with PMT; a schedule table with opening balance, payment, interest, principal and closing balance; totals, payoff date, interest saved by extra payments and the balance on any date.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Inputs", "text": "B1 loan amount, B2 annual interest rate, B3 years, B4 first payment date, B5 extra payment per month."},
+      {"@type": "HowToStep", "name": "Monthly payment", "text": "B6 =ROUND(PMT(B2/12,B3*12,-B1),2)"},
+      {"@type": "HowToStep", "name": "First schedule row", "text": "Row 21: No 1, date =EDATE($B$4,A21-1), opening =$B$1, interest =ROUND(C21*$B$2/12,2), payment =IF(A21=$B$3*12,C21+E21,MIN(C21+E21,$B$6+$B$5)), principal =D21-E21, closing =C21-F21."},
+      {"@type": "HowToStep", "name": "Fill down", "text": "Row 22 numbers =IF(N(G21)>0.004,A21+1,\"\") and wraps every other column in IF(A22=\"\",\"\",...), opening =G21; fill down to the last possible payment."},
+      {"@type": "HowToStep", "name": "Totals", "text": "Payments =COUNT(A21:A), total interest =SUM(E21:E), payoff date =INDEX(B21:B,COUNT(A21:A))."},
+      {"@type": "HowToStep", "name": "Balance on a date", "text": "=IFERROR(INDEX(G21:G,MATCH(TODAY(),B21:B,1)),B1)"}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Why is the last loan payment different from the others?", "acceptedAnswer": {"@type": "Answer", "text": "The monthly payment is rounded to the cent, so a few cents of balance are left over or missing by the end. The last scheduled payment pays off exactly what is left, which is how lenders do it too."}},
+      {"@type": "Question", "name": "Does my schedule match the lender's statement?", "acceptedAnswer": {"@type": "Answer", "text": "Usually within cents. Differences come from daily interest (actual days in the month instead of 1/12 of the yearly rate), the payment date falling on a weekend, or fees added to the balance. Use the lender's balance as the truth and record any difference."}},
+      {"@type": "Question", "name": "How do I check the schedule without the table?", "acceptedAnswer": {"@type": "Answer", "text": "=ROUND(-FV(B2/12,12,-B6,B1),2) gives the balance after 12 payments and should match the closing balance on row 12 of the schedule."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a loan amortization schedule in Google Sheets</h1>
+  <p class="muted">Updated 26 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> the monthly payment is <code>=PMT(rate/12, years*12, -amount)</code>. For the schedule, each row takes last month's closing balance, charges one month of interest (<code>balance × rate ÷ 12</code>), and the rest of the payment reduces the balance. Fill the row down until the balance hits zero. Add an <em>extra payment</em> cell and the same sheet shows the new payoff date and the interest you save.</p>
+  </div>
+
+  <h2>1. Five inputs</h2>
+  <p>On a tab named <code>Loan</code>, labels in column A, values in column B:</p>
+  <table>
+    <tr><th>Cell</th><th>Label</th><th>Example</th></tr>
+    <tr><td>B1</td><td>Loan amount</td><td>25,000</td></tr>
+    <tr><td>B2</td><td>Annual interest rate</td><td>7.5%</td></tr>
+    <tr><td>B3</td><td>Years</td><td>5</td></tr>
+    <tr><td>B4</td><td>First payment date</td><td>2027-02-01</td></tr>
+    <tr><td>B5</td><td>Extra payment per month</td><td>0</td></tr>
+  </table>
+  <p>Type the rate with the % sign. Use the first <em>payment</em> date, not the date you got the money.</p>
+
+  <h2>2. The monthly payment</h2>
+  <pre>B6  Monthly payment:  =ROUND(PMT(B2/12, B3*12, -B1), 2)</pre>
+  <p>PMT returns a negative number for money going out, so the loan amount goes in as <code>-B1</code> to get a positive payment. Rounding to the cent keeps the schedule matching what you actually pay. Example: <strong>500.95</strong> a month.</p>
+
+  <h2>3. The schedule</h2>
+  <p>Put these headers in A20:G20: <em>No, Date, Opening, Payment, Interest, Principal, Closing</em>. First payment in row 21:</p>
+  <pre>A21  1
+B21  =EDATE($B$4, A21-1)
+C21  =$B$1
+D21  =IF(A21=$B$3*12, C21+E21, MIN(C21+E21, $B$6+$B$5))
+E21  =ROUND(C21*$B$2/12, 2)
+F21  =D21-E21
+G21  =C21-F21</pre>
+  <p>Row 22 continues from row 21 and goes blank once the loan is paid off:</p>
+  <pre>A22  =IF(N(G21)&gt;0.004, A21+1, "")
+B22  =IF(A22="", "", EDATE($B$4, A22-1))
+C22  =IF(A22="", "", G21)
+D22  =IF(A22="", "", IF(A22=$B$3*12, C22+E22, MIN(C22+E22, $B$6+$B$5)))
+E22  =IF(A22="", "", ROUND(C22*$B$2/12, 2))
+F22  =IF(A22="", "", D22-E22)
+G22  =IF(A22="", "", C22-F22)</pre>
+  <p>Select A22:G22 and fill down to cover the longest loan you'll ever enter (row 400 covers a 30-year mortgage). Format B as a date and C:G as currency.</p>
+  <p>What the payment formula does: normally it pays <code>B6 + B5</code>. On the last scheduled payment it pays off exactly what is left (the rounded payment leaves a few cents over or under), and if an extra payment clears the loan early, the final payment is just the balance plus that month's interest.</p>
+  <table>
+    <tr><th>No</th><th>Date</th><th>Opening</th><th>Payment</th><th>Interest</th><th>Principal</th><th>Closing</th></tr>
+    <tr><td>1</td><td>2027-02-01</td><td>25,000.00</td><td>500.95</td><td>156.25</td><td>344.70</td><td>24,655.30</td></tr>
+    <tr><td>2</td><td>2027-03-01</td><td>24,655.30</td><td>500.95</td><td>154.10</td><td>346.85</td><td>24,308.45</td></tr>
+    <tr><td>3</td><td>2027-04-01</td><td>24,308.45</td><td>500.95</td><td>151.93</td><td>349.02</td><td>23,959.43</td></tr>
+    <tr><td>…</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>59</td><td>2031-12-01</td><td>992.55</td><td>500.95</td><td>6.20</td><td>494.75</td><td>497.80</td></tr>
+    <tr><td>60</td><td>2032-01-01</td><td>497.80</td><td>500.91</td><td>3.11</td><td>497.80</td><td>0.00</td></tr>
+  </table>
+  <p>Early payments are mostly interest; by the end almost all of it is principal.</p>
+
+  <h2>4. Totals and checks</h2>
+  <pre>B7   Payments made:            =COUNT(A21:A)
+B8   Total interest:           =SUM(E21:E)
+B9   Total paid:               =SUM(D21:D)
+B10  Payoff date:              =INDEX(B21:B, COUNT(A21:A))
+B14  Balance after 12 (check): =ROUND(-FV(B2/12, 12, -B6, B1), 2)
+B15  Interest in year 1:       =ROUND(-CUMIPMT(B2/12, B3*12, B1, 1, 12, 0), 2)
+B16  Balance today:            =IFERROR(INDEX(G21:G, MATCH(TODAY(), B21:B, 1)), B1)</pre>
+  <table>
+    <tr><th>Line</th><th>Result</th></tr>
+    <tr><td>Payments made</td><td>60</td></tr>
+    <tr><td>Total interest</td><td>5,056.96</td></tr>
+    <tr><td>Total paid</td><td>30,056.96</td></tr>
+    <tr><td>Payoff date</td><td>2032-01-01</td></tr>
+    <tr><td>Balance after 12 payments</td><td>20,718.41 (same as row 12 of the schedule)</td></tr>
+    <tr><td>Interest in the first 12 payments</td><td>1,729.81</td></tr>
+  </table>
+  <p>B14 is your cross-check: it works the balance out directly, without the table. If it doesn't match row 12's closing balance, a formula got broken when filling down. <em>Balance today</em> finds the last payment on or before today; before the first payment it shows the full loan. Swap <code>TODAY()</code> for any date, e.g. <code>DATE(2028,6,15)</code> → 18,837.75 (after payment 17).</p>
+
+  <h2>5. What does an extra payment save?</h2>
+  <pre>B11  Interest with no extra (approx.): =ROUND(B6*B3*12-B1, 2)
+B12  Interest saved:                   =MAX(0, ROUND(B11-B8, 0))
+B13  Months saved:                     =B3*12-B7</pre>
+  <p>Type 100 in B5 and the whole schedule recalculates:</p>
+  <table>
+    <tr><th>Extra per month</th><th>Payments</th><th>Payoff</th><th>Total interest</th><th>Saved</th></tr>
+    <tr><td>0</td><td>60</td><td>2032-01-01</td><td>5,056.96</td><td>—</td></tr>
+    <tr><td>100</td><td>49</td><td>2031-02-01</td><td>4,043.26</td><td>about 1,014 and 11 months</td></tr>
+  </table>
+  <p>The last payment drops to 197.66 because only 196.43 is left. B11 is the simple "payment × number of payments − loan" figure, which is within a few dollars of the exact schedule; that's why B12 is rounded to whole dollars.</p>
+  <p>Mortgage check with the same sheet: 300,000 at 6.5% over 30 years → payment 1,896.20, 360 payments, last payment 1,900.91, total interest 382,636.71.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Payment is huge or tiny.</strong> The rate was typed as 7.5 instead of 7.5%, or B3 holds months instead of years.</li>
+    <li><strong>Schedule stops early or runs past zero.</strong> One row wasn't filled down. Re-copy A22:G22 to the bottom of the range.</li>
+    <li><strong>Doesn't match the lender's statement.</strong> Most lenders charge interest by the day, so a 31-day month costs a little more than a 28-day one. Differences of a few cents to a few dollars are normal. Use the lender's balance as the truth.</li>
+    <li><strong>Interest-only period or a balloon payment.</strong> Set B6 to the interest-only amount for those months by hand, or put the balloon amount as an extra payment in that one row's D cell.</li>
+    <li><strong>Payments every two weeks.</strong> Change <code>/12</code> to <code>/26</code>, <code>B3*12</code> to <code>B3*26</code>, and the date to <code>=$B$4+14*(A21-1)</code>.</li>
+  </ul>
+  <p>For a business loan, each payment is two entries in your books: the principal reduces the loan balance on the <a href="balance-sheet-google-sheets.html">balance sheet</a>, and only the interest is an expense on your <a href="profit-and-loss-statement-google-sheets.html">profit and loss statement</a>. Recording the whole payment as an expense is one of the most common bookkeeping mistakes. Put upcoming payments into your <a href="13-week-cash-flow-forecast-google-sheets.html">13-week cash flow forecast</a> too.</p>
+
+  <div class="cta">
+    <p><strong>Want loan payments recorded the right way every month?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="balance-sheet-google-sheets.html">How to Make a Simple Balance Sheet in Google Sheets</a></li><li><a href="13-week-cash-flow-forecast-google-sheets.html">How to Build a 13-Week Cash Flow Forecast in Google Sheets</a></li><li><a href="break-even-calculator-google-sheets.html">How to Build a Break-Even Calculator in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="profit-and-loss-statement-google-sheets.html">Guide: monthly P&amp;L</a> · <a href="loan-amortization-schedule-google-sheets.html">Guide: loan amortization</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
