@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track MRR and Churn in Google Sheets (Subscription Revenue) — Sheet Savvy</title>
+  <meta name="description" content="Track monthly recurring revenue (MRR) in Google Sheets from one subscriptions list: start MRR, new MRR, churned MRR and end MRR per month, customers gained and lost, MRR churn %, ARR, average revenue per customer and a check that every month adds up. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/mrr-churn-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track MRR and Churn in Google Sheets" />
+  <meta property="og:description" content="One subscriptions list with start and end dates becomes a monthly MRR bridge: start, new, churned, end, churn % and ARR." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to track MRR and churn in Google Sheets",
+    "description": "A subscriptions list with customer, plan, monthly price, start date and end date, rolled into a monthly MRR bridge (start, new, churned, end), customer counts, MRR churn %, a check that each month adds up, and KPIs: current MRR, ARR, average revenue per customer, average churn, implied lifetime and 3-month growth.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Subscriptions list", "text": "Tab Subs, A1:E1 headers Customer, Plan, Monthly price, Start, End; one row per subscription, End blank while it is active."},
+      {"@type": "HowToStep", "name": "Month column", "text": "Tab MRR, A2 = first day of the first month, A3 =EDATE(A2,1) filled down."},
+      {"@type": "HowToStep", "name": "MRR bridge", "text": "B start MRR =SUMIFS on Start before the month and End blank or on/after the month start; C new MRR =SUMIFS on Start inside the month; D churned MRR =SUMIFS on End inside the month; E end MRR =SUMIFS on Start up to month end and End blank or after month end."},
+      {"@type": "HowToStep", "name": "Customers and churn", "text": "F customers with the same COUNTIFS logic as E, G new and H lost with COUNTIFS, I MRR churn % =D/B, J check =IF(B+C-D=E,\"OK\",\"Off by \"&TEXT(E-(B+C-D),\"0.00\"))."},
+      {"@type": "HowToStep", "name": "KPIs", "text": "Current MRR from the last month, ARR = MRR x 12, average revenue per customer, average MRR churn of the last 3 months with CHOOSEROWS, implied lifetime 1/churn, growth vs 3 months ago, and a QUERY of active subscriptions by plan."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "How do I calculate MRR in Google Sheets?", "acceptedAnswer": {"@type": "Answer", "text": "Keep one row per subscription with the monthly price, start date and end date (blank while active). MRR at the end of a month is the sum of prices that started on or before the month end and have no end date or end after it: =SUMIFS(Subs!C:C,Subs!D:D,\"<=\"&EOMONTH(A2,0),Subs!E:E,\"\")+SUMIFS(Subs!C:C,Subs!D:D,\"<=\"&EOMONTH(A2,0),Subs!E:E,\">\"&EOMONTH(A2,0))."}},
+      {"@type": "Question", "name": "How do I calculate MRR churn rate?", "acceptedAnswer": {"@type": "Answer", "text": "MRR churn % for a month is the MRR from subscriptions that ended that month divided by the MRR at the start of the month. In the worked example, December starts at 744, loses 199 and the churn is 199 / 744 = 26.7%. Averaged over the last three months it is 11.3%, which implies an average customer lifetime of about 1 / 0.113 = 8.9 months."}},
+      {"@type": "Question", "name": "Is MRR the same as revenue in my profit and loss statement?", "acceptedAnswer": {"@type": "Answer", "text": "No. MRR is a run-rate of active subscriptions at a point in time. Revenue in the books is what was actually invoiced or earned in the month, including part months, refunds and one-off charges. Use MRR to watch the trend and your bookkeeping for the actual revenue figure."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track MRR and churn in Google Sheets</h1>
+  <p class="muted">Updated 26 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep one row per subscription with a monthly price, a start date and an end date (blank while active). For each month, <code>SUMIFS</code> on those dates gives start MRR, new MRR, churned MRR and end MRR, and a check column confirms <em>start + new − churned = end</em>. Churned ÷ start is your MRR churn %, and end MRR × 12 is ARR.</p>
+  </div>
+
+  <h2>1. The subscriptions list</h2>
+  <p>On a tab named <code>Subs</code>, headers <em>Customer, Plan, Monthly price, Start, End</em> in A1:E1. One row per subscription. Leave End blank while the customer is active; when they cancel, type the last day they are paid up to.</p>
+  <table>
+    <tr><th>Customer</th><th>Plan</th><th>Monthly price</th><th>Start</th><th>End</th></tr>
+    <tr><td>Alder Studio</td><td>Pro</td><td>99</td><td>2026-06-12</td><td></td></tr>
+    <tr><td>Birch Dental</td><td>Basic</td><td>49</td><td>2026-06-20</td><td>2026-09-14</td></tr>
+    <tr><td>Cedar Yoga</td><td>Basic</td><td>49</td><td>2026-07-03</td><td></td></tr>
+    <tr><td>Dune Legal</td><td>Team</td><td>199</td><td>2026-07-18</td><td></td></tr>
+    <tr><td>Elm Bakery</td><td>Basic</td><td>49</td><td>2026-08-05</td><td>2026-11-30</td></tr>
+    <tr><td>Fern Clinic</td><td>Pro</td><td>99</td><td>2026-09-09</td><td></td></tr>
+    <tr><td>Grove Media</td><td>Team</td><td>199</td><td>2026-10-01</td><td>2026-12-10</td></tr>
+    <tr><td>Hazel Co</td><td>Pro</td><td>99</td><td>2026-11-15</td><td></td></tr>
+    <tr><td>Iris Design</td><td>Basic</td><td>49</td><td>2026-12-02</td><td></td></tr>
+    <tr><td>Juniper Partners</td><td>Pro</td><td>99</td><td>2026-12-20</td><td></td></tr>
+  </table>
+  <p>Annual plans go in at their monthly equivalent (a 1,188 yearly plan is 99 a month). Leave out one-off setup fees: they are revenue, but not recurring.</p>
+
+  <h2>2. The monthly MRR bridge</h2>
+  <p>On a tab named <code>MRR</code>, headers <em>Month, Start MRR, New MRR, Churned MRR, End MRR, Customers, New, Lost, MRR churn %, Check</em> in A1:J1. Type the first month in A2 (2026-07-01) and <code>=EDATE(A2,1)</code> in A3, filled down. Then in row 2, filled down:</p>
+  <pre>B2  =SUMIFS(Subs!$C:$C, Subs!$D:$D, "&lt;"&amp;A2, Subs!$E:$E, "")
+     + SUMIFS(Subs!$C:$C, Subs!$D:$D, "&lt;"&amp;A2, Subs!$E:$E, "&gt;="&amp;A2)
+C2  =SUMIFS(Subs!$C:$C, Subs!$D:$D, "&gt;="&amp;A2, Subs!$D:$D, "&lt;="&amp;EOMONTH(A2,0))
+D2  =SUMIFS(Subs!$C:$C, Subs!$E:$E, "&gt;="&amp;A2, Subs!$E:$E, "&lt;="&amp;EOMONTH(A2,0))
+E2  =SUMIFS(Subs!$C:$C, Subs!$D:$D, "&lt;="&amp;EOMONTH(A2,0), Subs!$E:$E, "")
+     + SUMIFS(Subs!$C:$C, Subs!$D:$D, "&lt;="&amp;EOMONTH(A2,0), Subs!$E:$E, "&gt;"&amp;EOMONTH(A2,0))
+F2  =COUNTIFS(Subs!$D:$D, "&lt;="&amp;EOMONTH(A2,0), Subs!$E:$E, "")
+     + COUNTIFS(Subs!$D:$D, "&lt;="&amp;EOMONTH(A2,0), Subs!$E:$E, "&gt;"&amp;EOMONTH(A2,0))
+G2  =COUNTIFS(Subs!$D:$D, "&gt;="&amp;A2, Subs!$D:$D, "&lt;="&amp;EOMONTH(A2,0))
+H2  =COUNTIFS(Subs!$E:$E, "&gt;="&amp;A2, Subs!$E:$E, "&lt;="&amp;EOMONTH(A2,0))
+I2  =IF(B2=0, "", D2/B2)
+J2  =IF(B2+C2-D2=E2, "OK", "Off by "&amp;TEXT(E2-(B2+C2-D2), "0.00"))</pre>
+  <p>Each formula is two <code>SUMIFS</code> added together because "still active" means either no end date or an end date after the cut-off. Format I as a percent.</p>
+  <table>
+    <tr><th>Month</th><th>Start</th><th>New</th><th>Churned</th><th>End</th><th>Customers</th><th>New</th><th>Lost</th><th>Churn %</th><th>Check</th></tr>
+    <tr><td>Jul 2026</td><td>148</td><td>248</td><td>0</td><td>396</td><td>4</td><td>2</td><td>0</td><td>0%</td><td>OK</td></tr>
+    <tr><td>Aug 2026</td><td>396</td><td>49</td><td>0</td><td>445</td><td>5</td><td>1</td><td>0</td><td>0%</td><td>OK</td></tr>
+    <tr><td>Sep 2026</td><td>445</td><td>99</td><td>49</td><td>495</td><td>5</td><td>1</td><td>1</td><td>11.0%</td><td>OK</td></tr>
+    <tr><td>Oct 2026</td><td>495</td><td>199</td><td>0</td><td>694</td><td>6</td><td>1</td><td>0</td><td>0%</td><td>OK</td></tr>
+    <tr><td>Nov 2026</td><td>694</td><td>99</td><td>49</td><td>744</td><td>6</td><td>1</td><td>1</td><td>7.1%</td><td>OK</td></tr>
+    <tr><td>Dec 2026</td><td>744</td><td>148</td><td>199</td><td>693</td><td>7</td><td>2</td><td>1</td><td>26.7%</td><td>OK</td></tr>
+  </table>
+  <p>December gained two customers and still shrank, because the one that left was the biggest. That is what MRR shows and a customer count hides.</p>
+
+  <h2>3. The headline numbers</h2>
+  <p>Labels in L2:L9, formulas next to them in M2:M9:</p>
+  <pre>M2  Current MRR:                 =INDEX(FILTER(E2:E, A2:A&lt;&gt;""), COUNT(A2:A))
+M3  ARR (MRR x 12):              =M2*12
+M4  Customers:                   =INDEX(FILTER(F2:F, A2:A&lt;&gt;""), COUNT(A2:A))
+M5  Average revenue per customer: =IF(M4=0, 0, M2/M4)
+M6  Avg monthly MRR churn (last 3): =AVERAGE(CHOOSEROWS(FILTER(I2:I, A2:A&lt;&gt;""), -1, -2, -3))
+M7  Implied lifetime (months):   =IF(M6=0, "No churn", ROUND(1/M6, 1))
+M8  MRR growth vs 3 months ago:  =M2/INDEX(FILTER(E2:E, A2:A&lt;&gt;""), COUNT(A2:A)-3)-1
+M9  Months with a check error:   =COUNTIF(J2:J, "Off by*")</pre>
+  <table>
+    <tr><th>Metric</th><th>Worked example</th><th>After the December changes below</th></tr>
+    <tr><td>Current MRR</td><td>693</td><td>694</td></tr>
+    <tr><td>ARR</td><td>8,316</td><td>8,328</td></tr>
+    <tr><td>Customers</td><td>7</td><td>6</td></tr>
+    <tr><td>Average revenue per customer</td><td>99.00</td><td>115.67</td></tr>
+    <tr><td>Avg monthly MRR churn (last 3)</td><td>11.3%</td><td>20.1%</td></tr>
+    <tr><td>Implied lifetime</td><td>8.9 months</td><td>5 months</td></tr>
+    <tr><td>Growth vs 3 months ago</td><td>+40.0%</td><td>+40.2%</td></tr>
+    <tr><td>Months with a check error</td><td>0</td><td>0</td></tr>
+  </table>
+  <p>The changes: Hazel Co cancels with an end date of 2026-12-31, and Alder Studio upgrades from Pro (99) to Team (199) on 2026-12-16, entered as an end date of 2026-12-15 on the old row and a new row for Team. December then shows new 347, churned 397 and end 694. MRR barely moved, but churn jumped, because the list now treats the upgrade as one plan leaving and another arriving.</p>
+  <p>If you want upgrades shown separately as <em>expansion</em> rather than churn plus new, add a column F <em>Change type</em> on Subs (New, Upgrade, Downgrade) and add that condition to the C and D formulas. For a small list, the simpler version above is usually enough.</p>
+
+  <h2>4. Active subscriptions by plan</h2>
+  <pre>L12  =QUERY(Subs!A1:E, "select B, count(A), sum(C) where A is not null and E is null
+       group by B order by sum(C) desc label count(A) 'Active', sum(C) 'MRR'", 1)</pre>
+  <p>Result: Pro 4 active, 396; Team 1, 199; Basic 2, 98. This counts rows with no end date, so a cancellation dated in the future drops out as soon as you type it, while the bridge keeps it in MRR until the month it ends.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>The Check column says Off by.</strong> A row has an end date before its start date, or a date typed as text. Make column D and E Format → Number → Date and fix the row.</li>
+    <li><strong>Start MRR for the first month is not zero.</strong> That's expected when customers signed up before your first month row; start the Month column earlier to see them arrive.</li>
+    <li><strong>A paused customer.</strong> End the row on the pause date and add a new row when they come back. The bridge shows churn, then new, which is what happened.</li>
+    <li><strong>Prices in different currencies.</strong> Convert to one currency in column C at a fixed rate; otherwise the totals mean nothing.</li>
+    <li><strong>MRR doesn't match revenue in the books.</strong> It isn't supposed to: MRR is the run-rate on the last day of the month, while your <a href="profit-and-loss-statement-google-sheets.html">profit and loss statement</a> shows what was billed or earned, including part months, refunds and one-off charges.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="cash-runway-burn-rate-google-sheets.html">How to Calculate Cash Runway and Burn Rate in Google Sheets</a></li><li><a href="subscription-tracker-google-sheets.html">Subscription tracker in Google Sheets</a></li><li><a href="accounts-receivable-aging-report-google-sheets.html">How to Make an Accounts Receivable Aging Report in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="profit-and-loss-statement-google-sheets.html">Guide: monthly P&amp;L</a> · <a href="mrr-churn-tracker-google-sheets.html">Guide: MRR and churn</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
