@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Trial Balance in Google Sheets (from a Journal) — Sheet Savvy</title>
+  <meta name="description" content="Build a trial balance in Google Sheets from a simple journal: debits and credits per account with SUMIFS, debit and credit balance columns, an as-of date, a Balanced / Off by $X check, a find-the-entry formula, unknown account names and the divide-by-9 swapped-digit test. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/trial-balance-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Trial Balance in Google Sheets" />
+  <meta property="og:description" content="One journal tab becomes a trial balance with an as-of date, a Balanced / Off by $X check and a formula that finds the entry that doesn't balance." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make a trial balance in Google Sheets",
+    "description": "A journal tab with date, entry number, account, description, debit and credit, an Accounts tab with each account's normal side, and a trial balance tab that totals debits and credits per account up to an as-of date, shows each balance on its debit or credit side, flags unusual sides and checks that total debits equal total credits, with formulas that find the unbalanced entry and any unknown account names.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Journal", "text": "Tab Journal, A1:F1 headers Date, Entry, Account, Description, Debit, Credit; one row per line, every entry has at least one debit line and one credit line with equal totals."},
+      {"@type": "HowToStep", "name": "Accounts list", "text": "Tab Accounts, A1:C1 headers Account, Type, Normal side (Debit for assets, expenses and owner's draw; Credit for liabilities, equity and income)."},
+      {"@type": "HowToStep", "name": "Per-account totals", "text": "Tab TB, A2 =FILTER(Accounts!A2:A,Accounts!A2:A<>\"\"); C debits and D credits with SUMIFS on the account and Date <= the as-of date in J1."},
+      {"@type": "HowToStep", "name": "Balances and flags", "text": "E debit balance =IF(C2-D2>0,C2-D2,\"\"), F credit balance =IF(D2-C2>0,D2-C2,\"\"), G flag Unusual side when the balance sits opposite the account's normal side."},
+      {"@type": "HowToStep", "name": "Checks", "text": "Total debits =SUM(E2:E), total credits =SUM(F2:F), status Balanced or Off by X, a divide-by-9 swapped-digit hint, unknown account names with FILTER and COUNTIF, and a LET/BYROW formula that lists entries whose debits and credits differ."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "How do I make a trial balance in Google Sheets?", "acceptedAnswer": {"@type": "Answer", "text": "Keep a journal with Account, Debit and Credit columns and a list of accounts. For each account, total its debits and credits with SUMIFS, put the difference in a debit balance column if debits are bigger and in a credit balance column if credits are bigger, then check that the two balance columns add up to the same total. In the worked example both columns total 15,850."}},
+      {"@type": "Question", "name": "Why doesn't my trial balance balance?", "acceptedAnswer": {"@type": "Answer", "text": "Usually one entry has unequal debit and credit lines, an account name in the journal is spelled differently from the account list (so its amount never reaches the trial balance), or a number was typed as text. If the difference divides evenly by 9, look for two swapped digits, such as 95 typed as 59, which is off by 36."}},
+      {"@type": "Question", "name": "Does a balanced trial balance mean the books are right?", "acceptedAnswer": {"@type": "Answer", "text": "No. It only proves debits equal credits. An entry posted to the wrong account, posted twice or left out completely still balances. Reconcile the bank and credit card accounts to their statements to catch those."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a trial balance in Google Sheets</h1>
+  <p class="muted">Updated 26 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep a journal with <em>Account, Debit</em> and <em>Credit</em> columns. For each account, <code>SUMIFS</code> totals its debits and credits; the difference goes in a debit balance column or a credit balance column. If the two columns add up to the same number, the trial balance balances. Two more formulas tell you which entry is off and which account names don't match your list.</p>
+  </div>
+
+  <h2>1. The journal</h2>
+  <p>On a tab named <code>Journal</code>, headers <em>Date, Entry, Account, Description, Debit, Credit</em> in A1:F1. One row per line; each entry number has at least one debit line and one credit line, and its debits equal its credits.</p>
+  <table>
+    <tr><th>Date</th><th>Entry</th><th>Account</th><th>Description</th><th>Debit</th><th>Credit</th></tr>
+    <tr><td>2026-12-01</td><td>1</td><td>Checking</td><td>Owner puts money in</td><td>10,000</td><td></td></tr>
+    <tr><td>2026-12-01</td><td>1</td><td>Owner's equity</td><td>Owner puts money in</td><td></td><td>10,000</td></tr>
+    <tr><td>2026-12-03</td><td>2</td><td>Equipment</td><td>Laptop on card</td><td>2,400</td><td></td></tr>
+    <tr><td>2026-12-03</td><td>2</td><td>Credit card</td><td>Laptop on card</td><td></td><td>2,400</td></tr>
+    <tr><td>2026-12-05</td><td>3</td><td>Accounts receivable</td><td>Invoice 1001</td><td>3,500</td><td></td></tr>
+    <tr><td>2026-12-05</td><td>3</td><td>Sales</td><td>Invoice 1001</td><td></td><td>3,500</td></tr>
+    <tr><td>2026-12-10</td><td>4</td><td>Rent</td><td>December rent</td><td>1,200</td><td></td></tr>
+    <tr><td>2026-12-10</td><td>4</td><td>Checking</td><td>December rent</td><td></td><td>1,200</td></tr>
+    <tr><td>2026-12-15</td><td>5</td><td>Checking</td><td>Client pays part of 1001</td><td>2,000</td><td></td></tr>
+    <tr><td>2026-12-15</td><td>5</td><td>Accounts receivable</td><td>Client pays part of 1001</td><td></td><td>2,000</td></tr>
+    <tr><td>2026-12-18</td><td>6</td><td>Software</td><td>Accounting app on card</td><td>150</td><td></td></tr>
+    <tr><td>2026-12-18</td><td>6</td><td>Credit card</td><td>Accounting app on card</td><td></td><td>150</td></tr>
+    <tr><td>2026-12-20</td><td>7</td><td>Checking</td><td>Cash sale</td><td>800</td><td></td></tr>
+    <tr><td>2026-12-20</td><td>7</td><td>Sales</td><td>Cash sale</td><td></td><td>800</td></tr>
+    <tr><td>2026-12-28</td><td>8</td><td>Credit card</td><td>Card payment</td><td>1,000</td><td></td></tr>
+    <tr><td>2026-12-28</td><td>8</td><td>Checking</td><td>Card payment</td><td></td><td>1,000</td></tr>
+    <tr><td>2026-12-30</td><td>9</td><td>Owner's draw</td><td>Owner draw</td><td>500</td><td></td></tr>
+    <tr><td>2026-12-30</td><td>9</td><td>Checking</td><td>Owner draw</td><td></td><td>500</td></tr>
+  </table>
+
+  <h2>2. The accounts list</h2>
+  <p>On a tab named <code>Accounts</code>, headers <em>Account, Type, Normal side</em> in A1:C1. The normal side is where the balance usually sits: Debit for assets, expenses and owner's draw; Credit for liabilities, equity and income.</p>
+  <table>
+    <tr><th>Account</th><th>Type</th><th>Normal side</th></tr>
+    <tr><td>Checking</td><td>Asset</td><td>Debit</td></tr>
+    <tr><td>Accounts receivable</td><td>Asset</td><td>Debit</td></tr>
+    <tr><td>Equipment</td><td>Asset</td><td>Debit</td></tr>
+    <tr><td>Credit card</td><td>Liability</td><td>Credit</td></tr>
+    <tr><td>Owner's equity</td><td>Equity</td><td>Credit</td></tr>
+    <tr><td>Owner's draw</td><td>Equity</td><td>Debit</td></tr>
+    <tr><td>Sales</td><td>Income</td><td>Credit</td></tr>
+    <tr><td>Rent</td><td>Expense</td><td>Debit</td></tr>
+    <tr><td>Software</td><td>Expense</td><td>Debit</td></tr>
+    <tr><td>Utilities</td><td>Expense</td><td>Debit</td></tr>
+  </table>
+  <p>Then add a dropdown to Journal column C: select C2:C, Data → Data validation → Dropdown (from a range) → <code>Accounts!A2:A</code>. That stops most spelling mismatches before they happen.</p>
+
+  <h2>3. The trial balance</h2>
+  <p>On a tab named <code>TB</code>, headers <em>Account, Normal side, Debits, Credits, Debit balance, Credit balance, Flag</em> in A1:G1. Put the label <em>As of</em> in I1 and the cut-off date in J1 (2026-12-31). Then:</p>
+  <pre>A2  =FILTER(Accounts!A2:A, Accounts!A2:A&lt;&gt;"")
+
+B2  =IF(A2="", "", VLOOKUP(A2, Accounts!$A:$C, 3, FALSE))
+C2  =IF(A2="", "", SUMIFS(Journal!$E:$E, Journal!$C:$C, A2, Journal!$A:$A, "&lt;="&amp;$J$1))
+D2  =IF(A2="", "", SUMIFS(Journal!$F:$F, Journal!$C:$C, A2, Journal!$A:$A, "&lt;="&amp;$J$1))
+E2  =IF(A2="", "", IF(C2-D2&gt;0, C2-D2, ""))
+F2  =IF(A2="", "", IF(D2-C2&gt;0, D2-C2, ""))
+G2  =IF(OR(A2="", C2=D2), "", IF((C2&gt;D2)=(B2="Debit"), "", "Unusual side"))</pre>
+  <p>A2 spills the account list on its own. Fill B2:G2 down a few rows past the last account so new accounts are picked up.</p>
+  <table>
+    <tr><th>Account</th><th>Normal</th><th>Debits</th><th>Credits</th><th>Debit balance</th><th>Credit balance</th></tr>
+    <tr><td>Checking</td><td>Debit</td><td>12,800</td><td>2,700</td><td>10,100</td><td></td></tr>
+    <tr><td>Accounts receivable</td><td>Debit</td><td>3,500</td><td>2,000</td><td>1,500</td><td></td></tr>
+    <tr><td>Equipment</td><td>Debit</td><td>2,400</td><td>0</td><td>2,400</td><td></td></tr>
+    <tr><td>Credit card</td><td>Credit</td><td>1,000</td><td>2,550</td><td></td><td>1,550</td></tr>
+    <tr><td>Owner's equity</td><td>Credit</td><td>0</td><td>10,000</td><td></td><td>10,000</td></tr>
+    <tr><td>Owner's draw</td><td>Debit</td><td>500</td><td>0</td><td>500</td><td></td></tr>
+    <tr><td>Sales</td><td>Credit</td><td>0</td><td>4,300</td><td></td><td>4,300</td></tr>
+    <tr><td>Rent</td><td>Debit</td><td>1,200</td><td>0</td><td>1,200</td><td></td></tr>
+    <tr><td>Software</td><td>Debit</td><td>150</td><td>0</td><td>150</td><td></td></tr>
+    <tr><td>Utilities</td><td>Debit</td><td>0</td><td>0</td><td></td><td></td></tr>
+    <tr><th>Total</th><th></th><th></th><th></th><th>15,850</th><th>15,850</th></tr>
+  </table>
+  <p>No flags: every balance is on its normal side. A checking account with a credit balance (overdrawn) or a customer who overpaid would show <em>Unusual side</em>, which is worth a look but isn't always an error.</p>
+  <p>Change J1 to 2026-12-15 and the trial balance shows the books on that day: checking 10,800, credit card 2,400, sales 3,500, and both totals 15,900.</p>
+
+  <h2>4. The checks</h2>
+  <p>Labels in I2:I7, formulas in J2:J7:</p>
+  <pre>J2  Total debits:      =SUM(E2:E)
+J3  Total credits:     =SUM(F2:F)
+J4  Status:            =IF(ROUND(J2-J3,2)=0, "Balanced", "Off by "&amp;TEXT(ABS(J2-J3), "#,##0.00"))
+J5  Difference / 9:    =IF(ROUND(J2-J3,2)=0, "", IF(MOD(ROUND(ABS(J2-J3)*100,0),9)=0,
+                         "Divisible by 9: look for swapped digits", "Not divisible by 9"))
+J6  Unknown accounts:  =IFERROR(TEXTJOIN(", ", TRUE, UNIQUE(FILTER(Journal!C2:C,
+                         Journal!C2:C&lt;&gt;"", COUNTIF(Accounts!A2:A, Journal!C2:C)=0))), "None")
+J7  Lines with both:   =SUMPRODUCT((Journal!E2:E&lt;&gt;"")*(Journal!F2:F&lt;&gt;""))</pre>
+  <p>And one formula in I10 that lists every entry whose debits and credits don't match, with the difference:</p>
+  <pre>I10 =LET(e, UNIQUE(FILTER(Journal!B2:B, Journal!B2:B&lt;&gt;"")),
+       d, BYROW(e, LAMBDA(x, ROUND(SUMIFS(Journal!E2:E, Journal!B2:B, x)
+                                  - SUMIFS(Journal!F2:F, Journal!B2:B, x), 2))),
+       IFERROR(FILTER(HSTACK(e, d), d&lt;&gt;0), "All entries balance"))</pre>
+  <table>
+    <tr><th>Check</th><th>Worked example</th><th>Entry 10 with 95 typed as 59</th><th>Entry 10 with "Utilites"</th></tr>
+    <tr><td>Total debits</td><td>15,850</td><td>15,886</td><td>15,755</td></tr>
+    <tr><td>Total credits</td><td>15,850</td><td>15,850</td><td>15,850</td></tr>
+    <tr><td>Status</td><td>Balanced</td><td>Off by 36.00</td><td>Off by 95.00</td></tr>
+    <tr><td>Difference / 9</td><td></td><td>Divisible by 9: look for swapped digits</td><td>Not divisible by 9</td></tr>
+    <tr><td>Unknown accounts</td><td>None</td><td>None</td><td>Utilites</td></tr>
+    <tr><td>Unbalanced entries (I10)</td><td>All entries balance</td><td>10 | 36</td><td>All entries balance</td></tr>
+  </table>
+  <p>The two test cases add entry 10 on 2026-12-31, an electric bill: Utilities debit 95, Checking credit 95. In the first, the credit is typed as 59, so entry 10 is off by 36, and 36 divides by 9, the sign of two swapped digits. In the second, the amounts are right but the account is typed <em>Utilites</em>: the entry itself balances, yet the 95 debit never reaches the trial balance because no account by that name exists, and the unknown-accounts check names it.</p>
+
+  <h2>Quick version with QUERY</h2>
+  <p>To see net balances without the TB tab (positive = debit, negative = credit):</p>
+  <pre>=QUERY({Journal!C2:C, ARRAYFORMULA(IF(Journal!C2:C="", , Journal!E2:E-Journal!F2:F))},
+  "select Col1, sum(Col2) where Col1 is not null group by Col1 order by Col1
+   label sum(Col2) 'Net (debit +)'", 0)</pre>
+  <p>Result: Accounts receivable 1,500, Checking 10,100, Credit card −1,550, Equipment 2,400, Owner's draw 500, Owner's equity −10,000, Rent 1,200, Sales −4,300, Software 150. Subtract inside the array first: <code>sum(E)-sum(F)</code> in the query returns blank for any account that has only debits or only credits.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Off by an amount equal to one line.</strong> A line has an account name that isn't on the list, or its amount is text. Check J6, then select E:F and use Format → Number → Number.</li>
+    <li><strong>Off by twice one amount.</strong> A line was entered on the wrong side (a debit typed in the credit column). The I10 list shows the entry with double the amount.</li>
+    <li><strong>J7 is not zero.</strong> Some line has both a debit and a credit. Split it into two lines.</li>
+    <li><strong>Balanced, but a number still looks wrong.</strong> A trial balance only proves debits equal credits. A wrong account, a duplicate entry or a missing entry still balances. Do a <a href="bank-reconciliation-google-sheets.html">bank reconciliation</a> for each bank and card account.</li>
+    <li><strong>What comes next.</strong> Income and expense balances feed the <a href="profit-and-loss-statement-google-sheets.html">profit and loss statement</a>; assets, liabilities and equity feed the <a href="balance-sheet-google-sheets.html">balance sheet</a>.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="balance-sheet-google-sheets.html">How to Make a Simple Balance Sheet in Google Sheets</a></li><li><a href="month-end-close-checklist-google-sheets.html">How to Build a Month-End Close Checklist in Google Sheets</a></li><li><a href="bank-reconciliation-google-sheets.html">How to Do a Monthly Bank Reconciliation in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="profit-and-loss-statement-google-sheets.html">Guide: monthly P&amp;L</a> · <a href="trial-balance-google-sheets.html">Guide: trial balance</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
