@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Find Duplicate Transactions in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Find transactions imported twice in Google Sheets: a match key from account, date, amount and a cleaned description, Copy # with COUNTIFS, a Duplicate / Check / Original status, a same-amount-within-N-days check, a Keep box for real repeats, the dollar effect and a clean list. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/find-duplicate-transactions-google-sheets.html" />
+  <meta property="og:title" content="How to Find Duplicate Transactions in Google Sheets" />
+  <meta property="og:description" content="Overlapping bank exports double-count income and expenses. One key column, one COUNTIFS and a status column find every second copy, flag near matches to check by hand and give you a clean list. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to find duplicate transactions in Google Sheets",
+    "description": "Keep Date, Description, Amount, Account and a Keep checkbox in A:E. Build a match key in F from account, date, amount and the description with everything but letters removed, so reference numbers and spacing don't hide a copy. COUNTIFS on the key with a ROW condition numbers each copy: the first is the original, every later copy reads Duplicate - delete. A second test counts lines in the same account with the same amount within N days and flags them Check, so a charge posted on different days is looked at by hand. Ticking Keep marks a real repeat. A summary gives duplicates, their dollar effect, the net before and after, lines to check and the dates affected, and FILTER returns a clean list without the duplicates.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Paste the transactions", "text": "Put Date, Description, Amount, Account and Keep in A1:E1 and paste every bank and card export below, overlaps and all. Make E a checkbox column."},
+      {"@type": "HowToStep", "name": "Match key", "text": "F1 builds Account|date|amount|description letters for every line with ARRAYFORMULA, TEXT and REGEXREPLACE."},
+      {"@type": "HowToStep", "name": "Copy number", "text": "G1 uses COUNTIFS on the key with ROW less than or equal to the current row, so the first line is 1 and each later copy is 2, 3 and so on."},
+      {"@type": "HowToStep", "name": "Status", "text": "H1 uses MAP to show Kept (checked), Duplicate - delete, Check: same amount within N days, Original or OK."},
+      {"@type": "HowToStep", "name": "Summary and clean list", "text": "J1:K8 hold the day window, lines, duplicates, their dollar effect, lines to check, net before and after and the dates hit. M1 uses FILTER to list every line that isn't a duplicate."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Why do bank transactions get duplicated?", "acceptedAnswer": {"@type": "Answer", "text": "Usually because two exports overlap: you downloaded 1 to 5 December, then later 2 to 31 December, and pasted both. Bank feeds also re-send a line when a pending charge posts, and the description can change slightly (different capitals, a reference number added), which is why the key keeps only the letters."}},
+      {"@type": "Question", "name": "Can't I just use Remove duplicates in Google Sheets?", "acceptedAnswer": {"@type": "Answer", "text": "Data > Data cleanup > Remove duplicates deletes rows that match exactly, without showing you what it removed. It misses copies whose description differs by a space or a reference number, and it will happily delete two genuine coffees bought the same day. A status column lets you see each copy and keep the real ones first."}},
+      {"@type": "Question", "name": "Should a transfer between my own accounts show as a duplicate?", "acceptedAnswer": {"@type": "Answer", "text": "No. A transfer appears once in each account, and both lines are real. The account is part of the key, so the checking side and the savings side never match each other. Book the pair as a transfer, not as income and an expense."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to find duplicate transactions in Google Sheets</h1>
+  <p class="muted">Updated 27 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> build a match key from the account, date, amount and the description with everything except letters removed. <code>COUNTIFS</code> on that key, limited to rows above and including the current one, numbers each copy: the first is the original and every later copy is a duplicate to delete. A second test flags the same amount in the same account within a few days so you can check it by hand, a Keep box protects real repeats, and <code>FILTER</code> gives you a clean list.</p>
+  </div>
+
+  <h2>1. Paste the transactions</h2>
+  <p>On a tab named <code>Transactions</code>, put <em>Date, Description, Amount, Account, Keep</em> in A1:E1. Select E2:E and use Insert &gt; Checkbox. Paste every export below, with money out as negative amounts. In this example the card export for 2 to 5 December was pasted twice, once on its own and once inside a later download:</p>
+  <table>
+    <tr><th>Row</th><th>Date</th><th>Description</th><th>Amount</th><th>Account</th></tr>
+    <tr><td>2</td><td>2026-12-01</td><td>RENT DEC #4471</td><td>−2,000.00</td><td>Checking</td></tr>
+    <tr><td>3</td><td>2026-12-02</td><td>ADOBE *CREATIVE CLD</td><td>−59.99</td><td>Card</td></tr>
+    <tr><td>4</td><td>2026-12-03</td><td>CLIENT A PAYMENT</td><td>3,200.00</td><td>Checking</td></tr>
+    <tr><td>5</td><td>2026-12-03</td><td>Coffee Bar</td><td>−4.50</td><td>Card</td></tr>
+    <tr><td>6</td><td>2026-12-03</td><td>Coffee Bar</td><td>−4.50</td><td>Card</td></tr>
+    <tr><td>7</td><td>2026-12-05</td><td>GOOGLE *WORKSPACE</td><td>−14.40</td><td>Card</td></tr>
+    <tr><td>8</td><td>2026-12-08</td><td>UPWORK FEE</td><td>−32.00</td><td>Checking</td></tr>
+    <tr><td>9</td><td>2026-12-02</td><td>ADOBE *CREATIVE CLD</td><td>−59.99</td><td>Card</td></tr>
+    <tr><td>10</td><td>2026-12-03</td><td>CLIENT A PAYMENT</td><td>3,200.00</td><td>Checking</td></tr>
+    <tr><td>11</td><td>2026-12-05</td><td>Google *Workspace</td><td>−14.40</td><td>Card</td></tr>
+    <tr><td>12</td><td>2026-12-10</td><td>STAPLES 0921</td><td>−86.25</td><td>Card</td></tr>
+    <tr><td>13</td><td>2026-12-12</td><td>STAPLES 0933</td><td>−86.25</td><td>Card</td></tr>
+    <tr><td>14</td><td>2026-12-12</td><td>TRANSFER TO SAVINGS</td><td>−500.00</td><td>Checking</td></tr>
+    <tr><td>15</td><td>2026-12-12</td><td>TRANSFER TO SAVINGS</td><td>−500.00</td><td>Savings</td></tr>
+  </table>
+
+  <h2>2. The match key and copy number</h2>
+  <pre>F1 ={"Key"; ARRAYFORMULA(IF(A2:A="", "",
+      D2:D&amp;"|"&amp;TEXT(A2:A, "yyyy-mm-dd")&amp;"|"&amp;TEXT(C2:C, "0.00")&amp;"|"&amp;LOWER(REGEXREPLACE(B2:B, "[^A-Za-z]", ""))))}
+G1 ={"Copy #"; ARRAYFORMULA(IF(A2:A="", "",
+      COUNTIFS(F2:F, F2:F, ROW(F2:F), "&lt;="&amp;ROW(F2:F))))}</pre>
+  <p>Row 11's <em>Google *Workspace </em> (different capitals, a trailing space) and row 7's <em>GOOGLE *WORKSPACE</em> both become <code>Card|2026-12-05|-14.40|googleworkspace</code>. Stripping digits also means <em>STAPLES 0921</em> and <em>STAPLES 0933</em> share a description, but their dates differ, so they get different keys. The <code>ROW</code> condition counts only matching lines from the top down to the current one, so the first copy gets 1 and the repeat gets 2.</p>
+
+  <h2>3. The status</h2>
+  <p>Put the day window (3) in K1, then:</p>
+  <pre>H1 ={"Status"; MAP(A2:A, C2:C, D2:D, F2:F, G2:G, E2:E,
+      LAMBDA(d, amt, acct, k, n, keep, IF(d="", "",
+      IF(keep=TRUE, "Kept (checked)",
+      IF(n&gt;1, "Duplicate - delete",
+      IF(COUNTIFS(D2:D, acct, C2:C, amt, A2:A, "&gt;="&amp;(d-$K$1), A2:A, "&lt;="&amp;(d+$K$1))&gt;COUNTIF(F2:F, k),
+         "Check: same amount within "&amp;$K$1&amp;" days",
+      IF(COUNTIF(F2:F, k)&gt;1, "Original", "OK")))))))}</pre>
+  <p>The fourth test counts lines in the same account with the same amount within K1 days. If there are more of those than exact copies of this line, something with the same amount posted on another day nearby, which is how a pending charge that re-posts usually looks.</p>
+  <table>
+    <tr><th>Row</th><th>Copy #</th><th>Status</th></tr>
+    <tr><td>2 Rent</td><td>1</td><td>OK</td></tr>
+    <tr><td>3 Adobe</td><td>1</td><td>Original</td></tr>
+    <tr><td>4 Client A</td><td>1</td><td>Original</td></tr>
+    <tr><td>5 Coffee</td><td>1</td><td>Original</td></tr>
+    <tr><td>6 Coffee</td><td>2</td><td>Duplicate - delete</td></tr>
+    <tr><td>7 Google</td><td>1</td><td>Original</td></tr>
+    <tr><td>8 Upwork</td><td>1</td><td>OK</td></tr>
+    <tr><td>9 Adobe</td><td>2</td><td>Duplicate - delete</td></tr>
+    <tr><td>10 Client A</td><td>2</td><td>Duplicate - delete</td></tr>
+    <tr><td>11 Google</td><td>2</td><td>Duplicate - delete</td></tr>
+    <tr><td>12 Staples</td><td>1</td><td>Check: same amount within 3 days</td></tr>
+    <tr><td>13 Staples</td><td>1</td><td>Check: same amount within 3 days</td></tr>
+    <tr><td>14 Transfer (checking)</td><td>1</td><td>OK</td></tr>
+    <tr><td>15 Transfer (savings)</td><td>1</td><td>OK</td></tr>
+  </table>
+  <p>The two transfer lines stay <em>OK</em> because the account is part of the key: one is money leaving checking, the other is money arriving in savings, and both are real.</p>
+
+  <h2>4. The summary and a clean list</h2>
+  <p>Labels in J1:J8, values in K:</p>
+  <pre>K1 Days window:     3
+K2 Lines:           =COUNTA(A2:A)
+K3 Duplicates:      =COUNTIF(H2:H, "Duplicate - delete")
+K4 Duplicate total: =SUMIFS(C2:C, H2:H, "Duplicate - delete")
+K5 To check:        =COUNTIF(H2:H, "Check:*")
+K6 Net before:      =SUM(C2:C)
+K7 Net after:       =K6-K4
+K8 Dates hit:       =IFERROR(TEXTJOIN(", ", TRUE, ARRAYFORMULA(TEXT(SORT(UNIQUE(
+                      FILTER(A2:A, H2:H="Duplicate - delete"))), "mmm d"))), "None")
+
+M1 =FILTER(A1:D, (ROW(A1:A)=1)+((A1:A&lt;&gt;"")*(H1:H&lt;&gt;"Duplicate - delete")))</pre>
+  <table>
+    <tr><th>Lines</th><th>Duplicates</th><th>Duplicate total</th><th>To check</th><th>Net before</th><th>Net after</th><th>Dates hit</th></tr>
+    <tr><td>14</td><td>4</td><td>3,121.11</td><td>2</td><td>3,037.72</td><td>−83.39</td><td>Dec 2, Dec 3, Dec 5</td></tr>
+  </table>
+  <p>The duplicates overstated the month by 3,121.11: a client payment counted twice made a month that ran 83.39 short look 3,037.72 up. M1 lists the 10 lines that remain, with the header, ready to copy into your books with Paste special &gt; Values only. Compare the net after with the change in your bank balance over the same dates before you delete anything.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Tick Keep on row 6 (you really did buy two coffees). It reads <em>Kept (checked)</em>, duplicates drop to 3, the duplicate total becomes 3,125.61, net after becomes −87.89, and the clean list grows to 11 lines with both coffees.</li>
+    <li>Set K1 to 0. The two Staples lines, two days apart, go back to <em>OK</em> and To check reads 0. Exact duplicates are found the same way whatever the window.</li>
+    <li>Row 11's description differs from row 7 in capitals and a trailing space, and is still caught as <em>Duplicate - delete</em>.</li>
+    <li>The checking and savings transfer lines on the same day for the same amount stay <em>OK</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Nothing is flagged though you can see a copy.</strong> One of the dates is text, not a date (often after a CSV paste), so the key's date differs. Select A2:A and use Format &gt; Number &gt; Date; anything that stays left-aligned is still text.</li>
+    <li><strong>Copies with different reference numbers in the description are missed.</strong> They aren't: the key keeps only letters. If the bank changes the words themselves (<em>POS PURCHASE</em> vs <em>DEBIT CARD</em>), the window check will still flag the pair as Check.</li>
+    <li><strong>Deleting rows breaks the numbering.</strong> It doesn't, the formulas recount. Delete from the bottom up, or copy the clean list in M1 as values and work from that.</li>
+    <li><strong>#REF! in F1, G1, H1 or M1.</strong> Something is typed in the range the formula spills into. Clear those cells.</li>
+  </ul>
+  <p>Next steps: once the list is clean, <a href="auto-categorize-bank-transactions-google-sheets.html">auto-categorize the bank transactions</a> and <a href="bank-reconciliation-google-sheets.html">reconcile them to the bank statement</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="auto-categorize-bank-transactions-google-sheets.html">How to Auto-Categorize Bank Transactions in Google Sheets (Keyword Rules)</a></li><li><a href="bank-reconciliation-google-sheets.html">How to Do a Monthly Bank Reconciliation in Google Sheets</a></li><li><a href="credit-card-reconciliation-google-sheets.html">How to Reconcile a Business Credit Card Statement in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="find-duplicate-transactions-google-sheets.html">Guide: duplicate transactions</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
