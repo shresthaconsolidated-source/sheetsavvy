@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Owner's Draws and Contributions in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Track owner's draws and contributions in Google Sheets: one log of money in and out by owner, contributions and draws per owner for any period, profit share by ownership %, closing capital, a Within share or Over by $X flag, a shares check, a check against your books and draws by month. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/owner-draws-contributions-google-sheets.html" />
+  <meta property="og:title" content="How to Track Owner's Draws and Contributions in Google Sheets" />
+  <meta property="og:description" content="One log of owner money in and out, each owner's capital account and a flag when someone has drawn more than their share of profit. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to track owner's draws and contributions in Google Sheets",
+    "description": "Log every amount an owner puts into or takes out of the business on an Equity tab with Date, Owner, Type (Contribution or Draw), Amount and Memo, plus a check column. An Owners tab lists each owner's share and opening capital; MAP and SUMIFS total contributions and draws per owner between two dates, the profit share is the ownership percentage times net profit, closing capital is opening plus contributions plus profit share minus draws, and a flag shows Within share or Over by the amount drawn above the profit share. A summary gives totals, a shares check, a check against equity in your books, log problems, the largest draw and a QUERY of draws by month per owner.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Equity log", "text": "Tab Equity with Date, Owner, Type, Amount, Memo in A1:E1. Type is Contribution or Draw and the amount is always positive."},
+      {"@type": "HowToStep", "name": "Log check", "text": "F1 is an array formula that flags owners not on the Owners tab, a type other than Contribution or Draw, and amounts that are zero or negative."},
+      {"@type": "HowToStep", "name": "Owners tab", "text": "Owner, Share and Opening capital in A:C. K1 and K2 hold the period, K3 the net profit for it."},
+      {"@type": "HowToStep", "name": "Capital accounts", "text": "D and E total contributions and draws per owner in the period with MAP and SUMIFS, F is share times net profit, G is closing capital and H shows Within share or Over by the amount drawn above the profit share."},
+      {"@type": "HowToStep", "name": "Summary", "text": "K5 to K13 give total contributions and draws, net owner cash, total owner equity, a shares check, a check against equity in your books, the count of log problems and the largest draw. A QUERY in J15 shows draws by month for each owner."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is an owner's draw?", "acceptedAnswer": {"@type": "Answer", "text": "Money an owner takes out of the business for personal use. It isn't an expense, so it doesn't lower profit; it lowers the owner's capital (equity) account. If your business is a corporation, owners are usually paid through payroll or dividends instead; ask your accountant which applies to you."}},
+      {"@type": "Question", "name": "What is an owner's contribution?", "acceptedAnswer": {"@type": "Answer", "text": "Money or property an owner puts into the business, such as cash to get started or a supplier bill paid from a personal card. It raises the owner's capital account. It isn't income, so it shouldn't appear on the profit and loss statement."}},
+      {"@type": "Question", "name": "Can an owner draw more than their share of profit?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, but it comes out of the capital they put in earlier. If draws keep running above the profit share, the capital account shrinks and can go negative, which usually means the business is paying owners more than it earns."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track owner's draws and contributions in Google Sheets</h1>
+  <p class="muted">Updated 27 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> log every amount an owner puts in or takes out on an <code>Equity</code> tab with <em>Date, Owner, Type, Amount, Memo</em>, where Type is <em>Contribution</em> or <em>Draw</em>. On an <code>Owners</code> tab, <code>SUMIFS</code> totals each owner's contributions and draws for the period, the ownership % times net profit gives their profit share, and <em>opening + contributions + profit share − draws</em> is their closing capital. A flag shows <em>Over by $X</em> when someone has drawn more than their share.</p>
+  </div>
+
+  <h2>1. The equity log</h2>
+  <p>On a tab named <code>Equity</code>, put <em>Date, Owner, Type, Amount, Memo</em> in A1:E1. The amount is always positive; the Type says which way the money moved. Here is a year for a two-owner studio:</p>
+  <table>
+    <tr><th>Date</th><th>Owner</th><th>Type</th><th>Amount</th><th>Memo</th></tr>
+    <tr><td>2026-01-15</td><td>Maya</td><td>Contribution</td><td>5,000.00</td><td>Laptop and cash to start</td></tr>
+    <tr><td>2026-02-28</td><td>Maya</td><td>Draw</td><td>3,000.00</td><td>Q1 draw</td></tr>
+    <tr><td>2026-03-31</td><td>Leo</td><td>Draw</td><td>2,000.00</td><td>Q1 draw</td></tr>
+    <tr><td>2026-06-30</td><td>Maya</td><td>Draw</td><td>6,000.00</td><td>Mid-year draw</td></tr>
+    <tr><td>2026-06-30</td><td>Leo</td><td>Draw</td><td>4,000.00</td><td>Mid-year draw</td></tr>
+    <tr><td>2026-09-15</td><td>Leo</td><td>Contribution</td><td>1,500.00</td><td>Paid a supplier from personal card</td></tr>
+    <tr><td>2026-11-30</td><td>Maya</td><td>Draw</td><td>4,500.00</td><td>Nov draw</td></tr>
+    <tr><td>2026-12-20</td><td>Leo</td><td>Draw</td><td>3,500.00</td><td>Dec draw</td></tr>
+  </table>
+  <p>Leo's September line matters: a business bill paid from a personal card is a contribution. If it isn't logged, his capital account is understated and the bill seems to have been paid by nobody.</p>
+  <p>To keep the Type column clean, select C2:C and add a dropdown (Data → Data validation) with the two options <em>Contribution</em> and <em>Draw</em>. Then check every line in F1:</p>
+  <pre>F1 ={"Check"; ARRAYFORMULA(IF(A2:A="", "",
+      IF(COUNTIF(Owners!A2:A, B2:B)=0, "Owner not on Owners tab",
+      IF((C2:C&lt;&gt;"Contribution")*(C2:C&lt;&gt;"Draw"), "Type must be Contribution or Draw",
+      IF(N(D2:D)&lt;=0, "Amount must be positive", "OK")))))}</pre>
+
+  <h2>2. Each owner's capital account</h2>
+  <p>On a tab named <code>Owners</code>, put <em>Owner, Share, Opening capital</em> in A1:C1, one row per owner. Opening capital is each owner's equity at the start of the period. Then, in J1:K3, the period and its net profit (from your <a href="profit-and-loss-statement-google-sheets.html">P&amp;L</a>):</p>
+  <table>
+    <tr><th>Owner</th><th>Share</th><th>Opening capital</th><th></th><th>J</th><th>K</th></tr>
+    <tr><td>Maya</td><td>60%</td><td>10,000.00</td><td></td><td>From</td><td>2026-01-01</td></tr>
+    <tr><td>Leo</td><td>40%</td><td>5,000.00</td><td></td><td>To</td><td>2026-12-31</td></tr>
+    <tr><td></td><td></td><td></td><td></td><td>Net profit</td><td>40,000.00</td></tr>
+  </table>
+  <p>These five formulas go in D1:H1 and cover every owner you add later:</p>
+  <pre>D1 ={"Contributions"; MAP(A2:A, LAMBDA(o, IF(o="", "",
+      SUMIFS(Equity!D2:D, Equity!B2:B, o, Equity!C2:C, "Contribution",
+             Equity!A2:A, "&gt;="&amp;$K$1, Equity!A2:A, "&lt;="&amp;$K$2))))}
+E1 ={"Draws"; MAP(A2:A, LAMBDA(o, IF(o="", "",
+      SUMIFS(Equity!D2:D, Equity!B2:B, o, Equity!C2:C, "Draw",
+             Equity!A2:A, "&gt;="&amp;$K$1, Equity!A2:A, "&lt;="&amp;$K$2))))}
+F1 ={"Profit share"; ARRAYFORMULA(IF(A2:A="", "", ROUND(B2:B*$K$3, 2)))}
+G1 ={"Closing capital"; ARRAYFORMULA(IF(A2:A="", "", C2:C+D2:D+F2:F-E2:E))}
+H1 ={"Draws vs share"; ARRAYFORMULA(IF(A2:A="", "",
+      IF(E2:E&gt;F2:F, "Over by "&amp;TEXT(E2:E-F2:F, "#,##0.00"), "Within share")))}</pre>
+  <p>D and E use <code>MAP</code> rather than <code>ARRAYFORMULA</code> because <code>SUMIFS</code> inside ARRAYFORMULA doesn't spill one total per owner; in testing it returned 0 for everyone. For the example:</p>
+  <table>
+    <tr><th>Owner</th><th>Contributions</th><th>Draws</th><th>Profit share</th><th>Closing capital</th><th>Draws vs share</th></tr>
+    <tr><td>Maya</td><td>5,000.00</td><td>13,500.00</td><td>24,000.00</td><td>25,500.00</td><td>Within share</td></tr>
+    <tr><td>Leo</td><td>1,500.00</td><td>9,500.00</td><td>16,000.00</td><td>13,000.00</td><td>Within share</td></tr>
+  </table>
+  <p>Change net profit to 20,000. Profit shares drop to 12,000 and 8,000, both owners read <em>Over by 1,500.00</em>, and closing capital falls to 13,500 and 5,000. They took out more than the business earned for them, and the gap came out of the capital they had put in.</p>
+
+  <h2>3. The summary</h2>
+  <p>Leave J4 empty. Labels in J5:J13, values in K:</p>
+  <pre>K5  Total contributions:     =SUM(D2:D)
+K6  Total draws:             =SUM(E2:E)
+K7  Net owner cash in (out): =K5-K6
+K8  Total owner equity:      =SUM(G2:G)
+K9  Shares check:            =IF(ROUND(SUM(B2:B), 4)=1, "Shares add to 100%",
+                                "Shares add to " &amp; TEXT(SUM(B2:B), "0.0%"))
+K10 Equity in your books:    (type the total of your equity accounts)
+K11 Books check:             =IF(ROUND(K10-K8, 2)=0, "Agrees",
+                                "Books " &amp; IF(K10&gt;K8, "higher", "lower") &amp;
+                                " by " &amp; TEXT(ABS(K10-K8), "#,##0.00"))
+K12 Log problems:            =COUNTIFS(Equity!A2:A, "&lt;&gt;", Equity!F2:F, "&lt;&gt;OK")
+K13 Largest draw:            =IFERROR(INDEX(SORT(FILTER({Equity!B2:B &amp; " " &amp;
+                                TEXT(Equity!A2:A, "yyyy-mm-dd"), Equity!D2:D},
+                                Equity!C2:C="Draw"), 2, FALSE), 1, 1) &amp; ": " &amp;
+                                TEXT(MAX(FILTER(Equity!D2:D, Equity!C2:C="Draw")),
+                                "#,##0.00"), "None")</pre>
+  <p>For the example: 6,500 in, 23,000 out, net <em>−16,500</em>, total owner equity 38,500, <em>Shares add to 100%</em>, books 38,500 <em>Agrees</em>, 0 log problems, largest draw <em>Maya 2026-06-30: 6,000.00</em>. K13 looks at the whole log, not just the period.</p>
+  <p>Draws by month for each owner, in J15:</p>
+  <pre>J15 =QUERY(Equity!A2:D, "select month(A)+1, sum(D) where C = 'Draw' and A is not null
+       group by month(A)+1 pivot B label month(A)+1 'Month'", 0)</pre>
+  <table>
+    <tr><th>Month</th><th>Leo</th><th>Maya</th></tr>
+    <tr><td>2</td><td></td><td>3,000</td></tr>
+    <tr><td>3</td><td>2,000</td><td></td></tr>
+    <tr><td>6</td><td>4,000</td><td>6,000</td></tr>
+    <tr><td>11</td><td></td><td>4,500</td></tr>
+    <tr><td>12</td><td>3,500</td><td></td></tr>
+  </table>
+  <p>QUERY's <code>month()</code> counts January as 0, hence the +1. If the log covers more than one year, add <code>and year(A) = 2026</code> to the where clause.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add a draw for <em>Mia</em> (typo for Maya). F reads <em>Owner not on Owners tab</em> and the 500 is missing from Maya's draws, while the pivot shows a new column <em>Mia</em>.</li>
+    <li>Type <em>draws</em> instead of Draw. F reads <em>Type must be Contribution or Draw</em>, and the amount is left out of every total.</li>
+    <li>Enter a draw as −100. F reads <em>Amount must be positive</em>, Leo's draws drop to 9,400 instead of rising, and K11 reads <em>Books lower by 100.00</em>. K12 counts all three problems.</li>
+    <li>Change Leo's share to 30%. K9 reads <em>Shares add to 90.0%</em>: 10% of the profit belongs to nobody.</li>
+    <li>Set the period to 2026-07-01 → 2026-12-31. Maya's draws become 4,500 and Leo's 3,500 plus his 1,500 contribution. Set opening capital to each owner's balance on 1 July when you do this, or closing capital won't match your books.</li>
+  </ul>
+
+  <h2>Habits that keep owner money clean</h2>
+  <ul>
+    <li><strong>Draw by transfer, not by card.</strong> Moving money from the business account to a personal account once or twice a month gives one clear line per draw. Personal shopping on the business card turns every receipt into a question.</li>
+    <li><strong>Log personal money spent on the business the same week.</strong> A memo like "Paid a supplier from personal card" tells the reader why it is a contribution.</li>
+    <li><strong>Never book a draw as an expense.</strong> It would understate profit. Draws belong in an equity account; the <a href="chart-of-accounts-google-sheets.html">chart of accounts guide</a> numbers one for each owner in the 3000s.</li>
+    <li><strong>Agree on draws before taking them.</strong> Checking H against the latest profit before each draw keeps both owners' accounts fair.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Contributions and draws show 0 for everyone.</strong> The dates in Equity!A or K1:K2 are text. Check with <code>=ISNUMBER(A2)</code>; retype them or use Format → Number → Date.</li>
+    <li><strong>#REF! in D1 to H1.</strong> Something is typed below the header in that column. Clear D2:H.</li>
+    <li><strong>Books check is off by one owner's profit share.</strong> Net profit hasn't been closed into equity in your books yet. Compare after year-end closing, or add net profit to K10.</li>
+    <li><strong>Owner not on Owners tab for a name that looks right.</strong> A trailing space. Check with <code>=LEN(B2)</code>.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="balance-sheet-google-sheets.html">How to Make a Simple Balance Sheet in Google Sheets</a></li><li><a href="side-hustle-personal-split-google-sheets.html">How to Separate Side Hustle and Personal Money in Google Sheets</a></li><li><a href="profit-and-loss-statement-google-sheets.html">How to Make a Monthly Profit and Loss Statement in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="balance-sheet-google-sheets.html">Guide: balance sheet</a> · <a href="owner-draws-contributions-google-sheets.html">Guide: owner's draws</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
