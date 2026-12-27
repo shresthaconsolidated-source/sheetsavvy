@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Calculate Days Sales Outstanding (DSO) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Calculate days sales outstanding (DSO) in Google Sheets from an invoice list: receivables at an as-of date, credit sales in the period, DSO, past-due receivables, best possible DSO, average days to pay and a per-customer table, with checks for bad dates and duplicate invoices. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/days-sales-outstanding-dso-google-sheets.html" />
+  <meta property="og:title" content="How to Calculate Days Sales Outstanding (DSO) in Google Sheets" />
+  <meta property="og:description" content="DSO = receivables / credit sales x days, from one invoice list. 16,900 open against 30,700 of sales over 90 days = 49.5 days; best possible 21.4. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to calculate days sales outstanding (DSO) in Google Sheets",
+  "description": "List every invoice on an Invoices tab as Invoice, Customer, Invoice date, Due date, Amount and Paid date (blank while open). A Check column flags bad dates, due dates before the invoice date, paid dates before the invoice date, non-numeric amounts and duplicate invoice numbers. On a Report tab, enter an as-of date and the number of days in the period; SUMIFS formulas give the credit sales in the period and the receivables still open at the as-of date, and DSO = receivables / sales x days. The report also shows past-due receivables, the best possible DSO, the average days to pay and how many invoices were paid late, plus a per-customer table of open and past-due balances, average days to pay and the oldest open invoice.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Invoices tab",
+      "text": "Put Invoice, Customer, Invoice date, Due date, Amount and Paid date in A1:F1. Leave Paid date blank until the invoice is paid in full."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Check column",
+      "text": "G1 uses MAP to flag Check invoice date, Check due date, Due before invoice date, Amount not a number, Check paid date, Paid before invoice date or Duplicate invoice # on every line."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Period",
+      "text": "On a Report tab, put the as-of date in B1 and the days in the period (90 for a quarter, 30 for a month) in B2."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "DSO",
+      "text": "B4 sums the invoices dated in the period, B5 sums the invoices open at the as-of date, and B6 = B5 / B4 x B2."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Past due, best possible DSO and days to pay",
+      "text": "B7 sums open invoices past their due date, B8 is the DSO without them, B9 is the average days from invoice to payment for invoices paid in the period and B10 counts how many were paid after the due date."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Per customer",
+      "text": "D3:H3 list each customer with open and past-due balances, average days to pay and the age of the oldest open invoice; J1 checks that the customer table adds up to the receivables total."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is a good DSO?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Compare DSO with your payment terms. On 30-day terms, a DSO in the 30s means customers mostly pay on time; well above the terms means money is stuck in late invoices. The best possible DSO (open invoices that are not yet due only) shows how low DSO would be if nobody were late, so the gap between the two is the part you can collect."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does DSO change when I change the period?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "DSO divides the receivables open today by the sales of the period. A 30-day period with a slow month of sales gives a higher DSO than a 90-day period that includes busier months, even with the same receivables. With the sample data, the same 16,900 of receivables gives 49.5 days against 90 days of sales and 69.5 days against 30 days. Pick one period length and keep it, so the trend is comparable month to month."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What about cash sales and partial payments?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Leave cash sales off the Invoices tab: DSO measures credit sales only, and cash sales would make it look better than it is. This sheet treats an invoice as open until it is paid in full. For a partial payment, split the invoice into two lines (the paid part with its paid date and the rest open) so the open balance is right."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to calculate days sales outstanding (DSO) in Google Sheets</h1>
+  <p class="muted">Updated 27 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> DSO = receivables still open ÷ credit sales in the period × days in the period. Keep one invoice list with an invoice date, due date, amount and paid date; <code>SUMIFS</code> the invoices dated in the last 90 days for sales, and the invoices not paid by the as-of date for receivables. With 16,900 open against 30,700 of sales over 90 days, DSO is 16,900 ÷ 30,700 × 90 = <strong>49.5 days</strong>.</p>
+  </div>
+
+  <h2>1. The Invoices tab</h2>
+  <p>On a tab named <code>Invoices</code>, put <em>Invoice, Customer, Invoice date, Due date, Amount, Paid date</em> in A1:F1. Leave Paid date blank until the invoice is paid in full:</p>
+  <table>
+    <tr><th>Invoice</th><th>Customer</th><th>Invoice date</th><th>Due date</th><th>Amount</th><th>Paid date</th></tr>
+    <tr><td>1001</td><td>Harbor Cafe</td><td>2026-09-20</td><td>2026-10-20</td><td>1,200.00</td><td>2026-10-18</td></tr>
+    <tr><td>1002</td><td>Pine Dental</td><td>2026-10-05</td><td>2026-11-04</td><td>3,500.00</td><td>2026-11-10</td></tr>
+    <tr><td>1003</td><td>Lumen Studio</td><td>2026-10-15</td><td>2026-11-14</td><td>2,800.00</td><td>2026-11-14</td></tr>
+    <tr><td>1004</td><td>Harbor Cafe</td><td>2026-10-28</td><td>2026-11-27</td><td>1,200.00</td><td>2026-12-01</td></tr>
+    <tr><td>1005</td><td>Atlas Movers</td><td>2026-11-03</td><td>2026-12-03</td><td>4,600.00</td><td></td></tr>
+    <tr><td>1006</td><td>Pine Dental</td><td>2026-11-12</td><td>2026-12-12</td><td>3,500.00</td><td>2026-12-20</td></tr>
+    <tr><td>1007</td><td>Rivera Law</td><td>2026-11-20</td><td>2026-12-20</td><td>5,000.00</td><td></td></tr>
+    <tr><td>1008</td><td>Lumen Studio</td><td>2026-12-01</td><td>2026-12-31</td><td>2,800.00</td><td>2026-12-29</td></tr>
+    <tr><td>1009</td><td>Harbor Cafe</td><td>2026-12-04</td><td>2027-01-03</td><td>1,200.00</td><td></td></tr>
+    <tr><td>1010</td><td>Pine Dental</td><td>2026-12-10</td><td>2027-01-09</td><td>3,500.00</td><td></td></tr>
+    <tr><td>1011</td><td>Atlas Movers</td><td>2026-12-18</td><td>2027-01-17</td><td>2,600.00</td><td></td></tr>
+    <tr><td>1012</td><td>Rivera Law</td><td>2027-01-05</td><td>2027-02-04</td><td>5,000.00</td><td></td></tr>
+  </table>
+  <p>Because the paid date is kept, the sheet can work out what was open on any past date, not just today. G1 checks every line:</p>
+  <pre>G1 ={&quot;Check&quot;; MAP(A2:A, B2:B, C2:C, D2:D, E2:E, F2:F, LAMBDA(n, c, d, du, a, p, IF(AND(n=&quot;&quot;, c=&quot;&quot;, a=&quot;&quot;), &quot;&quot;,
+      IF(NOT(ISNUMBER(d)), &quot;Check invoice date&quot;,
+      IF(NOT(ISNUMBER(du)), &quot;Check due date&quot;,
+      IF(du&lt;d, &quot;Due before invoice date&quot;,
+      IF(NOT(ISNUMBER(a)), &quot;Amount not a number&quot;,
+      IF(AND(p&lt;&gt;&quot;&quot;, NOT(ISNUMBER(p))), &quot;Check paid date&quot;,
+      IF(AND(p&lt;&gt;&quot;&quot;, p&lt;d), &quot;Paid before invoice date&quot;,
+      IF(COUNTIF(A2:A, n)&gt;1, &quot;Duplicate invoice #&quot;, &quot;OK&quot;))))))))))}</pre>
+  <p>A date pasted as text (<em>04/12/2026</em>) reads <em>Check invoice date</em> and is left out of every total until fixed, so it can't quietly lower DSO.</p>
+
+  <h2>2. Sales, receivables and DSO</h2>
+  <p>On a tab named <code>Report</code>, put <em>As of</em> in A1 with the date in B1 (2026-12-31), and <em>Days in period</em> in A2 with 90 in B2 (30 for a month, 365 for a year). Labels in A4:A11, formulas in B4:B11:</p>
+  <pre>B4 Sales in period:        =SUMIFS(Invoices!E2:E, Invoices!C2:C, &quot;&gt;&quot;&amp;B1-B2, Invoices!C2:C, &quot;&lt;=&quot;&amp;B1)
+B5 Receivables at as-of:   =SUMIFS(Invoices!E2:E, Invoices!C2:C, &quot;&lt;=&quot;&amp;B1, Invoices!F2:F, &quot;&quot;)+SUMIFS(Invoices!E2:E, Invoices!C2:C, &quot;&lt;=&quot;&amp;B1, Invoices!F2:F, &quot;&gt;&quot;&amp;B1)
+B6 DSO (days):             =IF(B4&lt;=0, &quot;No sales in period&quot;, ROUND(B5/B4*B2, 1))</pre>
+  <p><strong>Sales in period</strong> is every invoice dated in the 90 days up to the as-of date (October 3 to December 31 here, so 1001 from September and 1012 from January are left out). <strong>Receivables</strong> is every invoice dated on or before the as-of date that was either never paid or paid after it. The two <code>SUMIFS</code> are added because a blank paid date and a later paid date are two separate conditions.</p>
+
+  <h2>3. Past due, best possible DSO and days to pay</h2>
+  <pre>B7 Past due at as-of:      =SUMIFS(Invoices!E2:E, Invoices!C2:C, &quot;&lt;=&quot;&amp;B1, Invoices!D2:D, &quot;&lt;&quot;&amp;B1, Invoices!F2:F, &quot;&quot;)+SUMIFS(Invoices!E2:E, Invoices!C2:C, &quot;&lt;=&quot;&amp;B1, Invoices!D2:D, &quot;&lt;&quot;&amp;B1, Invoices!F2:F, &quot;&gt;&quot;&amp;B1)
+B8 Best possible DSO:      =IF(B4&lt;=0, &quot;&quot;, ROUND((B5-B7)/B4*B2, 1))
+B9 Avg days to pay:        =ARRAYFORMULA(LET(p, Invoices!F2:F, d, Invoices!C2:C, m, ISNUMBER(p)*ISNUMBER(d)*(p&gt;B1-B2)*(p&lt;=B1), IF(SUM(m)=0, &quot;None paid in period&quot;, ROUND(SUMPRODUCT(m, IFERROR(p-d, 0))/SUM(m), 1))))
+B10 Paid late:              =ARRAYFORMULA(LET(p, Invoices!F2:F, du, Invoices!D2:D, m, ISNUMBER(p)*ISNUMBER(du)*(p&gt;B1-B2)*(p&lt;=B1), SUMPRODUCT(m*(IFERROR(p-du, 0)&gt;0))&amp;&quot; of &quot;&amp;SUM(m)))
+B11 Problems:               =SUMPRODUCT((Invoices!G2:G&lt;&gt;&quot;&quot;)*(Invoices!G2:G&lt;&gt;&quot;OK&quot;))</pre>
+  <p>Wrapping the last two in <code>ARRAYFORMULA</code> matters: without it, <code>LET</code> only looks at the first row and returns <code>#VALUE!</code>. Results with the sample data:</p>
+  <table>
+    <tr><th>Sales in period</th><th>Receivables</th><th>DSO</th><th>Past due</th><th>Best possible DSO</th><th>Avg days to pay</th><th>Paid late</th><th>Problems</th></tr>
+    <tr><td>30,700.00</td><td>16,900.00</td><td>49.5</td><td>9,600.00</td><td>21.4</td><td>32.3</td><td>3 of 6</td><td>0</td></tr>
+  </table>
+  <p>On 30-day terms, a DSO of 49.5 says money takes about seven weeks to come in. The best possible DSO (21.4) is what it would be if the 9,600 past due (Atlas Movers 4,600 and Rivera Law 5,000) were collected; that gap is the part worth chasing. The six invoices paid in the period took 32.3 days on average and three of them came in after the due date.</p>
+
+  <h2>4. Per customer</h2>
+  <pre>D3 ={&quot;Customer&quot;; SORT(UNIQUE(FILTER(Invoices!B2:B, Invoices!B2:B&lt;&gt;&quot;&quot;)))}
+E3 ={&quot;Open at as-of&quot;; MAP(D4:D, LAMBDA(c, IF(c=&quot;&quot;, &quot;&quot;, SUMIFS(Invoices!E2:E, Invoices!B2:B, c, Invoices!C2:C, &quot;&lt;=&quot;&amp;$B$1, Invoices!F2:F, &quot;&quot;)+SUMIFS(Invoices!E2:E, Invoices!B2:B, c, Invoices!C2:C, &quot;&lt;=&quot;&amp;$B$1, Invoices!F2:F, &quot;&gt;&quot;&amp;$B$1))))}
+F3 ={&quot;Past due&quot;; MAP(D4:D, LAMBDA(c, IF(c=&quot;&quot;, &quot;&quot;, SUMIFS(Invoices!E2:E, Invoices!B2:B, c, Invoices!C2:C, &quot;&lt;=&quot;&amp;$B$1, Invoices!D2:D, &quot;&lt;&quot;&amp;$B$1, Invoices!F2:F, &quot;&quot;)+SUMIFS(Invoices!E2:E, Invoices!B2:B, c, Invoices!C2:C, &quot;&lt;=&quot;&amp;$B$1, Invoices!D2:D, &quot;&lt;&quot;&amp;$B$1, Invoices!F2:F, &quot;&gt;&quot;&amp;$B$1))))}
+G3 ={&quot;Avg days to pay&quot;; MAP(D4:D, LAMBDA(c, IF(c=&quot;&quot;, &quot;&quot;, IFERROR(ROUND(AVERAGE(FILTER(Invoices!F2:F-Invoices!C2:C, Invoices!B2:B=c, ISNUMBER(Invoices!F2:F), Invoices!F2:F&lt;=$B$1)), 1), &quot;None paid&quot;))))}
+H3 ={&quot;Oldest open (days)&quot;; MAP(D4:D, LAMBDA(c, IF(c=&quot;&quot;, &quot;&quot;, IFERROR(MAX(FILTER($B$1-Invoices!C2:C, Invoices!B2:B=c, Invoices!C2:C&lt;=$B$1, (Invoices!F2:F=&quot;&quot;)+(Invoices!F2:F&gt;$B$1))), &quot;&quot;))))}</pre>
+  <table>
+    <tr><th>Customer</th><th>Open at as-of</th><th>Past due</th><th>Avg days to pay</th><th>Oldest open (days)</th></tr>
+    <tr><td>Atlas Movers</td><td>7,200.00</td><td>4,600.00</td><td>None paid</td><td>58</td></tr>
+    <tr><td>Harbor Cafe</td><td>1,200.00</td><td>0.00</td><td>31</td><td>27</td></tr>
+    <tr><td>Lumen Studio</td><td>0.00</td><td>0.00</td><td>29</td><td></td></tr>
+    <tr><td>Pine Dental</td><td>3,500.00</td><td>0.00</td><td>37</td><td>21</td></tr>
+    <tr><td>Rivera Law</td><td>5,000.00</td><td>5,000.00</td><td>None paid</td><td>41</td></tr>
+  </table>
+  <p>Put <em>Receivables check</em> in I1 and this in J1, so a line with no customer name can't drop out of the table unnoticed:</p>
+  <pre>J1 =LET(t, SUMIFS(E4:E, D4:D, &quot;&lt;&gt;&quot;), IF(ROUND(t-B5, 2)=0, &quot;Agrees&quot;, &quot;Off by &quot;&amp;TEXT(B5-t, &quot;#,##0.00&quot;)))</pre>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Enter 2026-12-30 as Rivera Law's paid date on 1007. Receivables fall to 11,900, DSO to 34.9, past due to 4,600, average days to pay becomes 33.4 and paid late reads 4 of 7.</li>
+    <li>Paste 1009's invoice date as text. That line reads <em>Check invoice date</em>, Problems shows 1, sales drop to 29,500 and DSO to 47.9 until it is fixed.</li>
+    <li>Change 1007's number to 1006. Both lines read <em>Duplicate invoice #</em> and Problems shows 2.</li>
+    <li>Set the paid date of 1002 to 2026-10-01, before its invoice date. It reads <em>Paid before invoice date</em> and Problems shows 1.</li>
+    <li>Set B1 to 2026-11-30. DSO is 59.0 (14,300 open against 21,800 of sales), Harbor Cafe's 1,200 shows as past due because 1004 was due November 27 and paid December 1, and the average days to pay is 31.3 with 1 of 3 paid late.</li>
+    <li>Set B2 to 30. Sales are only December's 7,300, so DSO rises to 69.5 on the same 16,900 of receivables. Keep the period length fixed when you compare months.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>DSO looks too good.</strong> Cash sales or deposits are on the Invoices tab. DSO is about credit sales only.</li>
+    <li><strong>DSO jumps after a big invoice at month end.</strong> That's how the formula works: the invoice adds to both receivables and sales, but not yet paid. Look at the trend over several months, and at past due, not at one reading.</li>
+    <li><strong>A partly paid invoice.</strong> Split it into two lines, the paid part with its paid date and the rest open.</li>
+    <li><strong>#REF! in a column.</strong> Something is typed in the range a formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: chase the old ones with <a href="accounts-receivable-aging-report-google-sheets.html">an accounts receivable aging report</a>, keep invoices in one place with <a href="track-unpaid-invoices-google-sheets.html">an unpaid invoice tracker</a>, send each customer <a href="customer-statement-of-account-google-sheets.html">a statement of account</a>, and see what slow payers do to cash in <a href="13-week-cash-flow-forecast-google-sheets.html">a 13-week cash flow forecast</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="accounts-receivable-aging-report-google-sheets.html">How to Make an Accounts Receivable Aging Report in Google Sheets</a></li><li><a href="track-unpaid-invoices-google-sheets.html">How to Track Unpaid Invoices in Google Sheets</a></li><li><a href="cash-runway-burn-rate-google-sheets.html">How to Calculate Cash Runway and Burn Rate in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="days-sales-outstanding-dso-google-sheets.html">Guide: DSO</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
