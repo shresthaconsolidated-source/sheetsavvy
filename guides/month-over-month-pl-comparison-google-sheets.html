@@ -149,7 +149,7 @@ F3 ={&quot;Change %&quot;; MAP(A4:A, C4:C, D4:D, LAMBDA(c, t, l, IF(c=&quot;&quo
   <pre>G3 ={&quot;Look at&quot;; MAP(A4:A, B4:B, E4:E, F4:F, LAMBDA(c, ty, ch, p, IF(c=&quot;&quot;, &quot;&quot;,
       IF(OR(ABS(ch)&lt;$D$2, IF(ISNUMBER(p), ABS(p)&lt;$B$2, FALSE)), &quot;&quot;,
       IF(ty=&quot;Income&quot;, IF(ch&gt;0, &quot;Income up&quot;, &quot;Income down&quot;), IF(ch&gt;0, &quot;Cost up&quot;, &quot;Cost down&quot;))))))}
-L3 ={&quot;Biggest moves&quot;, &quot;Change&quot;; ARRAY_CONSTRAIN(SORT(FILTER({A4:A, E4:E}}, A4:A&lt;&gt;&quot;&quot;), ABS(FILTER(E4:E, A4:A&lt;&gt;&quot;&quot;)), FALSE), 3, 2)}</pre>
+L3 ={&quot;Biggest moves&quot;, &quot;Change&quot;; ARRAY_CONSTRAIN(SORT(FILTER({A4:A, E4:E}, A4:A&lt;&gt;&quot;&quot;), ABS(FILTER(E4:E, A4:A&lt;&gt;&quot;&quot;)), FALSE), 3, 2)}</pre>
   <p>A line is flagged only when it passes <em>both</em> thresholds, so a 70.00 rise in software (20.6%) stays quiet while a 900.00 rise in advertising doesn't. Write the percent test as <code>IF(ISNUMBER(p), …, FALSE)</code>, not <code>AND(ISNUMBER(p), ABS(p)&lt;…)</code>: <code>AND</code> evaluates every argument, so a <em>New</em> line gives <code>#VALUE!</code>.</p>
   <table>
     <tr><th>Category</th><th>Type</th><th>Dec 2026</th><th>Nov 2026</th><th>Change</th><th>Change %</th><th>Look at</th></tr>
