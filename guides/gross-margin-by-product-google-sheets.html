@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Gross Margin by Product Report in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Make a gross margin by product report in Google Sheets from a sales log and a product cost list: units, revenue, cost of goods sold, gross profit, margin and share of profit per SKU for any month, sorted by profit, with flags for low-margin and loss-making products and checks for unknown SKUs, text dates and missing costs. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/gross-margin-by-product-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Gross Margin by Product Report in Google Sheets" />
+  <meta property="og:description" content="Revenue, cost, gross profit, margin and share of profit per product for any month, sorted by profit, with low-margin flags and sales checks. 63.4% overall margin, one product below target. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to make a gross margin by product report in Google Sheets",
+  "description": "List each SKU with its unit cost on a Products tab and log sales (Date, SKU, Qty, Unit price, returns as negative quantity) on a Sales tab. A MAP Check column flags text dates, unknown SKUs, bad quantities and prices; Revenue and Cost columns multiply out OK lines. A Report tab takes a month and lists every SKU sold, sorted by gross profit, with units, revenue, cost, gross profit, margin, share of profit and a flag (No unit cost, Losing money, Below target). A summary gives revenue, cost of goods sold, gross profit, gross margin, a flag count, a problem count, a sales check and a costs check.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Products tab",
+      "text": "SKU, Product and Unit cost in A1:C1, one row per product."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Sales log",
+      "text": "Date, SKU, Qty and Unit price in A1:D1; returns are negative quantities. E1 uses MAP to flag Check date, SKU not in Products, Check qty or Check price; F1 and G1 work out revenue and cost for OK lines."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Per-product report",
+      "text": "On a Report tab put the month in B1 and the target margin in D1; A3 lists SKUs sold in the month sorted by gross profit, and B3:F3 add product name, units, revenue, cost and gross profit with SUMIFS."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Margin and flags",
+      "text": "G3 to I3 add margin, share of profit and a Look at flag: No unit cost, Losing money, No revenue or Below target."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Summary and checks",
+      "text": "K1:L8 show revenue, cost of goods sold, gross profit, gross margin, flagged products, problem lines, a sales check against every line dated in the month and a check for missing unit costs."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the difference between gross margin and gross profit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Gross profit is revenue minus the cost of the goods sold, in money. Gross margin is gross profit divided by revenue, as a percentage. In the sample, A3 prints made 51.00 of gross profit on 135.00 of revenue, a 37.8% margin."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I handle returns?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Enter a return as the same SKU and price with a negative quantity. It takes the revenue and the cost back out, so the product's margin stays right."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why doesn't the report match my P&L exactly?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "This sheet costs each sale at the unit cost on the Products tab. Your books may record actual purchase costs, shipping in, or stock adjustments. A small gap is normal; a large one usually means a unit cost is out of date or a sale is missing from the log."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a gross margin by product report in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep a sales log (date, SKU, quantity, unit price) and a product list with each item's unit cost. Revenue per line is quantity × price, cost is quantity × unit cost, and <code>SUMIFS</code> by SKU for the month gives revenue, cost of goods sold and gross profit per product. Margin is gross profit ÷ revenue. With the sample data, December revenue is 1,680.50, gross profit 1,065.30, an overall margin of 63.4%, and one product (A3 prints, 37.8%) sits below a 50% target.</p>
+  </div>
+
+  <h2>1. Products and unit costs</h2>
+  <p>On a tab named <code>Products</code>, put <em>SKU, Product, Unit cost</em> in A1:C1. Unit cost is what one unit costs you to buy or make.</p>
+  <table>
+    <tr><th>SKU</th><th>Product</th><th>Unit cost</th></tr>
+    <tr><td>P-100</td><td>Ceramic mug</td><td>4.20</td></tr>
+    <tr><td>P-200</td><td>Tote bag</td><td>3.10</td></tr>
+    <tr><td>P-300</td><td>Notebook</td><td>2.40</td></tr>
+    <tr><td>P-400</td><td>Soy candle</td><td>6.80</td></tr>
+    <tr><td>P-500</td><td>A3 print</td><td>2.40</td></tr>
+  </table>
+
+  <h2>2. The sales log</h2>
+  <p>On a tab named <code>Sales</code>, put <em>Date, SKU, Qty, Unit price</em> in A1:D1, one line per sale. A return is the same line with a negative quantity, so it takes both the revenue and the cost back out. Sample (12 lines):</p>
+  <table>
+    <tr><th>Date</th><th>SKU</th><th>Qty</th><th>Unit price</th></tr>
+    <tr><td>2026-11-30</td><td>P-100</td><td>10</td><td>14.00</td></tr>
+    <tr><td>2026-12-02</td><td>P-100</td><td>24</td><td>14.00</td></tr>
+    <tr><td>2026-12-04</td><td>P-200</td><td>30</td><td>9.00</td></tr>
+    <tr><td>2026-12-07</td><td>P-300</td><td>40</td><td>6.50</td></tr>
+    <tr><td>2026-12-09</td><td>P-400</td><td>12</td><td>24.00</td></tr>
+    <tr><td>2026-12-11</td><td>P-100</td><td>18</td><td>12.00</td></tr>
+    <tr><td>2026-12-14</td><td>P-500</td><td>25</td><td>4.00</td></tr>
+    <tr><td>2026-12-16</td><td>P-200</td><td>-2</td><td>9.00</td></tr>
+    <tr><td>2026-12-18</td><td>P-400</td><td>8</td><td>12.00</td></tr>
+    <tr><td>2026-12-21</td><td>P-300</td><td>15</td><td>6.50</td></tr>
+    <tr><td>2026-12-23</td><td>P-500</td><td>10</td><td>3.50</td></tr>
+    <tr><td>2027-01-02</td><td>P-200</td><td>5</td><td>9.00</td></tr>
+  </table>
+  <p>E1 checks every line, and F1 and G1 work out revenue and cost only for lines that read OK:</p>
+  <pre>={&quot;Check&quot;; MAP(A2:A, B2:B, C2:C, D2:D, LAMBDA(d, s, q, p, IF(AND(d=&quot;&quot;, s=&quot;&quot;, q=&quot;&quot;, p=&quot;&quot;), &quot;&quot;,
+      IF(NOT(ISNUMBER(d)), &quot;Check date&quot;,
+      IF(ISNA(MATCH(s, Products!A2:A, 0)), &quot;SKU not in Products&quot;,
+      IF(OR(NOT(ISNUMBER(q)), q=0), &quot;Check qty&quot;,
+      IF(OR(NOT(ISNUMBER(p)), p&lt;0), &quot;Check price&quot;, &quot;OK&quot;)))))))}
+F1 ={&quot;Revenue&quot;; MAP(C2:C, D2:D, E2:E, LAMBDA(q, p, k, IF(k=&quot;OK&quot;, q*p, &quot;&quot;)))}
+G1 ={&quot;Cost&quot;; MAP(B2:B, C2:C, E2:E, LAMBDA(s, q, k, IF(k=&quot;OK&quot;, q*XLOOKUP(s, Products!A2:A, Products!C2:C), &quot;&quot;)))}</pre>
+  <p>An SKU typed differently from the product list (P-60 for P-600, a space at the end) reads <em>SKU not in Products</em> instead of quietly dropping out of the report.</p>
+
+  <h2>3. Margin per product for a month</h2>
+  <p>On a tab named <code>Report</code>, put <em>Month</em> in A1 and the first day of the month in B1 (2026-12-01). Put <em>Target margin</em> in C1 and 50% in D1. Then, in row 3:</p>
+  <pre>A3 =LET(s, UNIQUE(FILTER(Sales!B2:B, Sales!E2:E=&quot;OK&quot;, Sales!A2:A&gt;=$B$1, Sales!A2:A&lt;=EOMONTH($B$1, 0))),
+       gp, MAP(s, LAMBDA(x, SUMIFS(Sales!F2:F, Sales!B2:B, x, Sales!A2:A, &quot;&gt;=&quot;&amp;$B$1, Sales!A2:A, &quot;&lt;=&quot;&amp;EOMONTH($B$1, 0))
+                          - SUMIFS(Sales!G2:G, Sales!B2:B, x, Sales!A2:A, &quot;&gt;=&quot;&amp;$B$1, Sales!A2:A, &quot;&lt;=&quot;&amp;EOMONTH($B$1, 0)))),
+       {&quot;SKU&quot;; SORT(s, gp, FALSE)})
+B3 ={&quot;Product&quot;; MAP(A4:A, LAMBDA(s, IF(s=&quot;&quot;, &quot;&quot;, XLOOKUP(s, Products!A2:A, Products!B2:B))))}
+C3 ={&quot;Units&quot;; MAP(A4:A, LAMBDA(s, IF(s=&quot;&quot;, &quot;&quot;, SUMIFS(Sales!C2:C, Sales!B2:B, s, Sales!E2:E, &quot;OK&quot;, Sales!A2:A, &quot;&gt;=&quot;&amp;$B$1, Sales!A2:A, &quot;&lt;=&quot;&amp;EOMONTH($B$1, 0)))))}
+D3 ={&quot;Revenue&quot;; MAP(A4:A, LAMBDA(s, IF(s=&quot;&quot;, &quot;&quot;, SUMIFS(Sales!F2:F, Sales!B2:B, s, Sales!A2:A, &quot;&gt;=&quot;&amp;$B$1, Sales!A2:A, &quot;&lt;=&quot;&amp;EOMONTH($B$1, 0)))))}
+E3 ={&quot;Cost&quot;; MAP(A4:A, LAMBDA(s, IF(s=&quot;&quot;, &quot;&quot;, SUMIFS(Sales!G2:G, Sales!B2:B, s, Sales!A2:A, &quot;&gt;=&quot;&amp;$B$1, Sales!A2:A, &quot;&lt;=&quot;&amp;EOMONTH($B$1, 0)))))}
+F3 ={&quot;Gross profit&quot;; MAP(A4:A, D4:D, E4:E, LAMBDA(s, r, c, IF(s=&quot;&quot;, &quot;&quot;, r-c)))}</pre>
+  <p>A3 lists every SKU sold in the month, sorted by gross profit, biggest first. Every formula uses B1 to <code>EOMONTH(B1, 0)</code>, so changing B1 to another month redoes the whole report.</p>
+
+  <h2>4. Margin, share of profit and flags</h2>
+  <pre>G3 ={&quot;Margin&quot;; MAP(A4:A, D4:D, F4:F, LAMBDA(s, r, g, IF(s=&quot;&quot;, &quot;&quot;, IF(r=0, &quot;No revenue&quot;, g/r))))}
+H3 ={&quot;Share of profit&quot;; MAP(A4:A, F4:F, LAMBDA(s, g, IF(s=&quot;&quot;, &quot;&quot;, g/SUM(F4:F))))}
+I3 ={&quot;Look at&quot;; MAP(A4:A, F4:F, G4:G, LAMBDA(s, g, m, IF(s=&quot;&quot;, &quot;&quot;,
+      IF(NOT(N(XLOOKUP(s, Products!A2:A, Products!C2:C))&gt;0), &quot;No unit cost&quot;,
+      IF(g&lt;0, &quot;Losing money&quot;,
+      IF(NOT(ISNUMBER(m)), &quot;No revenue&quot;,
+      IF(m&lt;$D$1, &quot;Below target&quot;, &quot;&quot;)))))))}</pre>
+  <p>Format G4:H as percent. With the sample data:</p>
+  <table>
+    <tr><th>SKU</th><th>Product</th><th>Units</th><th>Revenue</th><th>Cost</th><th>Gross profit</th><th>Margin</th><th>Share of profit</th><th>Look at</th></tr>
+    <tr><td>P-100</td><td>Ceramic mug</td><td>42</td><td>552.00</td><td>176.40</td><td>375.60</td><td>68.0%</td><td>35.3%</td><td></td></tr>
+    <tr><td>P-400</td><td>Soy candle</td><td>20</td><td>384.00</td><td>136.00</td><td>248.00</td><td>64.6%</td><td>23.3%</td><td></td></tr>
+    <tr><td>P-300</td><td>Notebook</td><td>55</td><td>357.50</td><td>132.00</td><td>225.50</td><td>63.1%</td><td>21.2%</td><td></td></tr>
+    <tr><td>P-200</td><td>Tote bag</td><td>28</td><td>252.00</td><td>86.80</td><td>165.20</td><td>65.6%</td><td>15.5%</td><td></td></tr>
+    <tr><td>P-500</td><td>A3 print</td><td>35</td><td>135.00</td><td>84.00</td><td>51.00</td><td>37.8%</td><td>4.8%</td><td>Below target</td></tr>
+  </table>
+  <p>The candle line shows why per-product margin matters: 8 candles went out at 12.00 on 18 December instead of 24.00, and its margin is still 64.6% only because the full-price sales carry it. A3 prints make 4.8% of the profit on 8% of the revenue; at 2.40 a unit, a 4.00 print leaves 40% and the 3.50 sale leaves 31%.</p>
+
+  <h2>5. Summary and checks</h2>
+  <p>Labels in K1:K8, formulas in L1:L8:</p>
+  <pre>L1 Revenue:            =SUM(D4:D)
+L2 Cost of goods sold: =SUM(E4:E)
+L3 Gross profit:       =L1-L2
+L4 Gross margin:       =IF(L1=0, &quot;&quot;, L3/L1)
+L5 Look at:            =COUNTIF(I4:I, &quot;?*&quot;)
+L6 Problems:           =SUMPRODUCT((Sales!E2:E&lt;&gt;&quot;&quot;)*(Sales!E2:E&lt;&gt;&quot;OK&quot;))
+L7 Sales check:        =LET(t, SUMPRODUCT(ISNUMBER(Sales!A2:A)*(Sales!A2:A&gt;=B1)*(Sales!A2:A&lt;=EOMONTH(B1, 0)),
+                                       IFERROR(Sales!C2:C*Sales!D2:D, 0)),
+                         IF(ROUND(t-L1, 2)=0, &quot;Agrees&quot;, &quot;Off by &quot;&amp;TEXT(t-L1, &quot;#,##0.00&quot;)))
+L8 Costs check:        =IF(COUNTIFS(Products!C2:C, &quot;&lt;=0&quot;, Products!A2:A, &quot;&lt;&gt;&quot;)
+                          +SUMPRODUCT((Products!A2:A&lt;&gt;&quot;&quot;)*NOT(ISNUMBER(Products!C2:C)))=0, &quot;OK&quot;, &quot;Missing unit cost&quot;)</pre>
+  <p>With the sample data: revenue 1,680.50, cost of goods sold 615.20, gross profit 1,065.30, gross margin 63.4%, look at 1, problems 0, sales check <em>Agrees</em>, costs check <em>OK</em>. The sales check multiplies out every line dated in the month, including lines the Check column rejected, so a bad line can't quietly change revenue.</p>
+  <p>Month-end use: compare L1 with product sales on your <a href="profit-and-loss-statement-google-sheets.html">profit and loss statement</a> for the same month. If the P&amp;L uses actual purchase costs and this sheet uses standard unit costs, the two cost lines will differ a little; a big gap usually means a unit cost on the Products tab is out of date.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add a sale of 5 × <em>P-600</em> at 10.00 on 24 December, an SKU that isn't on the Products tab. It reads <em>SKU not in Products</em>, Problems shows 1 and the sales check reads <em>Off by 50.00</em>.</li>
+    <li>Paste the 16 December tote bag return date as text (<em>16.12.2026</em>). It reads <em>Check date</em> and Problems shows 1; the return drops out, so tote bags show 30 units and 270.00 until the date is fixed.</li>
+    <li>Change the target in D1 to 35%. A3 prints (37.8%) are no longer flagged and Look at shows 0.</li>
+    <li>Clear prints at 60 × 0.50 on 23 December instead of 10 × 3.50. A3 prints show 130.00 revenue, 204.00 cost and <em>Losing money</em>, and the overall margin falls to 56.1%.</li>
+    <li>Delete the candle's unit cost. Its cost drops to 0, its margin jumps to 100% and it reads <em>No unit cost</em>; the costs check reads <em>Missing unit cost</em>.</li>
+    <li>Set B1 to 2026-11-01. Only the 30 November mug sale counts: 140.00 revenue, 42.00 cost, 70.0% margin.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Unit costs change during the year.</strong> This sheet uses one cost per SKU, so last year's sales are re-costed at today's price. Before you change a cost, copy the month's report as values, or add a Unit cost column on the Sales tab and fill it at the time of sale.</li>
+    <li><strong>Discounts and shipping.</strong> Enter the price actually charged after discounts. Shipping charged to customers is not product revenue; keep it out of this log or give it its own SKU with a unit cost of what you paid the carrier.</li>
+    <li><strong>Margin vs markup.</strong> A 50% margin is a 100% markup. See <a href="markup-vs-margin-calculator-google-sheets.html">markup vs margin</a> if your prices are set as cost plus a percentage.</li>
+    <li><strong>#REF! in a column.</strong> Something is typed in the range a formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: keep stock and unit costs current with <a href="inventory-tracker-google-sheets.html">an inventory tracker</a>, see what margin you need to cover fixed costs with <a href="break-even-calculator-google-sheets.html">a break-even calculator</a>, and compare months with <a href="month-over-month-pl-comparison-google-sheets.html">a month-over-month P&amp;L</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="markup-vs-margin-calculator-google-sheets.html">How to Calculate Markup vs Margin in Google Sheets</a></li><li><a href="inventory-tracker-google-sheets.html">How to Make an Inventory Tracker in Google Sheets</a></li><li><a href="project-profitability-google-sheets.html">How to Track Project Profitability in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="gross-margin-by-product-google-sheets.html">Guide: gross margin by product</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
