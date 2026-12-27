@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Budget Variance Report in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Compare budget vs actual for any period in Google Sheets: a 12-month budget by category, actuals from your transactions, variance where positive always means better, variance %, a Worse than budget flag above your threshold, profit variance, a books check and the biggest overspend. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/budget-variance-report-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Budget Variance Report in Google Sheets" />
+  <meta property="og:description" content="Set two dates and see every category's budget, actual, variance and a flag for anything more than 10% worse than plan, with profit variance and a check that every transaction made it in. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make a budget variance report in Google Sheets",
+    "description": "Keep a Budget tab with one row per category, its type (Income or Expense) and twelve monthly columns whose headers are the first day of each month. Log actuals on a Transactions tab with Date, Description, Category and Amount plus a check column. A Report tab takes From and To dates and a flag threshold, lists the categories with FILTER, sums the budget for the period with SUMPRODUCT over the month headers, sums actuals with SUMIFS, and shows variance (positive = better than budget for both income and expense), variance % and a flag: On budget, Better than budget, Worse than budget or No budget. A summary gives income, expense and profit budget vs actual, profit variance, the count worse than budget, problems in the period, a books check and the biggest overspend.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Budget tab", "text": "Put Category, Type and the first day of each month (2026-01-01 to 2026-12-01) in A1:N1, then one row per category with its budget for each month."},
+      {"@type": "HowToStep", "name": "Transactions tab", "text": "Log Date, Description, Category and Amount (always positive) in A:D. E1 checks each line: No category, Not in budget, Check amount or OK."},
+      {"@type": "HowToStep", "name": "Report period", "text": "On a Report tab type From in B1, To in B2 and the flag threshold (10%) in B3. FILTER in A5 lists the categories and types from the Budget tab."},
+      {"@type": "HowToStep", "name": "Budget, actual and variance", "text": "MAP with SUMPRODUCT sums the budget months inside the period, MAP with SUMIFS sums the actuals, and ARRAYFORMULA gives variance (actual minus budget for income, budget minus actual for expenses), variance % and the flag."},
+      {"@type": "HowToStep", "name": "Summary", "text": "J1 to J11 show income, expense and profit budget vs actual, profit variance, categories worse than budget, problems in the period, a books check and the biggest overspend."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is a favourable and unfavourable variance?", "acceptedAnswer": {"@type": "Answer", "text": "Favourable means the result helps profit: income above budget or an expense below budget. Unfavourable is the opposite. Showing both as a positive number when it's good, and negative when it's bad, lets you read the variance column without checking whether the line is income or an expense."}},
+      {"@type": "Question", "name": "What variance is worth looking at?", "acceptedAnswer": {"@type": "Answer", "text": "Many owners use 10% of the budget, plus a minimum dollar amount so a $40 overrun on a $300 line doesn't take your time. Set the percentage in one cell and add a dollar floor if small lines keep getting flagged."}},
+      {"@type": "Question", "name": "How is this different from a personal monthly budget?", "acceptedAnswer": {"@type": "Answer", "text": "A personal budget tracks what's left to spend this month. A business variance report compares a plan for income and expenses over any period (a month, a quarter, year to date), shows profit vs plan and explains which lines caused the gap."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a budget variance report in Google Sheets</h1>
+  <p class="muted">Updated 27 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep the year's budget on a <code>Budget</code> tab (one row per category, one column per month), log actuals on a <code>Transactions</code> tab, and build a <code>Report</code> tab with a From date and a To date. <code>SUMPRODUCT</code> adds up the budget months inside the period, <code>SUMIFS</code> adds up the actuals, and the variance is shown so that positive always means better than budget. Anything more than 10% worse is flagged, and a books check confirms every transaction in the period made it into the report.</p>
+  </div>
+
+  <h2>1. The budget</h2>
+  <p>On a tab named <code>Budget</code>, put <em>Category</em> in A1, <em>Type</em> in B1 and the first day of each month in C1:N1 (2026-01-01, 2026-02-01 … 2026-12-01; format them as <em>mmm</em> if you like, they must stay real dates). One row per category, Type is <em>Income</em> or <em>Expense</em>. A small agency's plan:</p>
+  <table>
+    <tr><th>Category</th><th>Type</th><th>Jan … Nov (each)</th><th>Dec</th></tr>
+    <tr><td>Sales</td><td>Income</td><td>10,000</td><td>12,000</td></tr>
+    <tr><td>Rent</td><td>Expense</td><td>2,000</td><td>2,000</td></tr>
+    <tr><td>Payroll</td><td>Expense</td><td>4,500</td><td>4,500</td></tr>
+    <tr><td>Software</td><td>Expense</td><td>300</td><td>300</td></tr>
+    <tr><td>Marketing</td><td>Expense</td><td>800</td><td>1,500</td></tr>
+    <tr><td>Travel</td><td>Expense</td><td>400</td><td>400</td></tr>
+  </table>
+
+  <h2>2. The actuals</h2>
+  <p>On a tab named <code>Transactions</code>, put <em>Date, Description, Category, Amount</em> in A1:D1. Amounts are always positive; the Budget tab already knows which categories are income. December's lines: rent 2,000, software 120 and 220, client A 6,500, Facebook ads 1,900, payroll 4,500, client B 4,200, train 150 (plus November's lines above them). One check column:</p>
+  <pre>E1 ={"Check"; ARRAYFORMULA(IF(A2:A="", "",
+      IF(C2:C="", "No category",
+      IF(COUNTIF(Budget!A2:A, C2:C)=0, "Not in budget",
+      IF(IF(ISNUMBER(D2:D), D2:D, 0)&lt;=0, "Check amount", "OK")))))}</pre>
+  <p>If your transactions already live in a bookkeeping sheet, point the formulas below at that tab instead.</p>
+
+  <h2>3. The report</h2>
+  <p>On a tab named <code>Report</code>: <em>From</em> 2026-12-01 in B1, <em>To</em> 2026-12-31 in B2, the flag threshold 10% in B3, and the headers <em>Category, Type, Budget, Actual, Variance, Var %, Flag</em> in A4:G4. Then one formula per column in row 5:</p>
+  <pre>A5 =FILTER(Budget!A2:B, Budget!A2:A&lt;&gt;"")
+C5 =MAP(A5:A, LAMBDA(c, IF(c="", "",
+      SUMPRODUCT((Budget!A2:A100=c)*(Budget!C1:N1&gt;=B1)*(Budget!C1:N1&lt;=B2)*Budget!C2:N100))))
+D5 =MAP(A5:A, LAMBDA(c, IF(c="", "",
+      SUMIFS(Transactions!D2:D, Transactions!C2:C, c,
+             Transactions!A2:A, "&gt;="&amp;B1, Transactions!A2:A, "&lt;="&amp;B2))))
+E5 =ARRAYFORMULA(IF(A5:A="", "", IF(B5:B="Income", D5:D-C5:C, C5:C-D5:D)))
+F5 =ARRAYFORMULA(IF(A5:A="", "", IF(C5:C=0, "", E5:E/C5:C)))
+G5 =ARRAYFORMULA(IF(A5:A="", "", IF(C5:C=0, IF(D5:D=0, "On budget", "No budget"),
+      IF(ABS(E5:E)/C5:C&lt;=B3, "On budget",
+      IF(E5:E&gt;0, "Better than budget", "Worse than budget")))))</pre>
+  <p>Format F as a percentage. The SUMPRODUCT keeps only the month columns whose header date falls between From and To, so the same report works for a month, a quarter or year to date. Widen the 100 if you have more categories.</p>
+  <table>
+    <tr><th>Category</th><th>Type</th><th>Budget</th><th>Actual</th><th>Variance</th><th>Var %</th><th>Flag</th></tr>
+    <tr><td>Sales</td><td>Income</td><td>12,000</td><td>10,700</td><td>−1,300</td><td>−10.8%</td><td>Worse than budget</td></tr>
+    <tr><td>Rent</td><td>Expense</td><td>2,000</td><td>2,000</td><td>0</td><td>0.0%</td><td>On budget</td></tr>
+    <tr><td>Payroll</td><td>Expense</td><td>4,500</td><td>4,500</td><td>0</td><td>0.0%</td><td>On budget</td></tr>
+    <tr><td>Software</td><td>Expense</td><td>300</td><td>340</td><td>−40</td><td>−13.3%</td><td>Worse than budget</td></tr>
+    <tr><td>Marketing</td><td>Expense</td><td>1,500</td><td>1,900</td><td>−400</td><td>−26.7%</td><td>Worse than budget</td></tr>
+    <tr><td>Travel</td><td>Expense</td><td>400</td><td>150</td><td>250</td><td>62.5%</td><td>Better than budget</td></tr>
+  </table>
+
+  <h2>4. The summary</h2>
+  <p>Labels in I1:I11, values in J:</p>
+  <pre>J1  Income budget:      =SUMIFS(C5:C, B5:B, "Income")
+J2  Income actual:      =SUMIFS(D5:D, B5:B, "Income")
+J3  Expense budget:     =SUMIFS(C5:C, B5:B, "Expense")
+J4  Expense actual:     =SUMIFS(D5:D, B5:B, "Expense")
+J5  Profit budget:      =J1-J3
+J6  Profit actual:      =J2-J4
+J7  Profit variance:    =J6-J5
+J8  Worse than budget:  =COUNTIF(G5:G, "Worse than budget")
+J9  Problems in period: =COUNTIFS(Transactions!A2:A, "&gt;="&amp;B1, Transactions!A2:A, "&lt;="&amp;B2, Transactions!E2:E, "&lt;&gt;OK")
+J10 Books check:        =LET(t, SUMIFS(Transactions!D2:D, Transactions!A2:A, "&gt;="&amp;B1, Transactions!A2:A, "&lt;="&amp;B2),
+                          IF(ROUND(t-SUM(D5:D), 2)=0, "All in report", TEXT(t-SUM(D5:D), "#,##0.00")&amp;" not in report"))
+J11 Biggest overspend:  =IFERROR(INDEX(SORT(FILTER({A5:A, E5:E}, B5:B="Expense", E5:E&lt;0), 2, TRUE), 1, 1), "None")</pre>
+  <table>
+    <tr><th>Profit budget</th><th>Profit actual</th><th>Profit variance</th><th>Worse</th><th>Problems</th><th>Books check</th><th>Biggest overspend</th></tr>
+    <tr><td>3,300</td><td>1,810</td><td>−1,490</td><td>3</td><td>0</td><td>All in report</td><td>Marketing</td></tr>
+  </table>
+  <p>The 1,490 profit gap has two causes you can read straight off the table: sales came in 1,300 short and marketing ran 400 over, partly offset by 250 saved on travel.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Change From to 2026-11-01. Every budget becomes November plus December (sales 22,000, marketing 2,300), sales improves to −6.8% and turns <em>On budget</em>, marketing stays <em>Worse than budget</em> at −10.9%, and the count drops to 1. One bad month looks smaller over a quarter.</li>
+    <li>Set the threshold in B3 to 15%. Sales (−10.8%) and software (−13.3%) turn <em>On budget</em>; only marketing stays flagged.</li>
+    <li>Type <em>Marketng</em> on the Facebook ads line. That line reads <em>Not in budget</em>, problems shows 1, the books check reads <em>1,900.00 not in report</em>, and marketing falsely shows <em>Better than budget</em> at 0 actual. The books check is what tells you the good news isn't real.</li>
+    <li>Add a <em>Consulting</em> row to the Budget tab with no amounts and a 600 advisor line in December. Consulting reads <em>No budget</em>, profit variance widens to −2,090 and it becomes the biggest overspend.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Budget shows 0 for every category.</strong> The month headers are text, not dates. Retype them as 2026-01-01 and so on, then format them as <em>mmm</em>.</li>
+    <li><strong>Small lines keep getting flagged.</strong> A 40 overrun on a 300 line is 13%. Add a dollar floor to G5: replace <code>ABS(E5:E)/C5:C&lt;=B3</code> with <code>(ABS(E5:E)/C5:C&lt;=B3)+(ABS(E5:E)&lt;100)</code>.</li>
+    <li><strong>Refunds and credits.</strong> Refunds you give customers work best as their own <em>Refunds</em> expense row in the budget. For a refund you receive on a cost, reduce the original line instead. The check column rejects negative amounts on purpose.</li>
+    <li><strong>#REF! in A5 or C5:G5.</strong> Something is typed in the range the formula spills into. Clear the cells below it.</li>
+  </ul>
+  <p>Next steps: build the monthly <a href="profit-and-loss-statement-google-sheets.html">profit and loss statement</a> from the same transactions, and look ahead with a <a href="13-week-cash-flow-forecast-google-sheets.html">13-week cash flow forecast</a>. For a household-style plan with money left to spend, see the <a href="budget-vs-actual-google-sheets.html">monthly budget vs actual guide</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="profit-and-loss-statement-google-sheets.html">How to Make a Monthly Profit and Loss Statement in Google Sheets</a></li><li><a href="budget-vs-actual-google-sheets.html">How to Make a Monthly Budget vs Actual in Google Sheets</a></li><li><a href="13-week-cash-flow-forecast-google-sheets.html">How to Build a 13-Week Cash Flow Forecast in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="budget-variance-report-google-sheets.html">Guide: budget variance</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
