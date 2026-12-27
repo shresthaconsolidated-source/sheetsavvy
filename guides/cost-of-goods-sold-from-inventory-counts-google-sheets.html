@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Calculate Cost of Goods Sold from Inventory Counts in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Calculate monthly cost of goods sold in Google Sheets from purchases and month-end inventory counts: opening plus purchases minus closing, gross margin per month, and checks for missing counts, non-month-end dates, duplicate invoices, text dates, negative COGS and margin swings. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/cost-of-goods-sold-from-inventory-counts-google-sheets.html" />
+  <meta property="og:title" content="How to Calculate Cost of Goods Sold from Inventory Counts in Google Sheets" />
+  <meta property="og:description" content="Opening plus purchases minus closing for every month, gross margin, and checks that catch bad counts. 49,500 COGS on 121,000 sales, 59.1% margin. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to calculate cost of goods sold from inventory counts in Google Sheets",
+  "description": "Record stock purchases on a Purchases tab, sales on a Sales tab and month-end inventory counts on a Counts tab, each with a MAP Check column. A Report tab takes a first month end and a number of months, then shows for each month the opening count, purchases, closing count, cost of goods sold (opening + purchases - closing), sales, gross margin and a Look at flag for missing counts, negative COGS and margin swings. A summary gives total COGS, purchases, sales, gross margin on counted months, months needing a count, problem lines and a purchases check.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Purchases, sales and counts",
+      "text": "Purchases tab Date/Supplier/Amount (supplier credits negative), Sales tab Date/Amount, Counts tab Count date/Inventory value; each gets a MAP Check column."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Months",
+      "text": "On a Report tab put the first month end in B1 and the number of months in D1; A3 lists the month ends with MAP, SEQUENCE and EOMONTH."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Opening, purchases, closing",
+      "text": "B, C and D use XLOOKUP on OK counts for the previous and current month end and SUMIFS for purchases dated in the month."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "COGS and margin",
+      "text": "E is opening + purchases - closing, F is sales for the month, G is gross margin and H flags Missing count, Negative COGS or a margin swing larger than F1 from the median."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Summary and checks",
+      "text": "I1:J7 show total COGS, purchases, sales, gross margin on counted months, months needing a count, problem lines and a purchases check."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why calculate COGS from counts instead of each sale?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Many small shops, cafes and makers don't track the cost of every item sold. If you count the stock at each month end, cost of goods sold is simply what you had at the start, plus what you bought, minus what is left. This is the periodic method, and it only needs three numbers a month."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does a margin swing usually mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Usually a counting error, not a real change in the business. A count that is too high lowers that month's COGS and raises the next month's by the same amount, so two neighbouring months swing in opposite directions. Recount or check the count sheet before you trust either month."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I tie this to my books?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Each month, the closing count is the inventory balance on the balance sheet and the COGS in column E is the cost of goods sold line on the profit and loss. Post an adjusting entry for the difference between the inventory account and the count. Your accountant can confirm the method suits your business."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to calculate cost of goods sold from inventory counts in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> if you count your stock at every month end, cost of goods sold for the month is <em>opening inventory + purchases − closing inventory</em>. Look up the two counts with <code>XLOOKUP</code>, add the month's purchases with <code>SUMIFS</code>, and divide by sales for the gross margin. With the sample data, six months of sales of 121,000.00 cost 49,500.00, a gross margin of 59.1%.</p>
+  </div>
+
+  <h2>1. Purchases, sales and counts</h2>
+  <p>Three tabs. On <code>Purchases</code>, put <em>Date, Supplier, Amount</em> in A1:C1: every stock purchase, with supplier credits and returns as negative amounts. Leave out rent, wages and other running costs; only goods you resell or turn into products belong here. Sample (13 lines):</p>
+  <table>
+    <tr><th>Date</th><th>Supplier</th><th>Amount</th></tr>
+    <tr><td>2026-07-05</td><td>Northwind Supply</td><td>4,200.00</td></tr>
+    <tr><td>2026-07-19</td><td>Harbor Goods</td><td>2,800.00</td></tr>
+    <tr><td>2026-08-03</td><td>Northwind Supply</td><td>5,100.00</td></tr>
+    <tr><td>2026-08-21</td><td>Harbor Goods</td><td>3,600.00</td></tr>
+    <tr><td>2026-09-06</td><td>Northwind Supply</td><td>4,400.00</td></tr>
+    <tr><td>2026-09-22</td><td>Harbor Goods</td><td>2,900.00</td></tr>
+    <tr><td>2026-09-25</td><td>Harbor Goods</td><td>-300.00</td></tr>
+    <tr><td>2026-10-04</td><td>Northwind Supply</td><td>5,600.00</td></tr>
+    <tr><td>2026-10-20</td><td>Harbor Goods</td><td>3,200.00</td></tr>
+    <tr><td>2026-11-02</td><td>Northwind Supply</td><td>6,300.00</td></tr>
+    <tr><td>2026-11-18</td><td>Harbor Goods</td><td>4,100.00</td></tr>
+    <tr><td>2026-12-01</td><td>Northwind Supply</td><td>3,900.00</td></tr>
+    <tr><td>2026-12-15</td><td>Harbor Goods</td><td>2,700.00</td></tr>
+  </table>
+  <p>On <code>Sales</code>, put <em>Date, Amount</em> in A1:B1 (one line per month or per day, both work). On <code>Counts</code>, put <em>Count date, Inventory value</em> in A1:B1, the value of the stock on hand at cost on each month end, starting with the month before the first report month:</p>
+  <table>
+    <tr><th>Date</th><th>Amount</th></tr>
+    <tr><td>2026-07-31</td><td>18,000.00</td></tr>
+    <tr><td>2026-08-31</td><td>17,500.00</td></tr>
+    <tr><td>2026-09-30</td><td>18,500.00</td></tr>
+    <tr><td>2026-10-31</td><td>19,000.00</td></tr>
+    <tr><td>2026-11-30</td><td>22,000.00</td></tr>
+    <tr><td>2026-12-31</td><td>26,000.00</td></tr>
+  </table>
+  <table>
+    <tr><th>Count date</th><th>Inventory value</th></tr>
+    <tr><td>2026-06-30</td><td>12,000.00</td></tr>
+    <tr><td>2026-07-31</td><td>11,500.00</td></tr>
+    <tr><td>2026-08-31</td><td>13,200.00</td></tr>
+    <tr><td>2026-09-30</td><td>12,800.00</td></tr>
+    <tr><td>2026-10-31</td><td>14,000.00</td></tr>
+    <tr><td>2026-11-30</td><td>15,500.00</td></tr>
+    <tr><td>2026-12-31</td><td>11,000.00</td></tr>
+  </table>
+  <p>Each tab gets a check column. Only lines that read OK are used:</p>
+  <pre>D1 ={&quot;Check&quot;; MAP(A2:A, B2:B, C2:C, LAMBDA(d, s, a, IF(AND(d=&quot;&quot;, s=&quot;&quot;, a=&quot;&quot;), &quot;&quot;, IF(NOT(ISNUMBER(d)), &quot;Check date&quot;, IF(s=&quot;&quot;, &quot;No supplier&quot;, IF(NOT(ISNUMBER(a)), &quot;Amount not a number&quot;, IF(COUNTIFS(A2:A, d, B2:B, s, C2:C, a)&gt;1, &quot;Possible duplicate&quot;, &quot;OK&quot;)))))))}
+C1 ={&quot;Check&quot;; MAP(A2:A, B2:B, LAMBDA(d, a, IF(AND(d=&quot;&quot;, a=&quot;&quot;), &quot;&quot;, IF(NOT(ISNUMBER(d)), &quot;Check date&quot;, IF(NOT(ISNUMBER(a)), &quot;Amount not a number&quot;, &quot;OK&quot;)))))}
+C1 ={&quot;Check&quot;; MAP(A2:A, B2:B, LAMBDA(d, v, IF(AND(d=&quot;&quot;, v=&quot;&quot;), &quot;&quot;, IF(NOT(ISNUMBER(d)), &quot;Check date&quot;, IF(d&lt;&gt;EOMONTH(d, 0), &quot;Not a month end&quot;, IF(NOT(ISNUMBER(v)), &quot;Value not a number&quot;, IF(v&lt;0, &quot;Negative value&quot;, IF(COUNTIF(A2:A, d)&gt;1, &quot;Two counts for one date&quot;, &quot;OK&quot;))))))))}</pre>
+  <p>The counts check insists on a month-end date and one count per date, because the report looks counts up by exact month end.</p>
+
+  <h2>2. Months, opening, purchases and closing</h2>
+  <p>On a tab named <code>Report</code>, put <em>From month end</em> in A1 and 2026-07-31 in B1, <em>Months</em> in C1 and 6 in D1, <em>Margin swing</em> in E1 and 10% in F1. Then, in row 3:</p>
+  <pre>A3 ={&quot;Month end&quot;; MAP(SEQUENCE(D1, 1, 0), LAMBDA(i, EOMONTH(B1, i)))}
+B3 ={&quot;Opening&quot;; MAP(A4:A, LAMBDA(m, IF(m=&quot;&quot;, &quot;&quot;, XLOOKUP(EOMONTH(m, -1), FILTER(Counts!A2:A, Counts!C2:C=&quot;OK&quot;), FILTER(Counts!B2:B, Counts!C2:C=&quot;OK&quot;), &quot;No count&quot;))))}
+C3 ={&quot;Purchases&quot;; MAP(A4:A, LAMBDA(m, IF(m=&quot;&quot;, &quot;&quot;, SUMIFS(Purchases!C2:C, Purchases!D2:D, &quot;OK&quot;, Purchases!A2:A, &quot;&gt;&quot;&amp;EOMONTH(m, -1), Purchases!A2:A, &quot;&lt;=&quot;&amp;m))))}
+D3 ={&quot;Closing&quot;; MAP(A4:A, LAMBDA(m, IF(m=&quot;&quot;, &quot;&quot;, XLOOKUP(m, FILTER(Counts!A2:A, Counts!C2:C=&quot;OK&quot;), FILTER(Counts!B2:B, Counts!C2:C=&quot;OK&quot;), &quot;No count&quot;))))}</pre>
+  <p>Format A4:A as a date. <code>EOMONTH</code> does not spill over an array on its own, so the month list wraps it in <code>MAP</code>. Each month's opening count is the previous month's closing count, so a missing count shows up in two months.</p>
+
+  <h2>3. COGS, gross margin and flags</h2>
+  <pre>E3 ={&quot;COGS&quot;; MAP(A4:A, B4:B, C4:C, D4:D, LAMBDA(m, o, p, c, IF(m=&quot;&quot;, &quot;&quot;, IF(OR(NOT(ISNUMBER(o)), NOT(ISNUMBER(c))), &quot;Needs count&quot;, o+p-c))))}
+F3 ={&quot;Sales&quot;; MAP(A4:A, LAMBDA(m, IF(m=&quot;&quot;, &quot;&quot;, SUMIFS(Sales!B2:B, Sales!C2:C, &quot;OK&quot;, Sales!A2:A, &quot;&gt;&quot;&amp;EOMONTH(m, -1), Sales!A2:A, &quot;&lt;=&quot;&amp;m))))}
+G3 ={&quot;Gross margin&quot;; MAP(A4:A, E4:E, F4:F, LAMBDA(m, g, s, IF(m=&quot;&quot;, &quot;&quot;, IF(NOT(ISNUMBER(g)), &quot;&quot;, IF(s&lt;=0, &quot;No sales&quot;, (s-g)/s)))))}
+H3 ={&quot;Look at&quot;; MAP(A4:A, E4:E, G4:G, LAMBDA(m, g, r, IF(m=&quot;&quot;, &quot;&quot;, IF(NOT(ISNUMBER(g)), &quot;Missing count&quot;, IF(g&lt;0, &quot;Negative COGS: check counts&quot;, IF(NOT(ISNUMBER(r)), &quot;&quot;, IF(ABS(r-MEDIAN(FILTER(G4:G, ISNUMBER(G4:G))))&gt;$F$1, &quot;Margin swing: check counts&quot;, &quot;&quot;)))))))}</pre>
+  <p>Format G4:G as a percentage. With the sample data:</p>
+  <table>
+    <tr><th>Month end</th><th>Opening</th><th>Purchases</th><th>Closing</th><th>COGS</th><th>Sales</th><th>Gross margin</th><th>Look at</th></tr>
+    <tr><td>2026-07-31</td><td>12,000</td><td>7,000</td><td>11,500</td><td>7,500</td><td>18,000</td><td>58.3%</td><td></td></tr>
+    <tr><td>2026-08-31</td><td>11,500</td><td>8,700</td><td>13,200</td><td>7,000</td><td>17,500</td><td>60.0%</td><td></td></tr>
+    <tr><td>2026-09-30</td><td>13,200</td><td>7,000</td><td>12,800</td><td>7,400</td><td>18,500</td><td>60.0%</td><td></td></tr>
+    <tr><td>2026-10-31</td><td>12,800</td><td>8,800</td><td>14,000</td><td>7,600</td><td>19,000</td><td>60.0%</td><td></td></tr>
+    <tr><td>2026-11-30</td><td>14,000</td><td>10,400</td><td>15,500</td><td>8,900</td><td>22,000</td><td>59.5%</td><td></td></tr>
+    <tr><td>2026-12-31</td><td>15,500</td><td>6,600</td><td>11,000</td><td>11,100</td><td>26,000</td><td>57.3%</td><td></td></tr>
+  </table>
+  <p>The margin swing flag compares each month with the median margin of the period. Real margins drift slowly; a jump of 10 points in one month is nearly always a bad count.</p>
+
+  <h2>4. Summary and checks</h2>
+  <p>Labels in I1:I7, formulas in J1:J7:</p>
+  <pre>J1 Total COGS:                    =SUM(E4:E)
+J2 Purchases:                     =SUM(C4:C)
+J3 Sales:                         =SUM(F4:F)
+J4 Gross margin (counted months): =LET(s, SUM(IFERROR(FILTER(F4:F, ISNUMBER(E4:E)), 0)), IF(s&gt;0, (s-J1)/s, &quot;&quot;))
+J5 Months needing a count:        =COUNTIF(E4:E, &quot;Needs count&quot;)
+J6 Problem lines:                 =SUMPRODUCT((Purchases!D2:D&lt;&gt;&quot;&quot;)*(Purchases!D2:D&lt;&gt;&quot;OK&quot;))+SUMPRODUCT((Sales!C2:C&lt;&gt;&quot;&quot;)*(Sales!C2:C&lt;&gt;&quot;OK&quot;))+SUMPRODUCT((Counts!C2:C&lt;&gt;&quot;&quot;)*(Counts!C2:C&lt;&gt;&quot;OK&quot;))
+J7 Purchases check:               =LET(t, SUMIFS(Purchases!C2:C, Purchases!A2:A, &quot;&gt;&quot;&amp;EOMONTH(B1, -1), Purchases!A2:A, &quot;&lt;=&quot;&amp;EOMONTH(B1, D1-1)), IF(ROUND(t-J2, 2)=0, &quot;Agrees&quot;, &quot;Off by &quot;&amp;TEXT(t-J2, &quot;#,##0.00&quot;)))</pre>
+  <p>With the sample data: total COGS 49,500.00, purchases 48,500.00, sales 121,000.00, gross margin 59.1%, months needing a count 0, problem lines 0, purchases check <em>Agrees</em>. Total COGS also equals the first opening count plus all purchases minus the last closing count (12,000 + 48,500 − 11,000), which is a quick sanity check. The margin only uses months that have both counts, so a missing count can't flatter it.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type the December count as 1,100 instead of 11,000. December COGS jumps to 21,000, its margin falls to 19.2% and it reads <em>Margin swing: check counts</em>.</li>
+    <li>Delete the September count. September and October read <em>Missing count</em>, Months needing a count shows 2, and the gross margin is worked on the four counted months (58.7%).</li>
+    <li>Date the October count 2026-10-30. It reads <em>Not a month end</em>, Problem lines shows 1, and October and November read <em>Missing count</em> until it is changed to 10-31.</li>
+    <li>Enter the 18 November Harbor Goods invoice twice. Both copies read <em>Possible duplicate</em> and drop out, November purchases fall to 6,300.00, its margin reads 78.2% with a margin swing flag, and the purchases check reads <em>Off by 8,200.00</em>. Delete the extra line and both come back.</li>
+    <li>Paste the 19 July purchase date as text (<em>19.07.2026</em>). It reads <em>Check date</em>, July COGS drops to 4,700.00 and July is flagged as a margin swing. The purchases check still agrees, because <code>SUMIFS</code> skips text dates on both sides; Problem lines is what catches it.</li>
+    <li>Type the August count as 23,200. August COGS goes to −3,000.00 and reads <em>Negative COGS: check counts</em>, and September jumps to 17,400.00 with a margin swing: one bad count, two wrong months.</li>
+    <li>Set D1 to 3. The report covers July to September: COGS 21,900.00, sales 54,000.00, margin 59.4%.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Month end shows a number like 46234.</strong> Format the column as a date.</li>
+    <li><strong>Every month reads Needs count.</strong> The counts are dated the first of the next month, or the dates are text. Use the last day of the month.</li>
+    <li><strong>Counts at retail price.</strong> Value stock at what you paid for it, or COGS comes out too low and the margin too high.</li>
+    <li><strong>Stock used in the business or thrown away.</strong> It leaves the count and lands in COGS. If it matters, record it on its own line so you can see it.</li>
+    <li><strong>#REF! in a column.</strong> Something is typed in the range a formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: keep item-level stock in <a href="inventory-tracker-google-sheets.html">an inventory tracker</a>, see margin by item with <a href="gross-margin-by-product-google-sheets.html">a gross margin by product report</a>, put COGS on <a href="profit-and-loss-statement-google-sheets.html">a profit and loss statement</a>, and tick the count off at <a href="month-end-close-checklist-google-sheets.html">month-end close</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="inventory-tracker-google-sheets.html">How to Make an Inventory Tracker in Google Sheets</a></li><li><a href="gross-margin-by-product-google-sheets.html">How to Make a Gross Margin by Product Report in Google Sheets</a></li><li><a href="profit-and-loss-statement-google-sheets.html">How to Make a Profit and Loss Statement in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="cost-of-goods-sold-from-inventory-counts-google-sheets.html">Guide: cost of goods sold</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
