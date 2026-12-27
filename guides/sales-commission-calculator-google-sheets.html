@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Calculate Sales Commission in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Calculate sales commission in Google Sheets for each rep and month: tiered (marginal) or flat-rate-at-tier commission from a rates table, only on paid sales, refunds clawed back, the gap to the next tier, and checks for typos in rep names, dates and statuses. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/sales-commission-calculator-google-sheets.html" />
+  <meta property="og:title" content="How to Calculate Sales Commission in Google Sheets" />
+  <meta property="og:description" content="Tiered or flat commission per rep and month from a rates table, only on paid sales, with refunds clawed back and the gap to the next tier. 19,000 of sales: 1,130 tiered, 1,330 flat. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to calculate sales commission in Google Sheets",
+  "description": "List commission tiers (Sales from, Rate) and the rep names on a Rates tab, and every sale on a Sales tab as Date, Rep, Customer, Amount, Status (Paid or Unpaid), with refunds as negative amounts. A Check column flags bad dates, reps not in the list, non-numeric amounts and unknown statuses. On a Report tab, pick a month and a method (Tiered or Flat); MAP formulas give each rep's paid sales for the month, commission (tiered: each band of sales earns its own rate; flat: all sales earn the rate of the tier reached), effective rate, unpaid sales still to come and how much more is needed for the next tier, plus totals, a problems count, a sales check that the report agrees with the paid sales in the month and a rates check.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Rates tab",
+      "text": "Put Sales from and Rate in A1:B1 with one row per tier, starting at 0 and sorted smallest first, and the rep names under Reps in D1."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Sales tab",
+      "text": "Put Date, Rep, Customer, Amount and Status in A1:E1. Status is Paid or Unpaid; a refund is a negative amount marked Paid."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Check column",
+      "text": "F1 uses MAP to flag Check date, Rep not in list, Amount not a number or Check status on every line."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Report",
+      "text": "Enter the first day of the month in B1 and Tiered or Flat in B2. A4:F4 list each rep with paid sales, commission, effective rate, unpaid sales and the gap to the next tier."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Totals and checks",
+      "text": "I1:I6 show total paid sales, total commission, the overall effective rate, the number of problem lines, whether the report agrees with the paid sales in the month and whether the rates table is valid."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the difference between tiered and flat commission?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Tiered (also called marginal or graduated) pays each band of sales at its own rate: with 5% up to 10,000 and 7% above, 19,000 of sales earns 500 + 630 = 1,130. Flat pays all sales at the rate of the highest tier reached: the same 19,000 earns 7% of 19,000 = 1,330. Tiered has no cliff at the tier line; flat makes the last dollar before a tier worth a lot. Switch B2 between Tiered and Flat to compare."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why only paid sales?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Many plans pay commission when the customer pays, so a sale that is never collected never earns commission. Unpaid sales show in their own column so the rep can see what is coming. If your plan pays on the invoice date instead, mark every sale Paid, or change \"Paid\" in the paid sales formula to \"<>\" to include both."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How are refunds handled?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Enter a refund as its own line with a negative amount and status Paid, in the month the money went back. It reduces that month's paid sales, so the commission on it is clawed back. If a rep's month is negative overall, commission is 0 for the month; the formula does not carry the negative balance into the next month."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to calculate sales commission in Google Sheets</h1>
+  <p class="muted">Updated 27 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep the commission tiers in a small rates table (<em>Sales from</em>, <em>Rate</em>) and every sale in a list with Date, Rep, Amount and Status. For each rep, <code>SUMIFS</code> the paid sales in the month, then <code>SUMPRODUCT</code> each tier's rate times the slice of sales that falls in that tier. With 5% to 10,000 and 7% above, 19,000 of sales earns 500 + 630 = <strong>1,130</strong> tiered, or 7% of everything = <strong>1,330</strong> flat.</p>
+  </div>
+
+  <h2>1. The Rates tab</h2>
+  <p>On a tab named <code>Rates</code>, put <em>Sales from</em> and <em>Rate</em> in A1:B1, one row per tier, starting at 0 and sorted smallest first. Put <em>Reps</em> in D1 and the names of your sales reps below it:</p>
+  <table>
+    <tr><th>Sales from</th><th>Rate</th><th></th><th>Reps</th></tr>
+    <tr><td>0</td><td>5%</td><td></td><td>Ana Lopez</td></tr>
+    <tr><td>10,000</td><td>7%</td><td></td><td>Ben Carter</td></tr>
+    <tr><td>25,000</td><td>10%</td><td></td><td>Chloe Park</td></tr>
+  </table>
+  <p>Add or remove tiers freely; every formula below reads however many rows there are.</p>
+
+  <h2>2. The Sales tab</h2>
+  <p>On a tab named <code>Sales</code>, put <em>Date, Rep, Customer, Amount, Status</em> in A1:E1. Status is <em>Paid</em> once the customer has paid, otherwise <em>Unpaid</em>. A refund is its own line with a negative amount, marked Paid, in the month the money went back:</p>
+  <table>
+    <tr><th>Date</th><th>Rep</th><th>Customer</th><th>Amount</th><th>Status</th></tr>
+    <tr><td>2026-11-28</td><td>Ana Lopez</td><td>Harbor Cafe</td><td>4,000.00</td><td>Paid</td></tr>
+    <tr><td>2026-12-02</td><td>Ana Lopez</td><td>Pine Dental</td><td>8,500.00</td><td>Paid</td></tr>
+    <tr><td>2026-12-06</td><td>Ben Carter</td><td>Oakridge Gym</td><td>6,200.00</td><td>Paid</td></tr>
+    <tr><td>2026-12-09</td><td>Ana Lopez</td><td>Lumen Studio</td><td>12,000.00</td><td>Paid</td></tr>
+    <tr><td>2026-12-12</td><td>Chloe Park</td><td>Atlas Movers</td><td>3,400.00</td><td>Paid</td></tr>
+    <tr><td>2026-12-15</td><td>Ben Carter</td><td>Kite Labs</td><td>5,000.00</td><td>Unpaid</td></tr>
+    <tr><td>2026-12-18</td><td>Ana Lopez</td><td>Pine Dental (refund)</td><td>−1,500.00</td><td>Paid</td></tr>
+    <tr><td>2026-12-21</td><td>Chloe Park</td><td>Rivera Law</td><td>9,100.00</td><td>Paid</td></tr>
+    <tr><td>2026-12-27</td><td>Ben Carter</td><td>Summit Yoga</td><td>4,300.00</td><td>Paid</td></tr>
+    <tr><td>2027-01-03</td><td>Chloe Park</td><td>Northwind Bakery</td><td>2,000.00</td><td>Paid</td></tr>
+  </table>
+  <p>F1 checks every line, so a typo can't quietly cost someone their commission:</p>
+  <pre>F1 ={&quot;Check&quot;; MAP(A2:A, B2:B, D2:D, E2:E, LAMBDA(d, p, a, st, IF(AND(d=&quot;&quot;, p=&quot;&quot;, a=&quot;&quot;), &quot;&quot;,
+      IF(NOT(ISNUMBER(d)), &quot;Check date&quot;,
+      IF(COUNTIF(Rates!D2:D, p)=0, &quot;Rep not in list&quot;,
+      IF(NOT(ISNUMBER(a)), &quot;Amount not a number&quot;,
+      IF(AND(st&lt;&gt;&quot;Paid&quot;, st&lt;&gt;&quot;Unpaid&quot;), &quot;Check status&quot;, &quot;OK&quot;)))))))}</pre>
+  <p>A rep name spelled differently from the Rates list (<em>Ben Carte</em>) reads <em>Rep not in list</em>. Use Data → Data validation → Dropdown (from a range) on column B pointing at <code>Rates!D2:D</code> and on column E with Paid, Unpaid to stop most of these at the source.</p>
+
+  <h2>3. The Report: sales per rep</h2>
+  <p>On a tab named <code>Report</code>, put <em>Month</em> in A1 with the first day of the month in B1 (2026-12-01), and <em>Method</em> in A2 with <em>Tiered</em> or <em>Flat</em> in B2. Then:</p>
+  <pre>A4 ={&quot;Rep&quot;; FILTER(Rates!D2:D, Rates!D2:D&lt;&gt;&quot;&quot;)}
+B4 ={&quot;Paid sales&quot;; MAP(A5:A, LAMBDA(p, IF(p=&quot;&quot;, &quot;&quot;,
+      SUMIFS(Sales!D2:D, Sales!B2:B, p, Sales!E2:E, &quot;Paid&quot;,
+             Sales!A2:A, &quot;&gt;=&quot;&amp;$B$1, Sales!A2:A, &quot;&lt;=&quot;&amp;EOMONTH($B$1, 0)))))}
+E4 ={&quot;Unpaid (not yet due)&quot;; MAP(A5:A, LAMBDA(p, IF(p=&quot;&quot;, &quot;&quot;,
+      SUMIFS(Sales!D2:D, Sales!B2:B, p, Sales!E2:E, &quot;Unpaid&quot;,
+             Sales!A2:A, &quot;&gt;=&quot;&amp;$B$1, Sales!A2:A, &quot;&lt;=&quot;&amp;EOMONTH($B$1, 0)))))}</pre>
+  <p>Only lines dated inside the month count, so the November and January sales are left out of December.</p>
+
+  <h2>4. The commission formula</h2>
+  <pre>C4 ={&quot;Commission&quot;; MAP(B5:B, LAMBDA(s, IF(s=&quot;&quot;, &quot;&quot;, LET(
+      f, FILTER(Rates!$A$2:$A, Rates!$A$2:$A&lt;&gt;&quot;&quot;),
+      r, FILTER(Rates!$B$2:$B, Rates!$A$2:$A&lt;&gt;&quot;&quot;),
+      n, MAP(f, LAMBDA(x, MIN(IFERROR(FILTER(f, f&gt;x), 9^9)))),
+      v, MAX(s, 0),
+      ROUND(IF($B$2=&quot;Flat&quot;,
+        v*XLOOKUP(v, f, r, 0, -1),
+        SUMPRODUCT(r, IF(v&lt;f, 0, IF(v&lt;n, v, n)-f))), 2)))))}</pre>
+  <p>How it works: <code>f</code> and <code>r</code> are the tier floors and rates, and <code>n</code> is the next tier's floor for each tier (a huge number for the top one). For <strong>Tiered</strong>, each tier pays its rate on the slice of sales between its floor and the next floor: <code>IF(v&lt;f, 0, IF(v&lt;n, v, n)-f)</code> is that slice, and <code>SUMPRODUCT</code> adds rate × slice across all tiers. For <strong>Flat</strong>, <code>XLOOKUP</code> with match mode <code>-1</code> finds the highest tier the sales reach and applies that rate to everything. <code>MAX(s, 0)</code> means a month that is negative after refunds pays 0, not a negative commission.</p>
+
+  <h2>5. Effective rate and next tier</h2>
+  <pre>D4 ={&quot;Effective rate&quot;; MAP(B5:B, C5:C, LAMBDA(s, c, IF(s=&quot;&quot;, &quot;&quot;, IF(s&lt;=0, 0, c/s))))}
+F4 ={&quot;Next tier&quot;; MAP(B5:B, LAMBDA(s, IF(s=&quot;&quot;, &quot;&quot;, LET(
+      f, FILTER(Rates!$A$2:$A, Rates!$A$2:$A&lt;&gt;&quot;&quot;),
+      r, FILTER(Rates!$B$2:$B, Rates!$A$2:$A&lt;&gt;&quot;&quot;),
+      n, MAP(f, LAMBDA(x, MIN(IFERROR(FILTER(f, f&gt;x), 9^9)))),
+      v, MAX(s, 0),
+      nx, XLOOKUP(v, f, n, , -1),
+      IF(nx=9^9, &quot;Top tier&quot;,
+        TEXT(nx-v, &quot;#,##0.00&quot;)&amp;&quot; more for &quot;&amp;TEXT(XLOOKUP(nx, f, r), &quot;0%&quot;))))))}</pre>
+  <p>Format column D as a percent. Results for December with the sample data:</p>
+  <table>
+    <tr><th>Rep</th><th>Paid sales</th><th>Commission (Tiered)</th><th>Commission (Flat)</th><th>Effective rate (Tiered)</th><th>Unpaid</th><th>Next tier</th></tr>
+    <tr><td>Ana Lopez</td><td>19,000.00</td><td>1,130.00</td><td>1,330.00</td><td>5.9%</td><td>0.00</td><td>6,000.00 more for 10%</td></tr>
+    <tr><td>Ben Carter</td><td>10,500.00</td><td>535.00</td><td>735.00</td><td>5.1%</td><td>5,000.00</td><td>14,500.00 more for 10%</td></tr>
+    <tr><td>Chloe Park</td><td>12,500.00</td><td>675.00</td><td>875.00</td><td>5.4%</td><td>0.00</td><td>12,500.00 more for 10%</td></tr>
+  </table>
+  <p>Ana's 19,000 is 8,500 + 12,000 minus the 1,500 refund. Tiered, she earns 5% of the first 10,000 (500) plus 7% of the next 9,000 (630). Ben's Kite Labs sale isn't paid yet, so its 5,000 sits in Unpaid and earns nothing this month.</p>
+
+  <h2>6. Totals and checks</h2>
+  <p>Labels in H1:H6, formulas in I1:I6:</p>
+  <pre>I1 Paid sales:     =SUM(B5:B)
+I2 Commission:     =SUM(C5:C)
+I3 Effective rate: =IF(I1&lt;=0, 0, I2/I1)
+I4 Problems:       =SUMPRODUCT((Sales!F2:F&lt;&gt;&quot;&quot;)*(Sales!F2:F&lt;&gt;&quot;OK&quot;))
+I5 Sales check:    =LET(t, SUMIFS(Sales!D2:D, Sales!E2:E, &quot;Paid&quot;,
+                          Sales!A2:A, &quot;&gt;=&quot;&amp;B1, Sales!A2:A, &quot;&lt;=&quot;&amp;EOMONTH(B1, 0)),
+                     IF(ROUND(t-I1, 2)=0, &quot;Agrees&quot;, &quot;Off by &quot;&amp;TEXT(t-I1, &quot;#,##0.00&quot;)))
+I6 Rates check:    =LET(f, FILTER(Rates!A2:A, Rates!A2:A&lt;&gt;&quot;&quot;),
+                     IF(INDEX(f, 1)&lt;&gt;0, &quot;First tier must start at 0&quot;,
+                     IF(SUMPRODUCT(--(f&lt;&gt;SORT(f)))&gt;0, &quot;Sort tiers smallest first&quot;,
+                     IF(COUNTUNIQUE(f)&lt;ROWS(f), &quot;Duplicate tier&quot;, &quot;OK&quot;))))</pre>
+  <table>
+    <tr><th>Paid sales</th><th>Commission</th><th>Effective rate</th><th>Problems</th><th>Sales check</th><th>Rates check</th></tr>
+    <tr><td>42,000.00</td><td>2,340.00</td><td>5.6%</td><td>0</td><td>Agrees</td><td>OK</td></tr>
+  </table>
+  <p>The sales check compares the paid sales in the month on the Sales tab with the total of the rep rows. If a line belongs to a rep who isn't in the list, it shows up here as <em>Off by</em> that amount instead of silently disappearing.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type <em>Ben Carte</em> on the Oakridge Gym line. That line reads <em>Rep not in list</em>, Problems shows 1, Ben drops to 4,300 and the sales check reads <em>Off by 6,200.00</em>.</li>
+    <li>Switch B2 to <em>Flat</em>. Total commission goes from 2,340.00 to 2,940.00, every rep's effective rate becomes 7%.</li>
+    <li>Mark Kite Labs <em>Paid</em>. Ben moves to 15,500 of paid sales, commission 885.00, and needs 9,500.00 more for 10%.</li>
+    <li>Make the Lumen Studio sale 23,000. Ana reaches 30,000, earns 500 + 1,050 + 500 = 2,050.00 tiered, and the next tier column reads <em>Top tier</em>.</li>
+    <li>Type the Kite Labs status as <em>pending</em> and a date as text (<em>27/12/2026</em> pasted as text). They read <em>Check status</em> and <em>Check date</em>, Problems shows 2, and neither line is counted until fixed.</li>
+    <li>Swap the 10,000 and 25,000 tier rows. The rates check reads <em>Sort tiers smallest first</em>.</li>
+    <li>Set B1 to 2026-11-01. Only the Harbor Cafe sale counts: Ana 4,000.00, commission 200.00, 6,000.00 more for 7%.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Commission is 0 for a rep who sold a lot.</strong> Their sales are Unpaid, dated outside the month, or the name doesn't match the Rates list. The Check column and the sales check point to which.</li>
+    <li><strong>A month is negative after a large refund.</strong> Commission is 0 for that month and the next tier is counted from 0. If your plan carries a negative balance forward, subtract it from the next month by hand or add it as a negative line dated in the next month.</li>
+    <li><strong>#REF! in a column.</strong> Something is typed below row 4 in the range the formula spills into. Clear it.</li>
+    <li><strong>Commission on profit, not sales.</strong> Add a Cost column to Sales and sum <code>Amount − Cost</code> instead of Amount; the tier formula works the same on margin.</li>
+  </ul>
+  <p>Next steps: see which invoices are still open with <a href="track-unpaid-invoices-google-sheets.html">an unpaid invoice tracker</a>, check margins before setting rates with <a href="markup-vs-margin-calculator-google-sheets.html">a markup vs margin calculator</a>, and see profit by job in <a href="project-profitability-google-sheets.html">a project profitability sheet</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="mrr-churn-tracker-google-sheets.html">How to Track MRR and Churn in Google Sheets</a></li><li><a href="spend-by-vendor-report-google-sheets.html">How to Make a Spend by Vendor Report in Google Sheets</a></li><li><a href="billable-hours-tracker-google-sheets.html">How to Track Billable Hours in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="sales-commission-calculator-google-sheets.html">Guide: sales commission</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
