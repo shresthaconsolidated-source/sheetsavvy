@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Allocate Shared Expenses Across Locations in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Split rent, insurance, internet and other shared costs across your locations or departments in Google Sheets by square feet, headcount or an even split, keep direct costs with their own location, and check that every dollar was allocated. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/allocate-shared-expenses-by-location-google-sheets.html" />
+  <meta property="og:title" content="How to Allocate Shared Expenses Across Locations in Google Sheets" />
+  <meta property="og:description" content="Split rent, insurance and other shared costs across locations by square feet, headcount or evenly, keep direct costs where they belong, and check every dollar was allocated. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to allocate shared expenses across locations in Google Sheets",
+  "description": "List expenses on an Expenses tab with an Allocate by column that holds either a location name (direct cost) or a basis such as Square feet or Headcount. A Bases tab holds the weights for each basis and location. One MAKEARRAY formula splits every OK line across the locations, and a Report tab builds a category by location table for the chosen month with a check that allocated equals spent.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Bases",
+      "text": "Bases tab Basis/Location/Weight, e.g. Square feet Downtown 1500, Eastside 900; every location must appear at least once."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Expenses",
+      "text": "Expenses tab Date/Vendor/Category/Amount/Allocate by; F is a MAP Check column: Check date, No category, Check amount, No allocation, Basis not found, Basis has no weights."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Split",
+      "text": "G1 spills one column per location; each OK line goes 100% to its own location if Allocate by is a location, otherwise by that basis's weight share using SUMIFS."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Report",
+      "text": "Report B1 holds the month; B3:B8 show spent, allocated, allocation check, direct, shared and problem lines; A10 builds a category by location table with totals."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Which basis should I use for each shared cost?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Pick the thing that drives the cost. Rent and utilities usually follow square feet, insurance and supplies follow headcount, and costs that every location uses about equally (internet, accounting software, the bookkeeper) can be split evenly. Write the choice down and keep it the same every month so the location results are comparable."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does allocating change my total profit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Allocation only decides which location carries each dollar. The total across all locations always equals what you spent, which is what the allocation check confirms. It changes how profitable each location looks, not the business as a whole."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What if I add a new location?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Add it to the Bases tab with a weight for each basis it should share in. The location columns and the report pick it up automatically. Past months are recalculated with the new weights too, so if you need old months to stay as they were, copy the report values out before changing the weights."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to allocate shared expenses across locations in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> give every expense an <em>Allocate by</em> value: either the location it belongs to (a direct cost) or a basis such as <em>Square feet</em> or <em>Headcount</em>. Keep the weights for each basis on a separate tab, and split each shared line by its location's share of that basis's total weight. Then total the split columns by category for the month and check that allocated equals spent. With the sample data, December's 9,140.00 splits into Downtown 4,670.00, Eastside 2,959.00 and Online 1,511.00, and the check reads <em>Agrees</em>.</p>
+  </div>
+
+  <h2>1. Bases</h2>
+  <p>On a tab named <code>Bases</code>, put <em>Basis, Location, Weight</em> in A1:C1, one row per basis and location. Every location needs at least one row; a location left out of a basis gets none of that cost (Online has no square feet, so it carries no rent).</p>
+  <table>
+    <tr><th>Basis</th><th>Location</th><th>Weight</th></tr>
+    <tr><td>Square feet</td><td>Downtown</td><td>1,500</td></tr>
+    <tr><td>Square feet</td><td>Eastside</td><td>900</td></tr>
+    <tr><td>Headcount</td><td>Downtown</td><td>5</td></tr>
+    <tr><td>Headcount</td><td>Eastside</td><td>3</td></tr>
+    <tr><td>Headcount</td><td>Online</td><td>2</td></tr>
+    <tr><td>Even split</td><td>Downtown</td><td>1</td></tr>
+    <tr><td>Even split</td><td>Eastside</td><td>1</td></tr>
+    <tr><td>Even split</td><td>Online</td><td>1</td></tr>
+  </table>
+
+  <h2>2. Expenses</h2>
+  <p>On a tab named <code>Expenses</code>, put <em>Date, Vendor, Category, Amount, Allocate by</em> in A1:E1. In E, type a location name for costs that belong to one place, or a basis name for shared costs:</p>
+  <table>
+    <tr><th>Date</th><th>Vendor</th><th>Category</th><th>Amount</th><th>Allocate by</th></tr>
+    <tr><td>2026-11-28</td><td>Landlord LLC</td><td>Rent</td><td>4,800.00</td><td>Square feet</td></tr>
+    <tr><td>2026-12-01</td><td>Landlord LLC</td><td>Rent</td><td>4,800.00</td><td>Square feet</td></tr>
+    <tr><td>2026-12-03</td><td>Comcast</td><td>Internet</td><td>240.00</td><td>Even split</td></tr>
+    <tr><td>2026-12-05</td><td>Downtown Signs</td><td>Repairs</td><td>350.00</td><td>Downtown</td></tr>
+    <tr><td>2026-12-08</td><td>Shopify</td><td>Software</td><td>105.00</td><td>Online</td></tr>
+    <tr><td>2026-12-10</td><td>Staples</td><td>Supplies</td><td>180.00</td><td>Headcount</td></tr>
+    <tr><td>2026-12-12</td><td>PG&amp;E</td><td>Utilities</td><td>640.00</td><td>Square feet</td></tr>
+    <tr><td>2026-12-15</td><td>Harbor Insurance</td><td>Insurance</td><td>1,200.00</td><td>Headcount</td></tr>
+    <tr><td>2026-12-18</td><td>Meta Ads</td><td>Advertising</td><td>900.00</td><td>Online</td></tr>
+    <tr><td>2026-12-20</td><td>Ace Plumbing</td><td>Repairs</td><td>275.00</td><td>Eastside</td></tr>
+    <tr><td>2026-12-28</td><td>Ledger &amp; Co</td><td>Accounting</td><td>450.00</td><td>Even split</td></tr>
+  </table>
+  <p>F1 checks each line. Only OK lines are split:</p>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,C2:C,D2:D,E2:E,LAMBDA(d,c,a,b,IF(AND(d=&quot;&quot;,c=&quot;&quot;,a=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(d)),&quot;Check date&quot;,IF(c=&quot;&quot;,&quot;No category&quot;,IF(NOT(ISNUMBER(a)),&quot;Check amount&quot;,IF(b=&quot;&quot;,&quot;No allocation&quot;,IF(COUNTIF(Bases!B2:B,b)&gt;0,&quot;OK&quot;,IF(COUNTIF(Bases!A2:A,b)=0,&quot;Basis not found&quot;,IF(SUMIFS(Bases!C2:C,Bases!A2:A,b)&lt;=0,&quot;Basis has no weights&quot;,&quot;OK&quot;))))))))))}</pre>
+
+  <h2>3. Split each line across locations</h2>
+  <p>On a tab named <code>Report</code>, put <em>Month</em> in A1 and the first day of the month (2026-12-01) in B1. Then in Expenses G1 (it spills one column per location, headed by the location names, so keep G:Z empty):</p>
+  <pre>G1 =LET(locs,TRANSPOSE(SORT(UNIQUE(FILTER(Bases!B2:B,Bases!B2:B&lt;&gt;&quot;&quot;)))),VSTACK(locs,MAKEARRAY(ROWS(A2:A),COLUMNS(locs),LAMBDA(i,j,IF(INDEX(F2:F,i)&lt;&gt;&quot;OK&quot;,&quot;&quot;,LET(b,INDEX(E2:E,i),l,INDEX(locs,1,j),a,INDEX(D2:D,i),a*IF(ISNUMBER(MATCH(b,locs,0)),IF(b=l,1,0),SUMIFS(Bases!C2:C,Bases!A2:A,b,Bases!B2:B,l)/SUMIFS(Bases!C2:C,Bases!A2:A,b))))))))</pre>
+  <p>A direct line goes 100% to its location. A shared line is multiplied by the location's weight divided by the basis total: December rent of 4,800.00 by square feet is 1,500/2,400 = 3,000.00 Downtown and 900/2,400 = 1,800.00 Eastside.</p>
+
+  <h2>4. Summary</h2>
+  <p>Labels in A3:A8, formulas in B3:B8:</p>
+  <pre>B3 Spent this month:   =SUMIFS(Expenses!D2:D,Expenses!A2:A,&quot;&gt;=&quot;&amp;$B$1,Expenses!A2:A,&quot;&lt;=&quot;&amp;EOMONTH($B$1,0))
+B4 Allocated:          =SUM(MAP(SEQUENCE(COUNTUNIQUE(FILTER(Bases!B2:B,Bases!B2:B&lt;&gt;&quot;&quot;))),LAMBDA(j,SUMIFS(INDEX(Expenses!G2:Z,0,j),Expenses!F2:F,&quot;OK&quot;,Expenses!A2:A,&quot;&gt;=&quot;&amp;$B$1,Expenses!A2:A,&quot;&lt;=&quot;&amp;EOMONTH($B$1,0)))))
+B5 Allocation check:   =IF(ROUND(B3-B4,2)=0,&quot;Agrees&quot;,&quot;Off by &quot;&amp;TEXT(B3-B4,&quot;#,##0.00&quot;))
+B6 Direct costs:       =SUM(MAP(TRANSPOSE(SORT(UNIQUE(FILTER(Bases!B2:B,Bases!B2:B&lt;&gt;&quot;&quot;)))),LAMBDA(l,SUMIFS(Expenses!D2:D,Expenses!F2:F,&quot;OK&quot;,Expenses!A2:A,&quot;&gt;=&quot;&amp;$B$1,Expenses!A2:A,&quot;&lt;=&quot;&amp;EOMONTH($B$1,0),Expenses!E2:E,l))))
+B7 Shared costs:       =B3-B6
+B8 Problem lines:      =SUMPRODUCT((Expenses!F2:F&lt;&gt;&quot;&quot;)*(Expenses!F2:F&lt;&gt;&quot;OK&quot;))</pre>
+  <p>With the sample data: spent 9,140.00, allocated 9,140.00, <em>Agrees</em>, direct costs 1,630.00, shared costs 7,510.00, 0 problem lines. The November rent line is left out because B1 is December.</p>
+
+  <h2>5. Category by location</h2>
+  <p>In A10 (format the numbers as <code>#,##0.00</code>):</p>
+  <pre>A10 =LET(locs,TRANSPOSE(SORT(UNIQUE(FILTER(Bases!B2:B,Bases!B2:B&lt;&gt;&quot;&quot;)))),n,COLUMNS(locs),cats,IFERROR(SORT(UNIQUE(FILTER(Expenses!C2:C,Expenses!F2:F=&quot;OK&quot;,Expenses!A2:A&gt;=$B$1,Expenses!A2:A&lt;=EOMONTH($B$1,0)))),&quot;&quot;),IF(INDEX(cats,1)=&quot;&quot;,&quot;No expenses this month&quot;,LET(body,MAKEARRAY(ROWS(cats),n,LAMBDA(i,j,SUMIFS(INDEX(Expenses!G2:Z,0,j),Expenses!C2:C,INDEX(cats,i),Expenses!F2:F,&quot;OK&quot;,Expenses!A2:A,&quot;&gt;=&quot;&amp;$B$1,Expenses!A2:A,&quot;&lt;=&quot;&amp;EOMONTH($B$1,0)))),tot,BYROW(body,LAMBDA(r,SUM(r))),VSTACK(HSTACK(&quot;Category&quot;,locs,&quot;Total&quot;),HSTACK(cats,body,tot),HSTACK(&quot;Total&quot;,BYCOL(HSTACK(body,tot),LAMBDA(c,SUM(c))))))))</pre>
+  <table>
+    <tr><th>Category</th><th>Downtown</th><th>Eastside</th><th>Online</th><th>Total</th></tr>
+    <tr><td>Accounting</td><td>150.00</td><td>150.00</td><td>150.00</td><td>450.00</td></tr>
+    <tr><td>Advertising</td><td>0.00</td><td>0.00</td><td>900.00</td><td>900.00</td></tr>
+    <tr><td>Insurance</td><td>600.00</td><td>360.00</td><td>240.00</td><td>1,200.00</td></tr>
+    <tr><td>Internet</td><td>80.00</td><td>80.00</td><td>80.00</td><td>240.00</td></tr>
+    <tr><td>Rent</td><td>3,000.00</td><td>1,800.00</td><td>0.00</td><td>4,800.00</td></tr>
+    <tr><td>Repairs</td><td>350.00</td><td>275.00</td><td>0.00</td><td>625.00</td></tr>
+    <tr><td>Software</td><td>0.00</td><td>0.00</td><td>105.00</td><td>105.00</td></tr>
+    <tr><td>Supplies</td><td>90.00</td><td>54.00</td><td>36.00</td><td>180.00</td></tr>
+    <tr><td>Utilities</td><td>400.00</td><td>240.00</td><td>0.00</td><td>640.00</td></tr>
+    <tr><td><strong>Total</strong></td><td><strong>4,670.00</strong></td><td><strong>2,959.00</strong></td><td><strong>1,511.00</strong></td><td><strong>9,140.00</strong></td></tr>
+  </table>
+  <p>Reading the sample: Downtown carries half the business's costs because it has the most space and staff. Online looks cheap at 1,511.00 because it has no rent; put this next to sales by location to see which location actually makes money.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type <em>Head count</em> instead of <em>Headcount</em> on the Staples line. It reads <em>Basis not found</em>, allocated drops to 8,960.00, the check reads <em>Off by 180.00</em> and problem lines shows 1.</li>
+    <li>Use a basis whose weights are all 0 (a <em>Storage</em> row with weight 0). The line reads <em>Basis has no weights</em> instead of dividing by zero.</li>
+    <li>Change Online's headcount from 2 to 4. Insurance becomes 500.00 / 300.00 / 400.00 and supplies 75.00 / 45.00 / 60.00; the total stays 9,140.00.</li>
+    <li>Add a 100.00 bank fee split evenly. Each location gets 33.33 (shown to two decimals, the sheet keeps the full value), and the check still reads <em>Agrees</em>.</li>
+    <li>Add a <em>Westside</em> row to Even split with weight 1. A Westside column appears; internet and accounting are now split four ways (60.00 and 112.50 each), and nothing else moves.</li>
+    <li>Paste the internet date as text (<em>03.12.2026</em>). It reads <em>Check date</em> and drops out of the month; problem lines shows 1.</li>
+    <li>Set B1 to 2026-11-01. Only the November rent shows: 3,000.00 / 1,800.00. Set it to October and A10 reads <em>No expenses this month</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>A location spelled two ways.</strong> <em>Downtown</em> and <em>Downtown </em> (trailing space) become two columns. Use a dropdown on Bases B and Expenses E.</li>
+    <li><strong>A location name that is also a basis.</strong> Keep them different; a value in E is read as a location first.</li>
+    <li><strong>#REF! in G1 or A10.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+    <li><strong>Dates show as numbers like 46357.</strong> Format the column as a date.</li>
+    <li><strong>Refunds.</strong> Enter them as negative amounts with the same Allocate by value as the original cost, so they come back off the same locations.</li>
+  </ul>
+  <p>Next steps: see which locations or jobs make money with <a href="project-profitability-google-sheets.html">a project profitability report</a>, compare months with <a href="month-over-month-pl-comparison-google-sheets.html">a month-over-month P&amp;L comparison</a>, and set targets with <a href="budget-vs-actual-google-sheets.html">a budget vs actual report</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="project-profitability-google-sheets.html">How to Track Project Profitability (Job Costing) in Google Sheets</a></li><li><a href="spend-by-vendor-report-google-sheets.html">How to Make a Spend by Vendor Report in Google Sheets</a></li><li><a href="budget-vs-actual-google-sheets.html">How to Make a Monthly Budget vs Actual in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="project-profitability-google-sheets.html">Guide: project profitability</a> · <a href="allocate-shared-expenses-by-location-google-sheets.html">Guide: allocate shared expenses</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
