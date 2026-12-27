@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Journal Entry Template in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Keep journal entries in Google Sheets: one line per account with Entry, Date, Account, Memo, Debit and Credit, a Balanced or Off by $X check per entry, line checks for accounts not in your chart, a debit and credit on one line or mixed dates, journal totals, the next entry number, an entry summary and a reversing entry built for you. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/journal-entry-template-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Journal Entry Template in Google Sheets" />
+  <meta property="og:description" content="One Journal tab that checks every entry balances, catches typos in account names and builds the reversing entry for you. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make a journal entry template in Google Sheets",
+    "description": "Record each journal entry as two or more lines that share an entry number, with the amount in either the Debit or the Credit column. An array formula totals debits and credits per entry and shows Balanced or Off by the difference, a second one flags lines with an account that isn't in the chart, a debit and credit on the same line, a negative or missing amount, a missing date or a date that differs from the rest of the entry. A summary shows total debits and credits, the unbalanced entries, line problems, the next entry number and one row per entry, and a FILTER builds the reversing entry with debits and credits swapped.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Journal lines", "text": "Tab Journal with Entry, Date, Account, Memo, Debit, Credit in A1:F1. Every line of one entry shares the entry number and date; each line has an amount in Debit or Credit, not both."},
+      {"@type": "HowToStep", "name": "Entry check", "text": "G1 is an array formula that compares SUMIF of debits and credits for the line's entry number and shows Balanced or Off by the difference, rounded to cents."},
+      {"@type": "HowToStep", "name": "Line check", "text": "H1 flags a debit and credit on one line, no amount, a negative amount, an account not on the Accounts tab, a missing date and dates that differ inside one entry."},
+      {"@type": "HowToStep", "name": "Summary", "text": "K1 to K7 give the number of entries, total debits and credits, a journal check, the unbalanced entry numbers, the count of line problems and the next entry number. A QUERY in J9 shows one row per entry with its date, debits and credits."},
+      {"@type": "HowToStep", "name": "Reversing entry", "text": "On a Reverse tab, type an entry number in B1 and FILTER returns its lines with the Debit and Credit columns swapped, ready to paste back as a new entry dated the first of next month."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is a journal entry?", "acceptedAnswer": {"@type": "Answer", "text": "A record of one transaction or adjustment as debits and credits to two or more accounts. Total debits must equal total credits. Small businesses mostly use them for month-end adjustments that don't come from the bank feed: depreciation, prepaid expenses used up, accrued bills, corrections and splits."}},
+      {"@type": "Question", "name": "Why doesn't my journal entry balance?", "acceptedAnswer": {"@type": "Answer", "text": "Usually a typo in one amount, or a line typed in the wrong column. If the gap is exactly twice one line's amount, that line is on the wrong side. If the gap is divisible by 9, two digits are probably swapped."}},
+      {"@type": "Question", "name": "What is a reversing entry?", "acceptedAnswer": {"@type": "Answer", "text": "The same entry with debits and credits swapped, dated the first day of the next month. It's used for accruals: you record an estimated bill at month end, reverse it on the 1st, and when the real bill arrives it is recorded normally without counting the cost twice."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a journal entry template in Google Sheets</h1>
+  <p class="muted">Updated 27 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> put one line per account on a <code>Journal</code> tab with <em>Entry, Date, Account, Memo, Debit, Credit</em>, giving every line of an entry the same entry number. A <code>SUMIF</code> on the entry number compares debits with credits and shows <em>Balanced</em> or <em>Off by $X</em> on every line, a second formula catches accounts that aren't in your chart and lines typed wrong, and a <code>FILTER</code> builds the reversing entry for you.</p>
+  </div>
+
+  <h2>1. The journal</h2>
+  <p>On a tab named <code>Journal</code>, put <em>Entry, Date, Account, Memo, Debit, Credit</em> in A1:F1. Each line gets an amount in Debit <em>or</em> Credit, never both. Every line of one entry shares the entry number and date. Here are five typical December entries:</p>
+  <table>
+    <tr><th>Entry</th><th>Date</th><th>Account</th><th>Memo</th><th>Debit</th><th>Credit</th></tr>
+    <tr><td>1001</td><td>2026-12-01</td><td>Rent</td><td>December rent</td><td>1,500.00</td><td></td></tr>
+    <tr><td>1001</td><td>2026-12-01</td><td>Checking</td><td>December rent</td><td></td><td>1,500.00</td></tr>
+    <tr><td>1002</td><td>2026-12-15</td><td>Checking</td><td>Harbor Dental payment</td><td>2,400.00</td><td></td></tr>
+    <tr><td>1002</td><td>2026-12-15</td><td>Accounts receivable</td><td>Invoice 214</td><td></td><td>2,000.00</td></tr>
+    <tr><td>1002</td><td>2026-12-15</td><td>Sales</td><td>Extra session, not invoiced</td><td></td><td>400.00</td></tr>
+    <tr><td>1003</td><td>2026-12-31</td><td>Insurance</td><td>1/12 of annual policy</td><td>233.33</td><td></td></tr>
+    <tr><td>1003</td><td>2026-12-31</td><td>Prepaid insurance</td><td>1/12 of annual policy</td><td></td><td>233.33</td></tr>
+    <tr><td>1004</td><td>2026-12-31</td><td>Depreciation</td><td>December depreciation</td><td>478.57</td><td></td></tr>
+    <tr><td>1004</td><td>2026-12-31</td><td>Accumulated depreciation</td><td>December depreciation</td><td></td><td>478.57</td></tr>
+    <tr><td>1005</td><td>2026-12-31</td><td>Utilities</td><td>Dec electric, bill not in yet</td><td>420.00</td><td></td></tr>
+    <tr><td>1005</td><td>2026-12-31</td><td>Accrued expenses</td><td>Dec electric, bill not in yet</td><td></td><td>420.00</td></tr>
+  </table>
+  <p>Entry 1002 shows why a journal beats a two-column transaction log: one payment splits across three accounts. A tab named <code>Accounts</code> holds your account names in column A (the <a href="chart-of-accounts-google-sheets.html">chart of accounts guide</a> sets one up; if yours has names in column B, change <code>Accounts!A2:A</code> below).</p>
+
+  <h2>2. Does each entry balance?</h2>
+  <p>This goes in G1 and covers every row you add later. Don't type anything below it.</p>
+  <pre>G1 ={"Entry check"; ARRAYFORMULA(IF(A2:A="", "",
+      IF(ROUND(SUMIF(A2:A, A2:A, E2:E) - SUMIF(A2:A, A2:A, F2:F), 2) = 0, "Balanced",
+      "Off by " &amp; TEXT(ABS(SUMIF(A2:A, A2:A, E2:E) - SUMIF(A2:A, A2:A, F2:F)), "#,##0.00"))))}</pre>
+  <p>Every line of an entry shows the same result. All five example entries read <em>Balanced</em>. ROUND stops a gap of 0.0000001 from cents arithmetic showing as Off by 0.00.</p>
+
+  <h2>3. Is each line typed right?</h2>
+  <pre>H1 ={"Line check"; ARRAYFORMULA(IF(A2:A="", "",
+      IF((E2:E&lt;&gt;"")*(F2:F&lt;&gt;""), "Debit and credit on one line",
+      IF((E2:E="")*(F2:F=""), "No amount",
+      IF((E2:E&lt;0)+(F2:F&lt;0), "Negative amount",
+      IF(COUNTIF(Accounts!A2:A, C2:C)=0, "Account not in chart",
+      IF(B2:B="", "No date",
+      IF(COUNTIFS(A2:A, A2:A, B2:B, "&lt;&gt;"&amp;B2:B)&gt;0, "Dates differ in entry", "OK"))))))))}</pre>
+  <p>The checks run in order, so each line shows its first problem. Tested on the example:</p>
+  <ul>
+    <li>Change the 1003 credit to 223.33. Both 1003 lines read <em>Off by 10.00</em>.</li>
+    <li>Type the 400.00 Sales line in Debit instead of Credit. All three 1002 lines read <em>Off by 800.00</em>, twice the line's amount. A gap of exactly twice one line means that line is on the wrong side.</li>
+    <li>Misspell Utilities as <em>Utilites</em>. H reads <em>Account not in chart</em>, while G still says Balanced. That line would vanish from a P&amp;L built on account names, so H matters as much as G.</li>
+    <li>Date the Accrued expenses line 2027-01-01. H reads <em>Dates differ in entry</em>: half the entry would land in January.</li>
+    <li>Add entry 1006 with 50.00 in both Debit and Credit on one line. It "balances", but H reads <em>Debit and credit on one line</em>.</li>
+  </ul>
+
+  <h2>4. The summary</h2>
+  <p>Labels in J1:J7, values in K:</p>
+  <pre>K1 Entries:            =COUNTUNIQUE(A2:A)
+K2 Total debits:       =SUM(E2:E)
+K3 Total credits:      =SUM(F2:F)
+K4 Journal check:      =IF(ROUND(K2-K3, 2)=0, "Balanced",
+                          "Off by " &amp; TEXT(ABS(K2-K3), "#,##0.00"))
+K5 Unbalanced entries: =IFERROR(TEXTJOIN(", ", TRUE,
+                          UNIQUE(FILTER(A2:A, LEFT(G2:G, 3)="Off"))), "None")
+K6 Line problems:      =COUNTIFS(A2:A, "&lt;&gt;", H2:H, "&lt;&gt;OK")
+K7 Next entry number:  =MAX(A2:A)+1</pre>
+  <p>For the example: 5 entries, 5,031.90 debits, 5,031.90 credits, <em>Balanced</em>, <em>None</em>, 0, next entry 1006. With the 223.33 typo, K3 drops to 5,021.90, K4 reads <em>Off by 10.00</em> and K5 reads <em>1003</em>, so you know which entry to open. With the three line mistakes above, K6 reads 3 while K4 still says Balanced.</p>
+  <p>Leave J8 empty and list one row per entry in J9:</p>
+  <pre>J9 =QUERY(A2:F, "select A, min(B), sum(E), sum(F) where A is not null group by A
+      label A 'Entry', min(B) 'Date', sum(E) 'Debits', sum(F) 'Credits'", 0)</pre>
+  <table>
+    <tr><th>Entry</th><th>Date</th><th>Debits</th><th>Credits</th></tr>
+    <tr><td>1001</td><td>12/1/2026</td><td>1,500.00</td><td>1,500.00</td></tr>
+    <tr><td>1002</td><td>12/15/2026</td><td>2,400.00</td><td>2,400.00</td></tr>
+    <tr><td>1003</td><td>12/31/2026</td><td>233.33</td><td>233.33</td></tr>
+    <tr><td>1004</td><td>12/31/2026</td><td>478.57</td><td>478.57</td></tr>
+    <tr><td>1005</td><td>12/31/2026</td><td>420.00</td><td>420.00</td></tr>
+  </table>
+
+  <h2>5. Build the reversing entry</h2>
+  <p>Accruals such as entry 1005 are usually reversed on the 1st of the next month, so the real bill can be recorded normally without counting the cost twice. On a tab named <code>Reverse</code>, type the entry number in B1 and the reversal date in B2, headers <em>Account, Debit, Credit</em> in A4:C4, and in A5:</p>
+  <pre>A5 =FILTER({Journal!C2:C, Journal!F2:F, Journal!E2:E}, Journal!A2:A=B1)</pre>
+  <p>The Credit column comes back under Debit and the other way round. For entry 1004 it returns <em>Depreciation</em> with 478.57 credit and <em>Accumulated depreciation</em> with 478.57 debit. Copy the lines, paste them back into the Journal with <strong>Edit → Paste special → Values only</strong>, and give them the next entry number (K7) and the date in B2.</p>
+
+  <h2>Habits that keep a journal clean</h2>
+  <ul>
+    <li><strong>Write the memo for the person who reads it in a year.</strong> "1/12 of annual policy" says why; "adj" doesn't.</li>
+    <li><strong>Never edit a posted entry in a closed month.</strong> Add a correcting entry dated in the open month and say which entry it fixes in the memo.</li>
+    <li><strong>Keep amounts positive.</strong> The side (Debit or Credit) says which way the money moves. H flags negatives.</li>
+    <li><strong>Turn this into reports.</strong> The same columns feed a <a href="trial-balance-google-sheets.html">trial balance</a> and a <a href="general-ledger-google-sheets.html">general ledger</a>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Off by an amount divisible by 9.</strong> Two digits are probably swapped, for example 478.57 typed as 487.57 (gap 9.00).</li>
+    <li><strong>Every line says Account not in chart.</strong> The Accounts range points at the wrong column, or the names have trailing spaces. Check one with <code>=LEN(C2)</code>.</li>
+    <li><strong>#REF! in G1 or H1.</strong> Something is typed below the header in that column. Clear G2:H.</li>
+    <li><strong>Next entry number is 1.</strong> The entry numbers were pasted as text. Select column A and use Format → Number → Number, then retype one.</li>
+    <li><strong>Dates differ in entry on a correct entry.</strong> One date carries a time (pasted from a bank export). Retype the date or wrap it in <code>INT()</code>.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="trial-balance-google-sheets.html">How to Make a Trial Balance in Google Sheets</a></li><li><a href="chart-of-accounts-google-sheets.html">How to Set Up a Chart of Accounts in Google Sheets</a></li><li><a href="accrued-expenses-schedule-google-sheets.html">How to Make an Accrued Expenses Schedule in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="general-ledger-google-sheets.html">Guide: general ledger</a> · <a href="journal-entry-template-google-sheets.html">Guide: journal entries</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
