@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Gift Card Liability in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Track gift cards in Google Sheets from one ledger of sales, redemptions and voids: balance per card, gift card liability as of any date, used up, voided, dormant and over-redeemed cards, plus checks for unsold cards, bad types, text dates and duplicates. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/gift-card-liability-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Gift Card Liability in Google Sheets" />
+  <meta property="og:description" content="Balance per card, gift card liability as of any date, dormant and over-redeemed cards, and checks for unsold cards and duplicates. 389.50 owed across 5 cards. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to track gift card liability in Google Sheets",
+  "description": "Record every gift card event on a Ledger tab (Date, Card, Type Sold/Redeemed/Voided, Amount, all positive). A MAP Check column flags text dates, missing card numbers, unknown types, non-positive amounts, cards that were never sold and possible duplicates. A Report tab takes an as-of date and lists every card sold by then with sold, redeemed, voided, balance, last activity and a status (Open, Used up, Voided, Dormant, Over-redeemed). A summary gives the gift card liability, open cards, sold and redeemed this month, dormant balance, over-redeemed cards, a problem count and a ledger check.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Ledger tab",
+      "text": "Date, Card, Type and Amount in A1:D1; one line per sale, redemption or void, amounts positive."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Check column",
+      "text": "E1 uses MAP to flag Check date, No card number, Check type, Amount not a number, Amount must be positive, Card never sold or Possible duplicate; only OK lines count."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Balance per card",
+      "text": "On a Report tab put the as-of date in B1 and the dormant threshold in days in D1; A3:F3 list each card sold by B1 with SUMIFS for sold, redeemed and voided, the balance and MAXIFS for the last activity."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Status",
+      "text": "G3 marks each card Over-redeemed, Voided, Used up, Dormant (no activity for the threshold) or Open."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Summary and checks",
+      "text": "I1:J8 show the gift card liability, open cards, sold and redeemed this month, dormant balance, over-redeemed cards, problem lines and a ledger check against all lines dated by B1."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why is a sold gift card a liability and not a sale?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "When you sell a gift card you have the cash but still owe the goods or service. The money sits in a gift card liability account and moves to sales only when the card is redeemed. The total of open balances on this sheet is the number that account should show on the balance sheet."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I tie this to my books?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Set B1 to the month-end date and compare the gift card liability in J1 with the balance of the gift card liability account on that date. If they differ, look for redemptions rung up as ordinary sales or card sales posted straight to income."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What should I do with dormant balances?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Nothing automatically. Dormant only means no activity for the number of days in D1; the customer may still use the card. Keep the balance as a liability and ask your accountant how to treat old balances, because the rules vary by state and country."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track gift card liability in Google Sheets</h1>
+  <p class="muted">Updated 27 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> record every gift card sale, redemption and void on one ledger with positive amounts, then <code>SUMIFS</code> each card: sold minus redeemed minus voided is what you still owe. Add the open balances and you have your gift card liability as of any date. With the sample data, eight cards were sold for 975.00 and the liability at 31 December 2026 is 389.50 across five cards, one of them dormant.</p>
+  </div>
+
+  <h2>1. The gift card ledger</h2>
+  <p>On a tab named <code>Ledger</code>, put <em>Date, Card, Type, Amount</em> in A1:D1. Type is <em>Sold</em>, <em>Redeemed</em> or <em>Voided</em> (a card refunded or cancelled before use), and every amount is positive. Sample (15 lines):</p>
+  <table>
+    <tr><th>Date</th><th>Card</th><th>Type</th><th>Amount</th></tr>
+    <tr><td>2025-11-28</td><td>GC-1001</td><td>Sold</td><td>100.00</td></tr>
+    <tr><td>2025-12-20</td><td>GC-1002</td><td>Sold</td><td>50.00</td></tr>
+    <tr><td>2025-12-22</td><td>GC-1003</td><td>Sold</td><td>200.00</td></tr>
+    <tr><td>2026-01-15</td><td>GC-1001</td><td>Redeemed</td><td>40.00</td></tr>
+    <tr><td>2026-02-10</td><td>GC-1003</td><td>Redeemed</td><td>200.00</td></tr>
+    <tr><td>2026-03-05</td><td>GC-1004</td><td>Sold</td><td>75.00</td></tr>
+    <tr><td>2026-06-14</td><td>GC-1001</td><td>Redeemed</td><td>60.00</td></tr>
+    <tr><td>2026-11-27</td><td>GC-1005</td><td>Sold</td><td>150.00</td></tr>
+    <tr><td>2026-11-28</td><td>GC-1006</td><td>Sold</td><td>100.00</td></tr>
+    <tr><td>2026-12-03</td><td>GC-1006</td><td>Voided</td><td>100.00</td></tr>
+    <tr><td>2026-12-12</td><td>GC-1007</td><td>Sold</td><td>250.00</td></tr>
+    <tr><td>2026-12-18</td><td>GC-1005</td><td>Redeemed</td><td>35.50</td></tr>
+    <tr><td>2026-12-20</td><td>GC-1007</td><td>Redeemed</td><td>120.00</td></tr>
+    <tr><td>2026-12-21</td><td>GC-1004</td><td>Redeemed</td><td>30.00</td></tr>
+    <tr><td>2026-12-23</td><td>GC-1008</td><td>Sold</td><td>50.00</td></tr>
+  </table>
+  <p>E1 checks every line. The report only counts lines that read OK:</p>
+  <pre>E1 ={&quot;Check&quot;; MAP(A2:A, B2:B, C2:C, D2:D, LAMBDA(d, c, t, a, IF(AND(d=&quot;&quot;, c=&quot;&quot;, t=&quot;&quot;, a=&quot;&quot;), &quot;&quot;,
+      IF(NOT(ISNUMBER(d)), &quot;Check date&quot;,
+      IF(c=&quot;&quot;, &quot;No card number&quot;,
+      IF(ISNA(MATCH(t, {&quot;Sold&quot;,&quot;Redeemed&quot;,&quot;Voided&quot;}, 0)), &quot;Check type&quot;,
+      IF(NOT(ISNUMBER(a)), &quot;Amount not a number&quot;,
+      IF(a&lt;=0, &quot;Amount must be positive&quot;,
+      IF(COUNTIFS(B2:B, c, C2:C, &quot;Sold&quot;)=0, &quot;Card never sold&quot;,
+      IF(COUNTIFS(A2:A, d, B2:B, c, C2:C, t, D2:D, a)&gt;1, &quot;Possible duplicate&quot;, &quot;OK&quot;))))))))))}</pre>
+  <p>The type list sits inside <code>MATCH</code> as <code>{"Sold","Redeemed","Voided"}</code>, so a typo such as <em>Redemed</em> is caught instead of being ignored. A data-validation dropdown on column C stops it at the source.</p>
+
+  <h2>2. Balance per card</h2>
+  <p>On a tab named <code>Report</code>, put <em>As of</em> in A1 and the date in B1 (2026-12-31). Put <em>Dormant after (days)</em> in C1 and 365 in D1. Then, in row 3:</p>
+  <pre>A3 ={&quot;Card&quot;; UNIQUE(FILTER(Ledger!B2:B, Ledger!C2:C=&quot;Sold&quot;, Ledger!A2:A&lt;=B1, Ledger!E2:E=&quot;OK&quot;))}
+B3 ={&quot;Sold&quot;; MAP(A4:A, LAMBDA(c, IF(c=&quot;&quot;, &quot;&quot;, SUMIFS(Ledger!D2:D, Ledger!B2:B, c, Ledger!C2:C, &quot;Sold&quot;, Ledger!E2:E, &quot;OK&quot;, Ledger!A2:A, &quot;&lt;=&quot;&amp;$B$1))))}
+C3 ={&quot;Redeemed&quot;; MAP(A4:A, LAMBDA(c, IF(c=&quot;&quot;, &quot;&quot;, SUMIFS(Ledger!D2:D, Ledger!B2:B, c, Ledger!C2:C, &quot;Redeemed&quot;, Ledger!E2:E, &quot;OK&quot;, Ledger!A2:A, &quot;&lt;=&quot;&amp;$B$1))))}
+D3 ={&quot;Voided&quot;; MAP(A4:A, LAMBDA(c, IF(c=&quot;&quot;, &quot;&quot;, SUMIFS(Ledger!D2:D, Ledger!B2:B, c, Ledger!C2:C, &quot;Voided&quot;, Ledger!E2:E, &quot;OK&quot;, Ledger!A2:A, &quot;&lt;=&quot;&amp;$B$1))))}
+E3 ={&quot;Balance&quot;; MAP(A4:A, B4:B, C4:C, D4:D, LAMBDA(c, s, r, v, IF(c=&quot;&quot;, &quot;&quot;, s-r-v)))}
+F3 ={&quot;Last activity&quot;; MAP(A4:A, LAMBDA(c, IF(c=&quot;&quot;, &quot;&quot;, MAXIFS(Ledger!A2:A, Ledger!B2:B, c, Ledger!E2:E, &quot;OK&quot;, Ledger!A2:A, &quot;&lt;=&quot;&amp;$B$1))))}</pre>
+  <p>Format F4:F as a date. Every formula stops at B1, so changing the date gives the balances as they stood on that day, for example at a past month end.</p>
+
+  <h2>3. Status for each card</h2>
+  <pre>G3 ={&quot;Status&quot;; MAP(A4:A, D4:D, E4:E, F4:F, LAMBDA(c, v, b, l, IF(c=&quot;&quot;, &quot;&quot;,
+      IF(b&lt;0, &quot;Over-redeemed by &quot;&amp;TEXT(-b, &quot;#,##0.00&quot;),
+      IF(b=0, IF(v&gt;0, &quot;Voided&quot;, &quot;Used up&quot;),
+      IF($B$1-l&gt;=$D$1, &quot;Dormant&quot;, &quot;Open&quot;))))))}</pre>
+  <table>
+    <tr><th>Card</th><th>Sold</th><th>Redeemed</th><th>Voided</th><th>Balance</th><th>Last activity</th><th>Status</th></tr>
+    <tr><td>GC-1001</td><td>100.00</td><td>100.00</td><td>0.00</td><td>0.00</td><td>2026-06-14</td><td>Used up</td></tr>
+    <tr><td>GC-1002</td><td>50.00</td><td>0.00</td><td>0.00</td><td>50.00</td><td>2025-12-20</td><td>Dormant</td></tr>
+    <tr><td>GC-1003</td><td>200.00</td><td>200.00</td><td>0.00</td><td>0.00</td><td>2026-02-10</td><td>Used up</td></tr>
+    <tr><td>GC-1004</td><td>75.00</td><td>30.00</td><td>0.00</td><td>45.00</td><td>2026-12-21</td><td>Open</td></tr>
+    <tr><td>GC-1005</td><td>150.00</td><td>35.50</td><td>0.00</td><td>114.50</td><td>2026-12-18</td><td>Open</td></tr>
+    <tr><td>GC-1006</td><td>100.00</td><td>0.00</td><td>100.00</td><td>0.00</td><td>2026-12-03</td><td>Voided</td></tr>
+    <tr><td>GC-1007</td><td>250.00</td><td>120.00</td><td>0.00</td><td>130.00</td><td>2026-12-20</td><td>Open</td></tr>
+    <tr><td>GC-1008</td><td>50.00</td><td>0.00</td><td>0.00</td><td>50.00</td><td>2026-12-23</td><td>Open</td></tr>
+  </table>
+  <p>GC-1002 has had no activity for more than 365 days, so it reads <em>Dormant</em>. The customer can still use it; the balance stays in the liability.</p>
+
+  <h2>4. Summary and checks</h2>
+  <p>Labels in I1:I8, formulas in J1:J8:</p>
+  <pre>J1 Gift card liability:  =SUM(E4:E)
+J2 Open cards:           =COUNTIF(E4:E, &quot;&gt;0&quot;)
+J3 Sold this month:      =SUMIFS(Ledger!D2:D, Ledger!C2:C, &quot;Sold&quot;, Ledger!E2:E, &quot;OK&quot;, Ledger!A2:A, &quot;&gt;&quot;&amp;EOMONTH(B1, -1), Ledger!A2:A, &quot;&lt;=&quot;&amp;B1)
+J4 Redeemed this month:  =SUMIFS(Ledger!D2:D, Ledger!C2:C, &quot;Redeemed&quot;, Ledger!E2:E, &quot;OK&quot;, Ledger!A2:A, &quot;&gt;&quot;&amp;EOMONTH(B1, -1), Ledger!A2:A, &quot;&lt;=&quot;&amp;B1)
+J5 Dormant balance:      =SUMIFS(E4:E, G4:G, &quot;Dormant&quot;)
+J6 Over-redeemed cards:  =COUNTIF(G4:G, &quot;Over*&quot;)
+J7 Problems:             =SUMPRODUCT((Ledger!E2:E&lt;&gt;&quot;&quot;)*(Ledger!E2:E&lt;&gt;&quot;OK&quot;))
+J8 Ledger check:         =LET(t, SUMIFS(Ledger!D2:D, Ledger!C2:C, &quot;Sold&quot;, Ledger!A2:A, &quot;&lt;=&quot;&amp;B1)
+                              -SUMIFS(Ledger!D2:D, Ledger!C2:C, &quot;Redeemed&quot;, Ledger!A2:A, &quot;&lt;=&quot;&amp;B1)
+                              -SUMIFS(Ledger!D2:D, Ledger!C2:C, &quot;Voided&quot;, Ledger!A2:A, &quot;&lt;=&quot;&amp;B1),
+                           IF(ROUND(t-J1, 2)=0, &quot;Agrees&quot;, &quot;Off by &quot;&amp;TEXT(t-J1, &quot;#,##0.00&quot;)))</pre>
+  <p>With the sample data: gift card liability 389.50, open cards 5, sold this month 300.00, redeemed this month 185.50, dormant balance 50.00, over-redeemed cards 0, problems 0, ledger check <em>Agrees</em>. The ledger check adds up every sale, redemption and void dated by B1, including lines the Check column rejected, so a bad line can't quietly change the liability.</p>
+  <p>Month-end use: set B1 to the last day of the month and compare J1 with the gift card liability account in your books. Card sales should increase that account, not sales, and each redemption moves its amount from the liability into sales.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add a 25.00 redemption for <em>GC-1009</em>, a card that was never sold. It reads <em>Card never sold</em>, Problems shows 1 and the ledger check reads <em>Off by -25.00</em>.</li>
+    <li>Redeem 70.00 on GC-1008, a 50.00 card. Its status reads <em>Over-redeemed by 20.00</em>, the liability falls to 319.50 and Over-redeemed cards shows 1. That is a till error or a card used twice; find the receipt.</li>
+    <li>Paste the 20 December redemption date as text (<em>20.12.2026</em>). That line reads <em>Check date</em>, GC-1007 goes back to 250.00 and the liability rises to 509.50 until it is fixed.</li>
+    <li>Type <em>Redemed</em> on the same line. It reads <em>Check type</em> and drops out the same way.</li>
+    <li>Paste the 18 December GC-1005 redemption twice. Both copies read <em>Possible duplicate</em> and drop out, so GC-1005 shows 150.00 and the ledger check reads <em>Off by -71.00</em>. Delete the extra line and both come back.</li>
+    <li>Set B1 to 2026-06-30. Only GC-1001 to GC-1004 exist yet, the liability is 125.00 and GC-1002 is not dormant yet (192 days).</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Last activity shows a number like 46377.</strong> Format the column as a date.</li>
+    <li><strong>A redemption doesn't reduce the card.</strong> The card number on the redemption is spelled differently from the sale (GC1005 vs GC-1005). It reads <em>Card never sold</em>.</li>
+    <li><strong>Promotional cards you gave away.</strong> Nobody paid for them, so they are not a liability for cash received. Keep them on a separate ledger or a separate card prefix and leave them out of this report.</li>
+    <li><strong>#REF! in a column.</strong> Something is typed in the range a formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: handle other prepaid income with <a href="deferred-revenue-schedule-google-sheets.html">a deferred revenue schedule</a> or <a href="client-retainer-tracker-google-sheets.html">a client retainer tracker</a>, see the liability next to everything else on <a href="balance-sheet-google-sheets.html">a balance sheet</a>, and tick it off at <a href="month-end-close-checklist-google-sheets.html">month-end close</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="deferred-revenue-schedule-google-sheets.html">How to Make a Deferred Revenue Schedule in Google Sheets</a></li><li><a href="client-retainer-tracker-google-sheets.html">How to Track Client Retainers in Google Sheets</a></li><li><a href="balance-sheet-google-sheets.html">How to Make a Balance Sheet in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="gift-card-liability-tracker-google-sheets.html">Guide: gift card liability</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
