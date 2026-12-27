@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Sales by Customer Report in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Make a sales by customer report in Google Sheets from an invoice log: sales, invoice count, share of sales and cumulative share per customer for any date range, sorted biggest first, with prior-period comparison, new and lost customers, a customer concentration limit, top customer and top 3 share, and checks for text dates, extra spaces and duplicate invoices. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/sales-by-customer-report-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Sales by Customer Report in Google Sheets" />
+  <meta property="og:description" content="Sales, share and cumulative share per customer for any date range, with prior-period change, new and lost customers and a concentration limit. One customer is 68.7% of sales in the sample. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to make a sales by customer report in Google Sheets",
+  "description": "Log invoices (Date, Customer, Amount, credit notes negative) on an Invoices tab with a MAP Check column for text dates, blank customers, extra spaces, bad amounts and possible duplicates. A Report tab takes a From and To date and lists every customer sorted by sales, with invoice count, share, cumulative share, the same-length prior period, change and a Look at flag (Over the concentration limit, New, Net credit). A summary gives sales, customers, top customer share, top 3 share, customers making 80% of sales, prior period sales, lost customers, problems and a sales check.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Invoice log",
+      "text": "Date, Customer and Amount in A1:C1, credit notes as negative amounts; D1 uses MAP to flag Check date, No customer, Extra spaces, Check amount or Possible duplicate."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Customers by sales",
+      "text": "On a Report tab put the From date in B1, the To date in D1 and a concentration limit in F1; A3 lists customers with OK invoices in the range sorted by sales, and B3:C3 add sales and invoice count with SUMIFS and COUNTIFS."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Share and prior period",
+      "text": "D3 and E3 add share of sales and a running cumulative share with SCAN; F3 and G3 compare with the same-length period before."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Flags",
+      "text": "H3 flags customers over the concentration limit, new customers with nothing in the prior period, and customers whose credits outweigh their invoices."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Summary and checks",
+      "text": "J1:K12 show the prior dates, sales, customers, top customer share, top 3 share, customers making 80% of sales, prior period sales, lost customers, over-limit count, problems and a sales check."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is customer concentration?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It is how much of your sales come from your biggest customers. In the sample, Harbor Dental is 68.7% of October to December sales, so losing that one customer would take away more than two thirds of revenue. Many owners set a limit, such as 25% for any one customer, and watch it every quarter."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Should I use invoices or payments received?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Use invoices (or sales receipts) dated when the sale happened. Payments can land weeks later, which moves sales into the wrong period. If you work on payments only, log the payment date and the report works the same way."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I handle credit notes and refunds?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Enter them as negative amounts on the customer's name. They reduce that customer's sales in the period, and a customer whose credits outweigh their invoices reads Net credit."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a sales by customer report in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep an invoice log (date, customer, amount, credit notes negative). For any date range, <code>UNIQUE</code> + <code>FILTER</code> lists the customers, <code>SUMIFS</code> adds up each one's sales, and <code>SORT</code> puts the biggest first. Divide by total sales for each customer's share, and run a cumulative share with <code>SCAN</code> to see how few customers make most of your revenue. With the sample data, October to December sales are 18,200.00 from 5 customers; Harbor Dental alone is 68.7%, and 2 customers make 80% of sales.</p>
+  </div>
+
+  <h2>1. The invoice log</h2>
+  <p>On a tab named <code>Invoices</code>, put <em>Date, Customer, Amount</em> in A1:C1, one line per invoice or sales receipt. A credit note or refund is a negative amount on the same customer. Sample (13 lines):</p>
+  <table>
+    <tr><th>Date</th><th>Customer</th><th>Amount</th></tr>
+    <tr><td>2026-08-05</td><td>Harbor Dental</td><td>3,000.00</td></tr>
+    <tr><td>2026-09-12</td><td>Oak &amp; Pine Studio</td><td>1,200.00</td></tr>
+    <tr><td>2026-09-20</td><td>Fenwick Law</td><td>2,500.00</td></tr>
+    <tr><td>2026-10-03</td><td>Harbor Dental</td><td>4,000.00</td></tr>
+    <tr><td>2026-10-15</td><td>Oak &amp; Pine Studio</td><td>1,500.00</td></tr>
+    <tr><td>2026-10-28</td><td>Lumen Cafe</td><td>800.00</td></tr>
+    <tr><td>2026-11-04</td><td>Harbor Dental</td><td>4,000.00</td></tr>
+    <tr><td>2026-11-18</td><td>Northgate Clinic</td><td>2,200.00</td></tr>
+    <tr><td>2026-11-25</td><td>Oak &amp; Pine Studio</td><td>-300.00</td></tr>
+    <tr><td>2026-12-02</td><td>Harbor Dental</td><td>4,500.00</td></tr>
+    <tr><td>2026-12-09</td><td>Lumen Cafe</td><td>900.00</td></tr>
+    <tr><td>2026-12-16</td><td>Bright Path Tutoring</td><td>600.00</td></tr>
+    <tr><td>2027-01-05</td><td>Harbor Dental</td><td>4,000.00</td></tr>
+  </table>
+  <p>D1 checks every line:</p>
+  <pre>={&quot;Check&quot;; MAP(A2:A, B2:B, C2:C, LAMBDA(d, c, a, IF(AND(d=&quot;&quot;, c=&quot;&quot;, a=&quot;&quot;), &quot;&quot;, IF(NOT(ISNUMBER(d)), &quot;Check date&quot;, IF(TRIM(c)=&quot;&quot;, &quot;No customer&quot;, IF(c&lt;&gt;TRIM(c), &quot;Extra spaces&quot;, IF(OR(NOT(ISNUMBER(a)), a=0), &quot;Check amount&quot;, IF(COUNTIFS(A2:A, d, B2:B, c, C2:C, a)&gt;1, &quot;Possible duplicate&quot;, &quot;OK&quot;))))))))}</pre>
+  <p><em>Extra spaces</em> matters more than it looks: <code>Harbor Dental </code> with a trailing space is a different customer to <code>SUMIFS</code>, so one customer quietly splits in two.</p>
+
+  <h2>2. Customers by sales for any date range</h2>
+  <p>On a tab named <code>Report</code>, put <em>From</em> in A1 and 2026-10-01 in B1, <em>To</em> in C1 and 2026-12-31 in D1, and <em>Limit</em> in E1 with 25% in F1 (the most any one customer should be). Then, in row 3:</p>
+  <pre>A3 =LET(c, UNIQUE(FILTER(Invoices!B2:B, Invoices!D2:D=&quot;OK&quot;, Invoices!A2:A&gt;=$B$1, Invoices!A2:A&lt;=$D$1)), s, MAP(c, LAMBDA(x, SUMIFS(Invoices!C2:C, Invoices!B2:B, x, Invoices!D2:D, &quot;OK&quot;, Invoices!A2:A, &quot;&gt;=&quot;&amp;$B$1, Invoices!A2:A, &quot;&lt;=&quot;&amp;$D$1))), {&quot;Customer&quot;; SORT(c, s, FALSE)})
+B3 ={&quot;Sales&quot;; MAP(A4:A, LAMBDA(c, IF(c=&quot;&quot;, &quot;&quot;, SUMIFS(Invoices!C2:C, Invoices!B2:B, c, Invoices!D2:D, &quot;OK&quot;, Invoices!A2:A, &quot;&gt;=&quot;&amp;$B$1, Invoices!A2:A, &quot;&lt;=&quot;&amp;$D$1))))}
+C3 ={&quot;Invoices&quot;; MAP(A4:A, LAMBDA(c, IF(c=&quot;&quot;, &quot;&quot;, COUNTIFS(Invoices!B2:B, c, Invoices!D2:D, &quot;OK&quot;, Invoices!C2:C, &quot;&gt;0&quot;, Invoices!A2:A, &quot;&gt;=&quot;&amp;$B$1, Invoices!A2:A, &quot;&lt;=&quot;&amp;$D$1))))}</pre>
+  <p>C3 counts invoices only, not credit notes. Every formula reads the range from B1 and D1, so a new date range redoes the whole report.</p>
+
+  <h2>3. Share, cumulative share and prior period</h2>
+  <p>Put the summary's first two lines in J1:K2 first (section 5), because F3 compares with the same-length period just before B1:</p>
+  <pre>D3 ={&quot;Share&quot;; MAP(A4:A, B4:B, LAMBDA(c, s, IF(c=&quot;&quot;, &quot;&quot;, s/SUM(B4:B))))}
+E3 ={&quot;Cumulative share&quot;; IFERROR(SCAN(0, FILTER(D4:D, A4:A&lt;&gt;&quot;&quot;), LAMBDA(a, x, a+x)), &quot;&quot;)}
+F3 ={&quot;Prior period&quot;; MAP(A4:A, LAMBDA(c, IF(c=&quot;&quot;, &quot;&quot;, SUMIFS(Invoices!C2:C, Invoices!B2:B, c, Invoices!D2:D, &quot;OK&quot;, Invoices!A2:A, &quot;&gt;=&quot;&amp;$K$1, Invoices!A2:A, &quot;&lt;=&quot;&amp;$K$2))))}
+G3 ={&quot;Change&quot;; MAP(A4:A, B4:B, F4:F, LAMBDA(c, s, p, IF(c=&quot;&quot;, &quot;&quot;, s-p)))}
+H3 ={&quot;Look at&quot;; MAP(A4:A, D4:D, F4:F, LAMBDA(c, sh, p, IF(c=&quot;&quot;, &quot;&quot;, TEXTJOIN(&quot;, &quot;, TRUE, IF(sh&lt;=0, &quot;Net credit&quot;, &quot;&quot;), IF(sh&gt;$F$1, &quot;Over &quot;&amp;TEXT($F$1, &quot;0%&quot;)&amp;&quot; of sales&quot;, &quot;&quot;), IF(p=0, &quot;New&quot;, &quot;&quot;)))))}</pre>
+  <p>Format D4:E as percent. With the sample data (prior period 1 July to 30 September):</p>
+  <table>
+    <tr><th>Customer</th><th>Sales</th><th>Invoices</th><th>Share</th><th>Cumulative share</th><th>Prior period</th><th>Change</th><th>Look at</th></tr>
+    <tr><td>Harbor Dental</td><td>12,500.00</td><td>3</td><td>68.7%</td><td>68.7%</td><td>3,000.00</td><td>9,500.00</td><td>Over 25% of sales</td></tr>
+    <tr><td>Northgate Clinic</td><td>2,200.00</td><td>1</td><td>12.1%</td><td>80.8%</td><td>0.00</td><td>2,200.00</td><td>New</td></tr>
+    <tr><td>Lumen Cafe</td><td>1,700.00</td><td>2</td><td>9.3%</td><td>90.1%</td><td>0.00</td><td>1,700.00</td><td>New</td></tr>
+    <tr><td>Oak &amp; Pine Studio</td><td>1,200.00</td><td>1</td><td>6.6%</td><td>96.7%</td><td>1,200.00</td><td>0.00</td><td></td></tr>
+    <tr><td>Bright Path Tutoring</td><td>600.00</td><td>1</td><td>3.3%</td><td>100.0%</td><td>0.00</td><td>600.00</td><td>New</td></tr>
+  </table>
+  <p>Oak &amp; Pine shows 1 invoice because its 25 November line is a 300.00 credit: 1,500.00 less 300.00 is 1,200.00, the same as last quarter. Fenwick Law bought 2,500.00 in September and nothing since, so it is not in the list at all; the summary picks it up as a lost customer.</p>
+
+  <h2>4. Reading the cumulative share</h2>
+  <p>The cumulative column answers "how many customers make most of my revenue?" Harbor Dental and Northgate Clinic together reach 80.8%, so 2 of 5 customers make 80% of sales. Harbor Dental's sales grew 9,500.00 on last quarter, which is good news and a risk at the same time: at 68.7%, one lost contract would take away more than two thirds of the quarter.</p>
+
+  <h2>5. Summary and checks</h2>
+  <p>Labels in J1:J12, formulas in K1:K12. Format K1:K2 as dates and K5:K6 as percent:</p>
+  <pre>K1 Prior from:           =B1-(D1-B1+1)
+K2 Prior to:             =B1-1
+K3 Sales:                =SUM(B4:B)
+K4 Customers:            =COUNTIF(A4:A, &quot;?*&quot;)
+K5 Top customer share:   =IF(K3=0, &quot;&quot;, MAX(B4:B)/K3)
+K6 Top 3 share:          =IF(K3=0, &quot;&quot;, SUM(ARRAY_CONSTRAIN(B4:B, 3, 1))/K3)
+K7 Customers making 80%: =SUMPRODUCT((A4:A&lt;&gt;&quot;&quot;)*(IFERROR(E4:E-D4:D, 9)&lt;0.8))
+K8 Prior period sales:   =SUMIFS(Invoices!C2:C, Invoices!D2:D, &quot;OK&quot;, Invoices!A2:A, &quot;&gt;=&quot;&amp;K1, Invoices!A2:A, &quot;&lt;=&quot;&amp;K2)
+K9 Lost customers:       =LET(p, UNIQUE(FILTER(Invoices!B2:B, Invoices!D2:D=&quot;OK&quot;, Invoices!A2:A&gt;=K1, Invoices!A2:A&lt;=K2)), l, IFERROR(FILTER(p, MAP(p, LAMBDA(c, AND(SUMIFS(Invoices!C2:C, Invoices!B2:B, c, Invoices!D2:D, &quot;OK&quot;, Invoices!A2:A, &quot;&gt;=&quot;&amp;K1, Invoices!A2:A, &quot;&lt;=&quot;&amp;K2)&gt;0, SUMIFS(Invoices!C2:C, Invoices!B2:B, c, Invoices!D2:D, &quot;OK&quot;, Invoices!A2:A, &quot;&gt;=&quot;&amp;B1, Invoices!A2:A, &quot;&lt;=&quot;&amp;D1)&lt;=0)))), &quot;&quot;), IF(INDEX(l, 1)=&quot;&quot;, &quot;0&quot;, ROWS(l)&amp;&quot;: &quot;&amp;TEXTJOIN(&quot;, &quot;, TRUE, l)))
+K10 Over limit:           =COUNTIF(H4:H, &quot;Over*&quot;)
+K11 Problems:             =SUMPRODUCT((Invoices!D2:D&lt;&gt;&quot;&quot;)*(Invoices!D2:D&lt;&gt;&quot;OK&quot;))
+K12 Sales check:          =LET(t, SUMPRODUCT(ISNUMBER(Invoices!A2:A)*(Invoices!A2:A&gt;=B1)*(Invoices!A2:A&lt;=D1), IFERROR(Invoices!C2:C*1, 0)), IF(ROUND(t-K3, 2)=0, &quot;Agrees&quot;, &quot;Off by &quot;&amp;TEXT(t-K3, &quot;#,##0.00&quot;)))</pre>
+  <p>With the sample data: prior period 2026-07-01 to 2026-09-30, sales 18,200.00, customers 5, top customer share 68.7%, top 3 share 90.1%, customers making 80% 2, prior period sales 6,700.00, lost customers <em>1: Fenwick Law</em>, over limit 1, problems 0, sales check <em>Agrees</em>. The sales check adds up every dated line in the range, including lines the Check column rejected, so a misspelled or duplicated line can't quietly change the total.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type the 2 December Harbor Dental invoice as <em>Harbor Dental </em> (trailing space). It reads <em>Extra spaces</em>, Problems shows 1, Harbor Dental drops to 8,000.00 and the sales check reads <em>Off by 4,500.00</em>.</li>
+    <li>Enter the 9 December Lumen Cafe invoice twice. Both lines read <em>Possible duplicate</em>, Problems shows 2 and the sales check reads <em>Off by 1,800.00</em>.</li>
+    <li>Paste the 15 October Oak &amp; Pine date as text (<em>15.10.2026</em>). It reads <em>Check date</em> and Problems shows 1; Oak &amp; Pine falls to -300.00 and reads <em>Net credit</em>, and lost customers becomes <em>2: Oak &amp; Pine Studio, Fenwick Law</em>.</li>
+    <li>Change the limit in F1 to 75%. Harbor Dental (68.7%) is no longer flagged and over limit shows 0.</li>
+    <li>Set B1 to 2026-12-01. December only: 6,000.00 from 3 customers, Harbor Dental 75.0% (up 500.00 on November), and lost customers reads <em>1: Northgate Clinic</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>One customer, two names.</strong> "Harbor Dental" and "Harbor Dental LLC" count separately. Keep a customer list and use a dropdown (Data → Data validation → Dropdown from a range) on column B.</li>
+    <li><strong>Lost customers that just pay yearly.</strong> A customer billed once a year shows as lost in every other quarter. Use a 12-month range for them, or read the lost list as "worth a call", not as "gone".</li>
+    <li><strong>Totals don't match the P&amp;L.</strong> This log is sales only. If your P&amp;L total is higher, look for sales recorded straight in the books (bank deposits, card payouts) that never got an invoice line here.</li>
+    <li><strong>#REF! in a column.</strong> Something is typed in the range a formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: chase what those customers still owe with <a href="accounts-receivable-aging-report-google-sheets.html">an accounts receivable aging report</a>, see how fast they pay with <a href="days-sales-outstanding-dso-google-sheets.html">days sales outstanding</a>, and send each one <a href="customer-statement-of-account-google-sheets.html">a statement of account</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="spend-by-vendor-report-google-sheets.html">How to Make a Spend by Vendor Report in Google Sheets</a></li><li><a href="accounts-receivable-aging-report-google-sheets.html">How to Make an Accounts Receivable Aging Report in Google Sheets</a></li><li><a href="gross-margin-by-product-google-sheets.html">How to Make a Gross Margin by Product Report in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="sales-by-customer-report-google-sheets.html">Guide: sales by customer</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
