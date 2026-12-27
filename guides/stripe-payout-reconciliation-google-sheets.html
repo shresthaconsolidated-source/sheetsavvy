@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Reconcile Stripe Payouts to Bank Deposits in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Reconcile Stripe (or Square, PayPal) payouts to bank deposits in Google Sheets: net per sale after fees and refunds, lines vs payout and bank checks, money in transit, fee %, a tie-out check and the journal entry per payout. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/stripe-payout-reconciliation-google-sheets.html" />
+  <meta property="og:title" content="How to Reconcile Stripe Payouts to Bank Deposits in Google Sheets" />
+  <meta property="og:description" content="Your bank shows one deposit for twenty sales minus fees and refunds. Match every payout to its sales and to the bank, see what's still in transit, and book it. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to reconcile Stripe payouts to bank deposits in Google Sheets",
+    "description": "Keep a Sales tab of every charge and refund from your payment processor with Date, Ref, Type, Gross, Fee and the Payout it was paid out in. Helper columns give the net per line and a status (OK, Not paid out yet, Unknown payout, Check fee, Check gross, wrong type). A Payouts tab lists each payout with its amount and the deposit you see in the bank; MAP and SUMIFS total the lines in each payout and a check reads Matched, Lines off by X, Bank off by X or Not in bank yet. A summary gives gross charges, refunds, fees, net, paid out, money in transit, a tie-out check, fee percentage, payouts matched, problems and the oldest sale not yet paid out.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Sales tab", "text": "Export charges and refunds from Stripe, Square or PayPal into a Sales tab with Date, Ref, Type (Charge or Refund), Gross, Fee and Payout in A1:F1. Gross and fee are positive."},
+      {"@type": "HowToStep", "name": "Net and status", "text": "G1 gives the net per line (gross minus fee, negative for refunds). H1 checks the type, gross and fee and shows Not paid out yet or Unknown payout."},
+      {"@type": "HowToStep", "name": "Payouts tab", "text": "List each payout with its arrival date, amount and the deposit amount from your bank statement. E1 totals the lines in each payout with MAP and SUMIFS; F1 reads Matched, Lines off by X, Bank off by X or Not in bank yet."},
+      {"@type": "HowToStep", "name": "Summary and tie-out", "text": "I1 to I11 show gross charges, refunds, fees, net, paid out, in transit, a check that net equals paid out plus in transit, fee %, payouts matched, problems and the oldest unpaid sale."},
+      {"@type": "HowToStep", "name": "Book it", "text": "Post each payout as debit bank and processing fees (and refunds), credit sales; at month end post what's in transit to a processor clearing account."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Why doesn't my Stripe deposit match my sales?", "acceptedAnswer": {"@type": "Answer", "text": "A payout is the net of several days of charges, minus processing fees, minus refunds and disputes. Recording the deposit as sales understates revenue and hides the fees. Record gross sales, fees and refunds separately and the payout is what's left."}},
+      {"@type": "Question", "name": "What does money in transit mean?", "acceptedAnswer": {"@type": "Answer", "text": "Sales you've already made that the processor hasn't paid out yet, usually the last two to seven days of the month. At month end it sits in a clearing account on your balance sheet until the payout lands in the bank."}},
+      {"@type": "Question", "name": "Does this work for Square or PayPal?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Any processor that pays you in batches and reports a gross amount, a fee and which payout each sale belongs to fits the same two tabs. PayPal balances you withdraw by hand work if you treat each withdrawal as a payout."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to reconcile Stripe payouts to bank deposits in Google Sheets</h1>
+  <p class="muted">Updated 27 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> your bank shows one deposit for several sales, minus fees, minus refunds. Paste the processor's charges and refunds into a <code>Sales</code> tab with the payout each one belongs to, list the payouts on a <code>Payouts</code> tab next to the deposit you see in the bank, and let <code>SUMIFS</code> total the lines in each payout. Each payout reads <em>Matched</em>, <em>Lines off by X</em> or <em>Bank off by X</em>, and a tie-out check confirms that net sales equal what's been paid out plus what's still in transit.</p>
+  </div>
+
+  <h2>1. The sales lines</h2>
+  <p>Export the balance or payout report from Stripe (Square and PayPal have the same fields under other names). On a tab named <code>Sales</code>, put <em>Date, Ref, Type, Gross, Fee, Payout</em> in A1:F1. Type is <em>Charge</em> or <em>Refund</em>; gross and fee are always positive. Payout is blank until the sale has been paid out. A small studio's December:</p>
+  <table>
+    <tr><th>Date</th><th>Ref</th><th>Type</th><th>Gross</th><th>Fee</th><th>Payout</th></tr>
+    <tr><td>2026-12-01</td><td>ch_101</td><td>Charge</td><td>500.00</td><td>14.80</td><td>po_01</td></tr>
+    <tr><td>2026-12-01</td><td>ch_102</td><td>Charge</td><td>120.00</td><td>3.78</td><td>po_01</td></tr>
+    <tr><td>2026-12-02</td><td>ch_103</td><td>Charge</td><td>89.00</td><td>2.88</td><td>po_01</td></tr>
+    <tr><td>2026-12-03</td><td>re_01</td><td>Refund</td><td>120.00</td><td>0.00</td><td>po_02</td></tr>
+    <tr><td>2026-12-03</td><td>ch_104</td><td>Charge</td><td>1,250.00</td><td>36.55</td><td>po_02</td></tr>
+    <tr><td>2026-12-04</td><td>ch_105</td><td>Charge</td><td>60.00</td><td>2.04</td><td>po_02</td></tr>
+    <tr><td>2026-12-29</td><td>ch_106</td><td>Charge</td><td>300.00</td><td>9.00</td><td></td></tr>
+    <tr><td>2026-12-30</td><td>ch_107</td><td>Charge</td><td>45.00</td><td>1.61</td><td></td></tr>
+  </table>
+  <p>Two helper columns, one formula each in row 1:</p>
+  <pre>G1 ={"Net"; ARRAYFORMULA(IF(A2:A="", "", IF(C2:C="Refund", -D2:D, D2:D)-E2:E))}
+H1 ={"Status"; ARRAYFORMULA(IF(A2:A="", "",
+      IF(ISNA(MATCH(C2:C, {"Charge";"Refund"}, 0)), "Type must be Charge or Refund",
+      IF(IF(ISNUMBER(D2:D), D2:D, 0)&lt;=0, "Check gross",
+      IF((E2:E&lt;0)+(C2:C="Charge")*(E2:E&gt;=D2:D), "Check fee",
+      IF(F2:F="", "Not paid out yet",
+      IF(COUNTIF(Payouts!A2:A, F2:F)=0, "Unknown payout", "OK")))))))}</pre>
+  <p>The nets read 485.20, 116.22, 86.12, −120.00, 1,213.45, 57.96, 291.00 and 43.39. The first six read <em>OK</em>; the last two read <em>Not paid out yet</em>, which is normal for sales made in the last few days.</p>
+
+  <h2>2. The payouts</h2>
+  <p>On a tab named <code>Payouts</code>, put <em>Payout, Arrival, Amount, Bank deposit</em> in A1:D1. Amount comes from the processor's payout list; Bank deposit is what you see on your bank statement, typed in when you find it.</p>
+  <table>
+    <tr><th>Payout</th><th>Arrival</th><th>Amount</th><th>Bank deposit</th></tr>
+    <tr><td>po_01</td><td>2026-12-03</td><td>687.54</td><td>687.54</td></tr>
+    <tr><td>po_02</td><td>2026-12-07</td><td>1,151.41</td><td>1,151.41</td></tr>
+  </table>
+  <pre>E1 ={"Lines net"; MAP(A2:A, LAMBDA(p, IF(p="", "", ROUND(SUMIFS(Sales!G2:G, Sales!F2:F, p), 2))))}
+F1 ={"Check"; ARRAYFORMULA(IF(A2:A="", "",
+      IF(ROUND(E2:E-C2:C, 2)&lt;&gt;0, "Lines off by "&amp;TEXT(E2:E-C2:C, "#,##0.00"),
+      IF(D2:D="", "Not in bank yet",
+      IF(ROUND(D2:D-C2:C, 2)&lt;&gt;0, "Bank off by "&amp;TEXT(D2:D-C2:C, "#,##0.00"), "Matched")))))}</pre>
+  <p>po_01's lines add up to 485.20 + 116.22 + 86.12 = 687.54 and po_02's to 1,151.41, the refund included. Both read <em>Matched</em>. <code>MAP</code> is there because <code>SUMIFS</code> inside <code>ARRAYFORMULA</code> doesn't give one total per row.</p>
+
+  <h2>3. The summary and tie-out</h2>
+  <p>Labels in H1:H11 of the Payouts tab, values in I:</p>
+  <pre>I1  Gross charges:    =SUMIFS(Sales!D2:D, Sales!C2:C, "Charge")
+I2  Refunds:          =SUMIFS(Sales!D2:D, Sales!C2:C, "Refund")
+I3  Fees:             =SUM(Sales!E2:E)
+I4  Net:              =I1-I2-I3
+I5  Paid out:         =SUM(C2:C)
+I6  In transit:       =SUMIFS(Sales!G2:G, Sales!F2:F, "", Sales!A2:A, "&lt;&gt;")
+I7  Check:            =IF(ROUND(I4-I5-I6, 2)=0, "Ties out", "Off by "&amp;TEXT(I4-I5-I6, "#,##0.00"))
+I8  Fee %:            =TEXT(IFERROR(I3/I1, 0), "0.00%")
+I9  Payouts matched:  =COUNTIF(F2:F, "Matched")&amp;" of "&amp;COUNTA(A2:A)
+I10 Problems:         =COUNTIFS(Sales!A2:A, "&lt;&gt;", Sales!H2:H, "&lt;&gt;OK", Sales!H2:H, "&lt;&gt;Not paid out yet")
+I11 Oldest unpaid:    =IFERROR(TEXT(MIN(FILTER(Sales!A2:A, Sales!F2:F="", Sales!A2:A&lt;&gt;"")), "yyyy-mm-dd"), "None")</pre>
+  <table>
+    <tr><th>Gross</th><th>Refunds</th><th>Fees</th><th>Net</th><th>Paid out</th><th>In transit</th><th>Check</th><th>Fee %</th></tr>
+    <tr><td>2,364.00</td><td>120.00</td><td>70.66</td><td>2,173.34</td><td>1,838.95</td><td>334.39</td><td>Ties out</td><td>2.99%</td></tr>
+  </table>
+  <p>I9 reads <em>2 of 2</em>, I10 shows 0 problems and I11 reads 2026-12-29. The 334.39 in transit is ch_106 and ch_107: money you've earned that is still with the processor on 31 December.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type the po_01 bank deposit as 687.45. po_01 reads <em>Bank off by -0.09</em> and I9 drops to <em>1 of 2</em>. A transposed digit, not a missing sale.</li>
+    <li>Leave the refund's Payout blank. po_02 reads <em>Lines off by 120.00</em>, in transit drops to 214.39, I7 reads <em>Off by 120.00</em> and I11 jumps to 2026-12-03, pointing straight at the refund.</li>
+    <li>Type <em>po_2</em> on ch_105. That line reads <em>Unknown payout</em>, I10 counts 1 problem and po_02 reads <em>Lines off by -57.96</em>, the net of the mistyped line.</li>
+    <li>Add payout po_03 for 334.39 on 2026-12-31 and tag ch_106 and ch_107 with it. In transit goes to 0, paid out to 2,173.34 and po_03 reads <em>Not in bank yet</em> until you type the deposit, then <em>Matched</em> and <em>3 of 3</em>.</li>
+    <li>Type <em>Chrage</em> as a type and 95.00 as the fee on an 89.00 charge. I10 counts 2 problems, po_01 reads <em>Lines off by -92.12</em>, fee % jumps to 7.25% and I7 reads <em>Off by -212.12</em>.</li>
+  </ul>
+
+  <h2>Booking it</h2>
+  <p>Post gross sales, fees and refunds, not the deposit. One entry per payout:</p>
+  <table>
+    <tr><th>Payout</th><th>Debit bank</th><th>Debit processing fees</th><th>Debit refunds</th><th>Credit sales</th></tr>
+    <tr><td>po_01</td><td>687.54</td><td>21.46</td><td>0.00</td><td>709.00</td></tr>
+    <tr><td>po_02</td><td>1,151.41</td><td>38.59</td><td>120.00</td><td>1,310.00</td></tr>
+  </table>
+  <p>At month end, book what's in transit to a clearing account so December's sales land in December: debit <em>Stripe clearing</em> 334.39 and processing fees 10.61, credit sales 345.00. When po_03 arrives, debit bank and credit Stripe clearing 334.39; the clearing account should be back at zero. If it isn't, the leftover is a payout you haven't matched.</p>
+  <p>Recording deposits as sales is a common mistake: revenue comes out about 3% short, fees vanish from the P&amp;L, and refunds hide inside sales.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>A payout includes a dispute or a fixed monthly fee.</strong> Enter a dispute as a Refund line. For a fixed fee, add a <em>Fee</em> type to the MATCH list in H1 and enter it with gross left at 0 and the amount in Fee (relax the gross check for that type). The payout won't match until every item in it is a line.</li>
+    <li><strong>Lines off by a few cents on every payout.</strong> The export rounds fees per line and the payout rounds the total. If the gap is under 0.05 and steady, book it to fees.</li>
+    <li><strong>#REF! in G1, H1, E1 or F1.</strong> Something is typed in the range the formula spills into. Clear the cells under it.</li>
+    <li><strong>Payout blank on old sales.</strong> I11 shows the oldest one. Anything older than your processor's payout schedule (usually 2 to 7 days) means a payout you haven't entered or a line you didn't tag.</li>
+  </ul>
+  <p>Next steps: check the bank side with the <a href="bank-reconciliation-google-sheets.html">bank reconciliation guide</a>, and see processor fees as their own line in the <a href="profit-and-loss-statement-google-sheets.html">monthly profit and loss statement</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="bank-reconciliation-google-sheets.html">How to Do a Monthly Bank Reconciliation in Google Sheets</a></li><li><a href="credit-card-reconciliation-google-sheets.html">How to Reconcile a Business Credit Card Statement in Google Sheets</a></li><li><a href="journal-entry-template-google-sheets.html">How to Make a Journal Entry Template in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="stripe-payout-reconciliation-google-sheets.html">Guide: Stripe payouts</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
