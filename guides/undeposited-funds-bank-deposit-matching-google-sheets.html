@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Match Customer Payments to Bank Deposits (Undeposited Funds) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Match checks, cash and card payments to the bank deposits they went into in Google Sheets: each deposit shows the payments listed against it and whether the bank amount matches, plus undeposited funds, how long payments have waited, and checks for typo refs, duplicate deposits and text dates. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/undeposited-funds-bank-deposit-matching-google-sheets.html" />
+  <meta property="og:title" content="How to Match Customer Payments to Bank Deposits in Google Sheets" />
+  <meta property="og:description" content="See which payments went into each bank deposit, catch deposits that don't match, and track undeposited funds and how long they have waited. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to match customer payments to bank deposits (undeposited funds) in Google Sheets",
+  "description": "List every payment received on a Payments tab with the bank deposit reference it went into, and every bank deposit on a Deposits tab. A Report tab shows, for each deposit, the payments listed against it, the difference and a status, plus undeposited funds, the oldest waiting payment, a list of payments not yet deposited, problem lines and a deposits check.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Payments",
+      "text": "Payments tab Date/Customer/Method/Amount/Deposit ref, card fees as negative lines, ref left blank until the money is banked; F is a MAP Check column."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Deposits",
+      "text": "Deposits tab Date/Bank ref/Amount from the bank statement; D is a MAP Check column that flags duplicate refs."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Deposit matching",
+      "text": "Report A3:G3 list OK deposits with FILTER, total the payments for each ref with MAP and SUMIFS, and show Matches, Bank higher/lower by X or No payments listed."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Undeposited funds",
+      "text": "I1:J8 show undeposited funds as of B1, payments waiting, the oldest, how many waited over D1 days, deposits not matching, problem lines and a deposits check; L1 lists the waiting payments."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What are undeposited funds?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Money you have received but not yet banked: checks in the drawer, cash in the safe, card sales the processor has not paid out yet. QuickBooks and other software park these payments in an Undeposited Funds account until you record the deposit. If that balance keeps growing, payments are being recorded twice or deposits are being entered without linking the payments."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "A deposit is off by a number divisible by 9. Why?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "That usually means two digits were swapped, for example 1,195 typed as 1,159 (a difference of 36). Check the deposit slip and the bank statement line before you look for a missing payment."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I handle card payouts that arrive net of fees?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "List the gross card payments and add one negative line for the processor's fees with the same deposit ref, so the payments total equals what reached the bank. Record the fees as a bank or merchant fee expense in your books."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to match customer payments to bank deposits (undeposited funds) in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> give every payment you receive a <em>Deposit ref</em> once it is banked, list the bank's deposits with the same refs, and total the payments per ref with <code>SUMIFS</code>. Any deposit whose bank amount differs from its payments needs a look, and payments with no ref yet are your undeposited funds. With the sample data, one deposit is 36.00 short (two swapped digits) and 1,960.00 from three payments has not reached the bank, the oldest after 6 days.</p>
+  </div>
+
+  <h2>1. Payments</h2>
+  <p>On a tab named <code>Payments</code>, put <em>Date, Customer, Method, Amount, Deposit ref</em> in A1:E1. One line per check, cash payment or card sale. Leave the ref blank until the money is banked, then type the ref of the deposit it went into (the deposit slip number, or your own D-101, D-102...). Card payouts arrive net of fees, so add a negative <em>Card fees</em> line with the same ref. Sample (10 lines):</p>
+  <table>
+    <tr><th>Date</th><th>Customer</th><th>Method</th><th>Amount</th><th>Deposit ref</th></tr>
+    <tr><td>2026-12-14</td><td>Harbor Dental</td><td>Check</td><td>1,250.00</td><td>D-101</td></tr>
+    <tr><td>2026-12-14</td><td>Lopez Family</td><td>Cash</td><td>180.00</td><td>D-101</td></tr>
+    <tr><td>2026-12-15</td><td>Fenwick Studio</td><td>Check</td><td>2,400.00</td><td>D-102</td></tr>
+    <tr><td>2026-12-16</td><td>Oak &amp; Pine Cafe</td><td>Card</td><td>640.00</td><td>D-103</td></tr>
+    <tr><td>2026-12-16</td><td>Card fees</td><td>Card</td><td>-19.20</td><td>D-103</td></tr>
+    <tr><td>2026-12-18</td><td>Northgate Clinic</td><td>Check</td><td>975.00</td><td>D-104</td></tr>
+    <tr><td>2026-12-18</td><td>Riverside Yoga</td><td>Cash</td><td>220.00</td><td>D-104</td></tr>
+    <tr><td>2026-12-22</td><td>Bright Path Tutoring</td><td>Check</td><td>560.00</td><td></td></tr>
+    <tr><td>2026-12-23</td><td>Lopez Family</td><td>Cash</td><td>150.00</td><td></td></tr>
+    <tr><td>2026-12-26</td><td>Harbor Dental</td><td>Check</td><td>1,250.00</td><td></td></tr>
+  </table>
+  <p>F1 checks each line. Only OK lines count:</p>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,D2:D,E2:E,LAMBDA(d,c,a,r,IF(AND(d=&quot;&quot;,c=&quot;&quot;,a=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(d)),&quot;Check date&quot;,IF(c=&quot;&quot;,&quot;No customer&quot;,IF(NOT(ISNUMBER(a)),&quot;Check amount&quot;,IF(a=0,&quot;Check amount&quot;,IF(r=&quot;&quot;,&quot;OK&quot;,IF(COUNTIF(Deposits!B2:B,r)=0,&quot;Deposit not found&quot;,&quot;OK&quot;)))))))))}</pre>
+
+  <h2>2. Deposits</h2>
+  <p>On a tab named <code>Deposits</code>, put <em>Date, Bank ref, Amount</em> in A1:C1 and copy each deposit from the bank statement:</p>
+  <table>
+    <tr><th>Date</th><th>Bank ref</th><th>Amount</th></tr>
+    <tr><td>2026-12-15</td><td>D-101</td><td>1,430.00</td></tr>
+    <tr><td>2026-12-16</td><td>D-102</td><td>2,400.00</td></tr>
+    <tr><td>2026-12-18</td><td>D-103</td><td>620.80</td></tr>
+    <tr><td>2026-12-21</td><td>D-104</td><td>1,159.00</td></tr>
+  </table>
+  <pre>D1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,LAMBDA(d,r,a,IF(AND(d=&quot;&quot;,r=&quot;&quot;,a=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(d)),&quot;Check date&quot;,IF(r=&quot;&quot;,&quot;No ref&quot;,IF(COUNTIF(B2:B,r)&gt;1,&quot;Duplicate ref&quot;,IF(NOT(ISNUMBER(a)),&quot;Check amount&quot;,&quot;OK&quot;)))))))}</pre>
+  <p>A ref used twice reads <em>Duplicate ref</em> and drops out of the report until it is fixed, because the payments could belong to either line.</p>
+
+  <h2>3. Match each deposit</h2>
+  <p>On a tab named <code>Report</code>, put <em>As of</em> in A1 and 2026-12-28 in B1, <em>Days</em> in C1 and 3 in D1. Then, in row 3:</p>
+  <pre>A3 ={&quot;Deposit ref&quot;;FILTER(Deposits!B2:B,Deposits!D2:D=&quot;OK&quot;)}
+B3 ={&quot;Date&quot;;FILTER(Deposits!A2:A,Deposits!D2:D=&quot;OK&quot;)}
+C3 ={&quot;Bank amount&quot;;FILTER(Deposits!C2:C,Deposits!D2:D=&quot;OK&quot;)}
+D3 =LET(r,FILTER(Deposits!B2:B,Deposits!D2:D=&quot;OK&quot;),VSTACK(&quot;Payments&quot;,MAP(r,LAMBDA(x,SUMIFS(Payments!D2:D,Payments!E2:E,x,Payments!F2:F,&quot;OK&quot;)))))
+E3 =LET(r,FILTER(Deposits!B2:B,Deposits!D2:D=&quot;OK&quot;),VSTACK(&quot;Count&quot;,MAP(r,LAMBDA(x,COUNTIFS(Payments!E2:E,x,Payments!F2:F,&quot;OK&quot;)))))
+F3 =LET(r,FILTER(Deposits!B2:B,Deposits!D2:D=&quot;OK&quot;),c,FILTER(Deposits!C2:C,Deposits!D2:D=&quot;OK&quot;),p,MAP(r,LAMBDA(x,SUMIFS(Payments!D2:D,Payments!E2:E,x,Payments!F2:F,&quot;OK&quot;))),VSTACK(&quot;Difference&quot;,ARRAYFORMULA(ROUND(c-p,2))))
+G3 =LET(r,FILTER(Deposits!B2:B,Deposits!D2:D=&quot;OK&quot;),c,FILTER(Deposits!C2:C,Deposits!D2:D=&quot;OK&quot;),p,MAP(r,LAMBDA(x,SUMIFS(Payments!D2:D,Payments!E2:E,x,Payments!F2:F,&quot;OK&quot;))),n,MAP(r,LAMBDA(x,COUNTIFS(Payments!E2:E,x,Payments!F2:F,&quot;OK&quot;))),VSTACK(&quot;Status&quot;,MAP(c,p,n,LAMBDA(c,p,n,IF(n=0,&quot;No payments listed&quot;,IF(ROUND(c-p,2)=0,&quot;Matches&quot;,IF(c&gt;p,&quot;Bank higher by &quot;,&quot;Bank lower by &quot;)&amp;TEXT(ABS(c-p),&quot;#,##0.00&quot;)))))))</pre>
+  <p>Format B4:B as a date. With the sample data:</p>
+  <table>
+    <tr><th>Deposit ref</th><th>Date</th><th>Bank amount</th><th>Payments</th><th>Count</th><th>Difference</th><th>Status</th></tr>
+    <tr><td>D-101</td><td>2026-12-15</td><td>1,430.00</td><td>1,430.00</td><td>2</td><td>0.00</td><td>Matches</td></tr>
+    <tr><td>D-102</td><td>2026-12-16</td><td>2,400.00</td><td>2,400.00</td><td>1</td><td>0.00</td><td>Matches</td></tr>
+    <tr><td>D-103</td><td>2026-12-18</td><td>620.80</td><td>620.80</td><td>2</td><td>0.00</td><td>Matches</td></tr>
+    <tr><td>D-104</td><td>2026-12-21</td><td>1,159.00</td><td>1,195.00</td><td>2</td><td>-36.00</td><td>Bank lower by 36.00</td></tr>
+  </table>
+  <p>D-104 should be 975.00 + 220.00 = 1,195.00, but the bank shows 1,159.00. A difference divisible by 9 usually means two digits were swapped on the slip or in the entry, so check those before you hunt for a lost payment.</p>
+
+  <h2>4. Undeposited funds and checks</h2>
+  <p>Labels in I1:I8, formulas in J1:J8:</p>
+  <pre>J1 Undeposited funds:      =SUMIFS(Payments!D2:D,Payments!F2:F,&quot;OK&quot;,Payments!E2:E,&quot;&quot;,Payments!A2:A,&quot;&lt;=&quot;&amp;B1)
+J2 Payments waiting:       =COUNTIFS(Payments!F2:F,&quot;OK&quot;,Payments!E2:E,&quot;&quot;,Payments!A2:A,&quot;&lt;=&quot;&amp;B1)
+J3 Oldest waiting:         =LET(m,MINIFS(Payments!A2:A,Payments!F2:F,&quot;OK&quot;,Payments!E2:E,&quot;&quot;,Payments!A2:A,&quot;&lt;=&quot;&amp;B1),IF(m=0,&quot;None&quot;,TEXT(m,&quot;yyyy-mm-dd&quot;)&amp;&quot; (&quot;&amp;(B1-m)&amp;&quot; days)&quot;))
+J4 Waiting over D1 days:   =COUNTIFS(Payments!F2:F,&quot;OK&quot;,Payments!E2:E,&quot;&quot;,Payments!A2:A,&quot;&lt;&quot;&amp;B1-D1)
+J5 Deposits not matching:  =COUNTIF(G4:G,&quot;Bank*&quot;)+COUNTIF(G4:G,&quot;No payments*&quot;)
+J6 Problem lines:          =SUMPRODUCT((Payments!F2:F&lt;&gt;&quot;&quot;)*(Payments!F2:F&lt;&gt;&quot;OK&quot;))+SUMPRODUCT((Deposits!D2:D&lt;&gt;&quot;&quot;)*(Deposits!D2:D&lt;&gt;&quot;OK&quot;))
+J7 Payments deposited:     =SUMIFS(Payments!D2:D,Payments!F2:F,&quot;OK&quot;,Payments!E2:E,&quot;&lt;&gt;&quot;)
+J8 Deposits check:         =LET(b,SUMIFS(Deposits!C2:C,Deposits!D2:D,&quot;OK&quot;),IF(ROUND(b-J7,2)=0,&quot;Agrees&quot;,&quot;Off by &quot;&amp;TEXT(b-J7,&quot;#,##0.00&quot;)))</pre>
+  <p>And a list of the payments still waiting in L1 (format L2:L as a date):</p>
+  <pre>L1 =ARRAYFORMULA(IFERROR(VSTACK({&quot;Paid&quot;,&quot;Customer&quot;,&quot;Amount&quot;,&quot;Days&quot;},LET(f,(Payments!F2:F=&quot;OK&quot;)*(Payments!E2:E=&quot;&quot;)*(Payments!A2:A&lt;=B1),SORT(HSTACK(FILTER(Payments!A2:A,f),FILTER(Payments!B2:B,f),FILTER(Payments!D2:D,f),B1-FILTER(Payments!A2:A,f)),1,TRUE))),&quot;None waiting&quot;))</pre>
+  <table>
+    <tr><th>Paid</th><th>Customer</th><th>Amount</th><th>Days</th></tr>
+    <tr><td>2026-12-22</td><td>Bright Path Tutoring</td><td>560.00</td><td>6</td></tr>
+    <tr><td>2026-12-23</td><td>Lopez Family</td><td>150.00</td><td>5</td></tr>
+    <tr><td>2026-12-26</td><td>Harbor Dental</td><td>1,250.00</td><td>2</td></tr>
+  </table>
+  <p>With the sample data: undeposited funds 1,960.00, 3 payments waiting, oldest 2026-12-22 (6 days), 2 waiting over 3 days, 1 deposit not matching, 0 problem lines, payments deposited 5,645.80, deposits check <em>Off by -36.00</em>. Fix D-104 to 1,195.00 and it reads <em>Matches</em>, deposits not matching drops to 0 and the check reads <em>Agrees</em>. Undeposited funds should match the Undeposited Funds balance in your accounting software on the same date.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type Riverside Yoga's ref as D-140. It reads <em>Deposit not found</em>, D-104 now reads <em>Bank higher by 184.00</em>, problem lines shows 1 and the deposits check reads <em>Off by 184.00</em>.</li>
+    <li>Enter deposit D-102 twice. Both lines read <em>Duplicate ref</em>, D-102 leaves the report, problem lines shows 2 and the deposits check reads <em>Off by -2,436.00</em>.</li>
+    <li>Paste the 23 December Lopez Family date as text (<em>23.12.2026</em>). It reads <em>Check date</em>, undeposited funds falls to 1,810.00 with 2 payments waiting, and problem lines shows 1.</li>
+    <li>Set B1 to 2026-12-24. The 26 December check is not counted yet: undeposited funds 710.00, 2 waiting, oldest 2 days, none over 3 days.</li>
+    <li>Bank the 26 December Harbor Dental check as D-105 (1,250.00) but forget its ref on Payments. D-105 reads <em>No payments listed</em>, deposits not matching shows 2, and the payment still sits in undeposited funds. Type D-105 on the payment and both clear.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Undeposited funds keeps growing in your software.</strong> Deposits are being entered straight to income instead of from the received payments, so the payment sits there and the income is counted twice. This sheet shows which payments were never matched.</li>
+    <li><strong>Dates show as numbers like 46378.</strong> Format the column as a date.</li>
+    <li><strong>A deposit holds a payment from a different customer than expected.</strong> Match by the slip or the processor payout report, not by amount alone; two customers often pay the same amount.</li>
+    <li><strong>Refs with a trailing space.</strong> <em>D-101 </em> and <em>D-101</em> are different to <code>SUMIFS</code>; the payment reads <em>Deposit not found</em>. Retype the ref.</li>
+    <li><strong>#REF! in a column.</strong> Something is typed in the range a formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: tie the deposits to the statement with <a href="bank-reconciliation-google-sheets.html">a bank reconciliation</a>, count the till with <a href="cash-drawer-reconciliation-google-sheets.html">a cash drawer reconciliation</a>, match card payouts with <a href="stripe-payout-reconciliation-google-sheets.html">a Stripe payout reconciliation</a>, and chase what is still owed with <a href="track-unpaid-invoices-google-sheets.html">an unpaid invoice tracker</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="bank-reconciliation-google-sheets.html">How to Do a Monthly Bank Reconciliation in Google Sheets</a></li><li><a href="cash-drawer-reconciliation-google-sheets.html">How to Reconcile a Cash Drawer in Google Sheets</a></li><li><a href="stripe-payout-reconciliation-google-sheets.html">How to Reconcile Stripe Payouts to Bank Deposits in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="undeposited-funds-bank-deposit-matching-google-sheets.html">Guide: undeposited funds</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
