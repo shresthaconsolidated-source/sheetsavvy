@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Compare This Month vs Last Month (P&amp;L) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Build a month-over-month profit and loss comparison in Google Sheets from one transaction list: this month and last month by category, change and change %, a &quot;look at&quot; flag for big moves, the three biggest changes and net profit, with checks for bad dates, unknown categories and totals that do not agree. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/month-over-month-pl-comparison-google-sheets.html" />
+  <meta property="og:title" content="How to Compare This Month vs Last Month (P&amp;L) in Google Sheets" />
+  <meta property="og:description" content="This month vs last month by category from one transaction list: change, change %, flags for big moves and net profit. 8,895 vs 11,835, down 2,940. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to compare this month vs last month (P&L) in Google Sheets",
+  "description": "Keep every transaction on a Transactions tab (Date, Description, Category, Amount, refunds negative) and list each category with its type (Income or Expense) on a Categories tab. A Check column flags text dates, non-numeric amounts, blank categories and categories that are not in the list. On a Report tab, pick the month in B1; MAP + SUMIFS formulas give this month and last month for every category, the change and change %, and a Look at flag when a category moved by at least a set percent and amount. A summary shows income, expenses and net profit for both months, the profit change, a problem count, a books check against the Transactions total and a types check, and a SORT formula lists the three biggest moves.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Categories tab",
+      "text": "List each category in A2:A with Income or Expense next to it in B2:B."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Transactions tab",
+      "text": "Date, Description, Category and Amount in A1:D1, refunds as negative amounts; E1 uses MAP to flag Check date, Amount not a number, No category or Category not in list."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Pick the month",
+      "text": "On a Report tab put the first day of the month in B1, the percent threshold in B2 and the minimum amount in D2."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "This month vs last month",
+      "text": "A3:F3 list each category with its type, this month and last month (SUMIFS between B1 and EDATE(B1,1), and between EDATE(B1,-1) and B1), the change and change %, showing New when last month was zero."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Look at flag and biggest moves",
+      "text": "G3 flags Income up, Income down, Cost up or Cost down when both thresholds are met; L3 sorts the categories by the size of the change and keeps the top three."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Summary and checks",
+      "text": "I1:J10 show income, expenses and net profit for both months, the profit change, the number of problem lines, a books check that the report adds up to the month's transactions, and a types check."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why compare month over month instead of against a budget?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Month over month needs nothing but the transactions you already have, so it works from the first month. It answers what changed and where to look. A budget comparison answers whether you are on plan; once you have a budget, use both."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does change % say New?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Last month was zero for that category, so a percentage can't be calculated. The change column still shows the amount, and the Look at flag still fires if the amount is at least the minimum. With the sample data, a first 250.00 insurance payment shows New and Cost up."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Some months have three paydays or a yearly bill. How do I read that?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Month over month moves with timing: a yearly software renewal or an extra payout makes one month jump and the next one drop. Check the transactions behind any flagged line before acting on it, and compare the same month last year when the business is seasonal."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to compare this month vs last month (P&amp;L) in Google Sheets</h1>
+  <p class="muted">Updated 27 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep one transaction list with a category on every line, then <code>SUMIFS</code> each category twice: once between the first of this month and the first of next month, once for the month before. Subtract to get the change, divide by last month for the change %, and flag anything that moved by at least 20% <em>and</em> 100. With the sample data, December's net profit is 8,895.00 against November's 11,835.00, down 2,940.00, and the flags point at contractors (+1,500), advertising (+900) and a missing 2,500 consulting retainer.</p>
+  </div>
+
+  <h2>1. Categories and transactions</h2>
+  <p>On a tab named <code>Categories</code>, list each category in column A and its type in column B:</p>
+  <table>
+    <tr><th>Category</th><th>Type</th></tr>
+    <tr><td>Sales</td><td>Income</td></tr><tr><td>Consulting</td><td>Income</td></tr><tr><td>Rent</td><td>Expense</td></tr><tr><td>Software</td><td>Expense</td></tr>
+    <tr><td>Contractors</td><td>Expense</td></tr><tr><td>Advertising</td><td>Expense</td></tr><tr><td>Supplies</td><td>Expense</td></tr><tr><td>Bank fees</td><td>Expense</td></tr>
+  </table>
+  <p>On a tab named <code>Transactions</code>, put <em>Date, Description, Category, Amount</em> in A1:D1. Amounts are positive for both income and expenses (the category's type decides which is which); a refund to a customer is a negative Sales line. Sample (20 lines, October 30 to January 4):</p>
+  <table>
+    <tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th></tr>
+    <tr><td>2026-11-01</td><td>Office rent</td><td>Rent</td><td>2,000.00</td></tr>
+    <tr><td>2026-11-03</td><td>Stripe payout</td><td>Sales</td><td>8,200.00</td></tr>
+    <tr><td>2026-11-10</td><td>Retainer - Pine Dental</td><td>Consulting</td><td>2,500.00</td></tr>
+    <tr><td>2026-11-12</td><td>Designer invoice</td><td>Contractors</td><td>3,100.00</td></tr>
+    <tr><td>2026-11-20</td><td>Meta ads</td><td>Advertising</td><td>600.00</td></tr>
+    <tr><td>…</td><td></td><td></td><td></td></tr>
+    <tr><td>2026-12-11</td><td>Designer + developer</td><td>Contractors</td><td>4,600.00</td></tr>
+    <tr><td>2026-12-18</td><td>Meta ads</td><td>Advertising</td><td>1,500.00</td></tr>
+    <tr><td>2026-12-28</td><td>Refund - order 2231</td><td>Sales</td><td>-300.00</td></tr>
+  </table>
+  <p>E1 checks every line, and the report only counts lines that read OK:</p>
+  <pre>={&quot;Check&quot;; MAP(A2:A, B2:B, C2:C, D2:D, LAMBDA(d, s, c, a, IF(AND(d=&quot;&quot;, c=&quot;&quot;, a=&quot;&quot;), &quot;&quot;,
+      IF(NOT(ISNUMBER(d)), &quot;Check date&quot;,
+      IF(NOT(ISNUMBER(a)), &quot;Amount not a number&quot;,
+      IF(c=&quot;&quot;, &quot;No category&quot;,
+      IF(COUNTIF(Categories!A2:A, c)=0, &quot;Category not in list&quot;, &quot;OK&quot;)))))))}</pre>
+
+  <h2>2. This month vs last month</h2>
+  <p>On a tab named <code>Report</code>, put <em>Month</em> in A1 and the first day of the month in B1 (2026-12-01). In A2 put <em>Flag if change at least</em>, 20% in B2, <em>and at least</em> in C2 and 100 in D2. Then, in row 3:</p>
+  <pre>A3 ={&quot;Category&quot;; FILTER(Categories!A2:A, Categories!A2:A&lt;&gt;&quot;&quot;)}
+B3 ={&quot;Type&quot;; MAP(A4:A, LAMBDA(c, IF(c=&quot;&quot;, &quot;&quot;, XLOOKUP(c, Categories!A2:A, Categories!B2:B))))}
+C3 ={TEXT(B1, &quot;mmm yyyy&quot;); MAP(A4:A, LAMBDA(c, IF(c=&quot;&quot;, &quot;&quot;, SUMIFS(Transactions!D2:D, Transactions!C2:C, c, Transactions!A2:A, &quot;&gt;=&quot;&amp;$B$1, Transactions!A2:A, &quot;&lt;&quot;&amp;EDATE($B$1, 1), Transactions!E2:E, &quot;OK&quot;))))}
+D3 ={TEXT(EDATE(B1, -1), &quot;mmm yyyy&quot;); MAP(A4:A, LAMBDA(c, IF(c=&quot;&quot;, &quot;&quot;, SUMIFS(Transactions!D2:D, Transactions!C2:C, c, Transactions!A2:A, &quot;&gt;=&quot;&amp;EDATE($B$1, -1), Transactions!A2:A, &quot;&lt;&quot;&amp;$B$1, Transactions!E2:E, &quot;OK&quot;))))}
+E3 ={&quot;Change&quot;; MAP(A4:A, C4:C, D4:D, LAMBDA(c, t, l, IF(c=&quot;&quot;, &quot;&quot;, t-l)))}
+F3 ={&quot;Change %&quot;; MAP(A4:A, C4:C, D4:D, LAMBDA(c, t, l, IF(c=&quot;&quot;, &quot;&quot;, IF(l=0, IF(t=0, &quot;&quot;, &quot;New&quot;), ROUND((t-l)/ABS(l), 3)))))}</pre>
+  <p>The headers in C3 and D3 follow B1, so changing the month relabels the columns. Format F4:F as a percent. <code>EDATE(B1, 1)</code> is the first of next month, which handles 28-, 30- and 31-day months without any end-of-month dates.</p>
+
+  <h2>3. Flag the lines worth a look</h2>
+  <pre>G3 ={&quot;Look at&quot;; MAP(A4:A, B4:B, E4:E, F4:F, LAMBDA(c, ty, ch, p, IF(c=&quot;&quot;, &quot;&quot;,
+      IF(OR(ABS(ch)&lt;$D$2, IF(ISNUMBER(p), ABS(p)&lt;$B$2, FALSE)), &quot;&quot;,
+      IF(ty=&quot;Income&quot;, IF(ch&gt;0, &quot;Income up&quot;, &quot;Income down&quot;), IF(ch&gt;0, &quot;Cost up&quot;, &quot;Cost down&quot;))))))}
+L3 ={&quot;Biggest moves&quot;, &quot;Change&quot;; ARRAY_CONSTRAIN(SORT(FILTER({A4:A, E4:E}}, A4:A&lt;&gt;&quot;&quot;), ABS(FILTER(E4:E, A4:A&lt;&gt;&quot;&quot;)), FALSE), 3, 2)}</pre>
+  <p>A line is flagged only when it passes <em>both</em> thresholds, so a 70.00 rise in software (20.6%) stays quiet while a 900.00 rise in advertising doesn't. Write the percent test as <code>IF(ISNUMBER(p), …, FALSE)</code>, not <code>AND(ISNUMBER(p), ABS(p)&lt;…)</code>: <code>AND</code> evaluates every argument, so a <em>New</em> line gives <code>#VALUE!</code>.</p>
+  <table>
+    <tr><th>Category</th><th>Type</th><th>Dec 2026</th><th>Nov 2026</th><th>Change</th><th>Change %</th><th>Look at</th></tr>
+    <tr><td>Sales</td><td>Income</td><td>17,600.00</td><td>15,600.00</td><td>2,000.00</td><td>12.8%</td><td></td></tr>
+    <tr><td>Consulting</td><td>Income</td><td>0.00</td><td>2,500.00</td><td>-2,500.00</td><td>-100.0%</td><td>Income down</td></tr>
+    <tr><td>Rent</td><td>Expense</td><td>2,000.00</td><td>2,000.00</td><td>0.00</td><td>0.0%</td><td></td></tr>
+    <tr><td>Software</td><td>Expense</td><td>410.00</td><td>340.00</td><td>70.00</td><td>20.6%</td><td></td></tr>
+    <tr><td>Contractors</td><td>Expense</td><td>4,600.00</td><td>3,100.00</td><td>1,500.00</td><td>48.4%</td><td>Cost up</td></tr>
+    <tr><td>Advertising</td><td>Expense</td><td>1,500.00</td><td>600.00</td><td>900.00</td><td>150.0%</td><td>Cost up</td></tr>
+    <tr><td>Supplies</td><td>Expense</td><td>150.00</td><td>180.00</td><td>-30.00</td><td>-16.7%</td><td></td></tr>
+    <tr><td>Bank fees</td><td>Expense</td><td>45.00</td><td>45.00</td><td>0.00</td><td>0.0%</td><td></td></tr>
+  </table>
+  <p>Biggest moves: Consulting -2,500.00, Sales +2,000.00, Contractors +1,500.00. The October 30 payout and the January 4 payout are left out because they fall outside both months.</p>
+
+  <h2>4. Summary and checks</h2>
+  <p>Labels in I1:I10, formulas in J1:J10:</p>
+  <pre>J1  Income this month:     =SUMIFS(C4:C, B4:B, &quot;Income&quot;)
+J2  Income last month:     =SUMIFS(D4:D, B4:B, &quot;Income&quot;)
+J3  Expenses this month:   =SUMIFS(C4:C, B4:B, &quot;Expense&quot;)
+J4  Expenses last month:   =SUMIFS(D4:D, B4:B, &quot;Expense&quot;)
+J5  Net profit this month: =J1-J3
+J6  Net profit last month: =J2-J4
+J7  Profit change:         =J5-J6
+J8  Problems:              =SUMPRODUCT((Transactions!E2:E&lt;&gt;&quot;&quot;)*(Transactions!E2:E&lt;&gt;&quot;OK&quot;))
+J9  Books check:           =LET(t, SUMIFS(Transactions!D2:D, Transactions!A2:A, &quot;&gt;=&quot;&amp;B1, Transactions!A2:A, &quot;&lt;&quot;&amp;EDATE(B1, 1)), IF(ROUND(t-SUM(C4:C), 2)=0, &quot;Agrees&quot;, &quot;Off by &quot;&amp;TEXT(t-SUM(C4:C), &quot;#,##0.00&quot;)))
+J10 Types check:           =LET(n, SUMPRODUCT((Categories!A2:A&lt;&gt;&quot;&quot;)*(Categories!B2:B&lt;&gt;&quot;Income&quot;)*(Categories!B2:B&lt;&gt;&quot;Expense&quot;)), IF(n=0, &quot;OK&quot;, n&amp;&quot; type(s) not Income or Expense&quot;))</pre>
+  <table>
+    <tr><th></th><th>Dec 2026</th><th>Nov 2026</th></tr>
+    <tr><td>Income</td><td>17,600.00</td><td>18,100.00</td></tr>
+    <tr><td>Expenses</td><td>8,705.00</td><td>6,265.00</td></tr>
+    <tr><td>Net profit</td><td>8,895.00</td><td>11,835.00</td></tr>
+  </table>
+  <p>Profit change -2,940.00, Problems 0, Books check <em>Agrees</em>, Types check <em>OK</em>. Sales grew, but the lost retainer and the extra contractor and ad spend more than ate it. The books check matters: it compares the report with every transaction dated in the month, including lines the Check column rejected, so a typo can't silently shrink a category.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type <em>Advertsing</em> on the December ads line. It reads <em>Category not in list</em>, Problems shows 1, Advertising drops to 0.00 and flips to <em>Cost down</em>, and the books check reads <em>Off by 1,500.00</em>.</li>
+    <li>Paste the December 22 supplies date as text (<em>22.12.2026</em>). That line reads <em>Check date</em>, Problems shows 1 and Supplies falls to 0.00 until it is fixed.</li>
+    <li>Add <em>Insurance, Expense</em> to Categories and a 250.00 insurance line on December 9. A new row appears with change % <em>New</em> and <em>Cost up</em>; expenses rise to 8,955.00.</li>
+    <li>Lower the minimum amount in D2 to 50. Software's 70.00 (20.6%) rise is now flagged <em>Cost up</em> too.</li>
+    <li>Set B1 to 2026-11-01. The columns become Nov 2026 and Oct 2026, net profit is 11,835.00 against 5,000.00, and every November-only category shows <em>New</em>.</li>
+    <li>Type <em>Expnse</em> as the type for Bank fees. The Types check reads <em>1 type(s) not Income or Expense</em> and the 45.00 drops out of expenses.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>A category is all zeros.</strong> The spelling on the Transactions tab doesn't match the Categories tab exactly; the Check column says <em>Category not in list</em>. A data-validation dropdown on column C (list from a range, Categories!A2:A) stops it at the source.</li>
+    <li><strong>Expenses look negative.</strong> Expenses were entered as negative amounts. In this layout both income and expenses are positive and only refunds are negative.</li>
+    <li><strong>Everything shows New.</strong> B1 is in the first month of data, so last month is empty.</li>
+    <li><strong>#REF! in a column.</strong> Something is typed in the range a formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: build the full statement with <a href="profit-and-loss-statement-google-sheets.html">a profit and loss statement</a>, compare against plan with <a href="budget-vs-actual-google-sheets.html">budget vs actual</a>, find out who you pay most with <a href="spend-by-vendor-report-google-sheets.html">a spend by vendor report</a>, and fill the category column faster with <a href="auto-categorize-bank-transactions-google-sheets.html">auto-categorised bank transactions</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="profit-and-loss-statement-google-sheets.html">How to Make a Profit and Loss Statement in Google Sheets</a></li><li><a href="budget-variance-report-google-sheets.html">How to Make a Budget Variance Report in Google Sheets</a></li><li><a href="spend-by-vendor-report-google-sheets.html">How to Make a Spend by Vendor Report in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="month-over-month-pl-comparison-google-sheets.html">Guide: month vs month P&amp;L</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
