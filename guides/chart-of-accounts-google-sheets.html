@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Set Up a Chart of Accounts in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Set up a small-business chart of accounts in Google Sheets: a numbering system (1000 assets to 6000 expenses), normal side and statement filled in automatically, checks for wrong numbers, duplicates and transactions posted to accounts that don't exist, unused accounts and a dropdown for your transaction log. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/chart-of-accounts-google-sheets.html" />
+  <meta property="og:title" content="How to Set Up a Chart of Accounts in Google Sheets" />
+  <meta property="og:description" content="One Accounts tab that numbers every account, says whether it's a debit or credit account and which statement it lands on, and catches typos in your transaction log. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to set up a chart of accounts in Google Sheets",
+    "description": "List every account with a four-digit number, a name and a type (Asset, Liability, Equity, Income or Expense), numbered by type: 1000s assets, 2000s liabilities, 3000s equity, 4000s income, 5000s and 6000s expenses. Array formulas fill in each account's normal side (debit or credit) and the statement it belongs to, flag numbers that don't match the type, flag duplicate numbers and names, and count how many transactions use each account. A summary lists transactions posted to accounts that aren't in the chart, unused accounts, the next free expense number and a count by type, and a dropdown on the transaction log keeps new lines on real accounts.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "List the accounts", "text": "Tab Accounts with Number, Name and Type in A1:C1. Number by type: 1000-1999 assets, 2000-2999 liabilities, 3000-3999 equity, 4000-4999 income, 5000-6999 expenses, leaving gaps of 100 for new accounts."},
+      {"@type": "HowToStep", "name": "Normal side and statement", "text": "D1 and E1 are array formulas: Asset and Expense accounts are Debit, the rest Credit; Income and Expense go on the profit and loss, the rest on the balance sheet."},
+      {"@type": "HowToStep", "name": "Checks", "text": "F1 shows Check number when the number isn't four digits or its first digit doesn't match the type, G1 flags duplicate numbers and names, H1 counts transaction lines that use each account."},
+      {"@type": "HowToStep", "name": "Summary", "text": "K1 to K6 count accounts, number problems and duplicates, list transaction accounts missing from the chart and accounts never used, and give the next free expense number. A QUERY in J8 counts accounts by type."},
+      {"@type": "HowToStep", "name": "Dropdown", "text": "On the transaction log, Data, Data validation, Dropdown (from a range) =Accounts!B2:B, so every new line picks an account that exists."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is a chart of accounts?", "acceptedAnswer": {"@type": "Answer", "text": "It is the list of every account a business records money in: bank accounts, credit cards, loans, owner's equity, each type of income and each type of expense. Every transaction is posted to accounts on this list, and the profit and loss and balance sheet are totals of those accounts."}},
+      {"@type": "Question", "name": "How should a small business number its accounts?", "acceptedAnswer": {"@type": "Answer", "text": "The common scheme is four digits by type: 1000s assets, 2000s liabilities, 3000s equity, 4000s income, 5000s cost of goods sold and 6000s operating expenses. Leave gaps of 100 between accounts so a new one can slot in next to related accounts without renumbering."}},
+      {"@type": "Question", "name": "How many accounts does a small business need?", "acceptedAnswer": {"@type": "Answer", "text": "Usually 20 to 40. Add an account when you want to see a number separately on the profit and loss or balance sheet. If an account has had no lines for a year, merge it into a related one."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to set up a chart of accounts in Google Sheets</h1>
+  <p class="muted">Updated 27 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> make an <code>Accounts</code> tab with a four-digit number, a name and a type for every account: 1000s assets, 2000s liabilities, 3000s equity, 4000s income, 5000s and 6000s expenses. Array formulas then fill in each account's normal side and statement, flag numbers that don't fit the type and duplicates, and list any transaction posted to an account that isn't on the chart.</p>
+  </div>
+
+  <h2>1. The accounts</h2>
+  <p>On a tab named <code>Accounts</code>, put <em>Number, Name, Type</em> in A1:C1. Type is one of <em>Asset, Liability, Equity, Income, Expense</em> (make C a dropdown with those five so spelling stays the same). Leave gaps of 100 so a new account fits next to related ones.</p>
+  <table>
+    <tr><th>Number</th><th>Name</th><th>Type</th></tr>
+    <tr><td>1000</td><td>Checking</td><td>Asset</td></tr>
+    <tr><td>1100</td><td>Savings</td><td>Asset</td></tr>
+    <tr><td>1200</td><td>Accounts receivable</td><td>Asset</td></tr>
+    <tr><td>1500</td><td>Equipment</td><td>Asset</td></tr>
+    <tr><td>2000</td><td>Credit card</td><td>Liability</td></tr>
+    <tr><td>2100</td><td>Accounts payable</td><td>Liability</td></tr>
+    <tr><td>2700</td><td>Loan</td><td>Liability</td></tr>
+    <tr><td>3000</td><td>Owner's equity</td><td>Equity</td></tr>
+    <tr><td>4000</td><td>Sales</td><td>Income</td></tr>
+    <tr><td>4100</td><td>Interest income</td><td>Income</td></tr>
+    <tr><td>5000</td><td>Cost of goods sold</td><td>Expense</td></tr>
+    <tr><td>6000</td><td>Rent</td><td>Expense</td></tr>
+    <tr><td>6100</td><td>Software</td><td>Expense</td></tr>
+    <tr><td>6200</td><td>Bank fees</td><td>Expense</td></tr>
+  </table>
+
+  <h2>2. Normal side and statement, filled in for you</h2>
+  <p>These go in the header cells, so they cover every row you add later. Don't type anything below them.</p>
+  <pre>D1 ={"Normal side"; ARRAYFORMULA(IF(A2:A="", "",
+      IF((C2:C="Asset")+(C2:C="Expense"), "Debit", "Credit")))}
+E1 ={"Statement"; ARRAYFORMULA(IF(A2:A="", "",
+      IF((C2:C="Income")+(C2:C="Expense"), "Profit and loss", "Balance sheet")))}</pre>
+  <p>Checking reads <em>Debit, Balance sheet</em>. Sales reads <em>Credit, Profit and loss</em>. Rent reads <em>Debit, Profit and loss</em>. The normal side is the side that increases the account, so it tells you whether a positive balance is the usual one.</p>
+
+  <h2>3. Checks on each account</h2>
+  <pre>F1 ={"Number check"; ARRAYFORMULA(IF(A2:A="", "",
+      IF((LEN(A2:A)=4)*(IFERROR(CHOOSE(VALUE(LEFT(A2:A,1)),
+        "Asset","Liability","Equity","Income","Expense","Expense"),"")=C2:C),
+        "OK", "Check number")))}
+G1 ={"Duplicates"; ARRAYFORMULA(IF(A2:A="", "",
+      IF(COUNTIF(A2:A, A2:A)&gt;1, "Duplicate number",
+      IF(COUNTIF(B2:B, B2:B)&gt;1, "Duplicate name", ""))))}
+H1 ={"Lines used"; ARRAYFORMULA(IF(A2:A="", "",
+      COUNTIF(Transactions!C2:C, B2:B)))}</pre>
+  <p>F reads the first digit and checks it against the type (1 Asset, 2 Liability, 3 Equity, 4 Income, 5 or 6 Expense) and that the number has four digits. H assumes your transaction log is a tab named <code>Transactions</code> with the account name in column C. Change the range to match yours.</p>
+  <p>Tested on the example:</p>
+  <ul>
+    <li>Add <em>6100 Marketing, Income</em>. F reads <em>Check number</em> (a 6 is an expense number), and both 6100 rows read <em>Duplicate number</em>. Changing it to <em>6300 Marketing, Expense</em> clears both.</li>
+    <li>Add <em>650 Website, Expense</em>. F reads <em>Check number</em>, because it has three digits.</li>
+    <li>Add <em>1300 Checking, Asset</em>. Both Checking rows read <em>Duplicate name</em>. Two accounts with the same name split one balance into two.</li>
+  </ul>
+
+  <h2>4. The summary</h2>
+  <p>Labels in J1:J6, values in K. The fourth line compares the chart with the transaction log:</p>
+  <pre>K1 Accounts:                 =COUNTA(A2:A)
+K2 Number problems:          =COUNTIF(F2:F, "Check number")
+K3 Duplicates:               =COUNTIF(G2:G, "Duplicate*")
+K4 Not in chart:             =IFERROR(TEXTJOIN(", ", TRUE, UNIQUE(FILTER(
+                                Transactions!C2:C, Transactions!C2:C&lt;&gt;"",
+                                COUNTIF(B2:B, Transactions!C2:C)=0))), "None")
+K5 Unused accounts:          =IFERROR(TEXTJOIN(", ", TRUE,
+                                FILTER(B2:B, A2:A&lt;&gt;"", H2:H=0)), "None")
+K6 Next free expense number: =MAX(FILTER(A2:A, C2:C="Expense"))+100</pre>
+  <p>With a ten-line transaction log where one line says <em>Sofware</em> and another says <em>Marketing</em> (not an account yet), K4 reads <em>Sofware, Marketing</em>. Those two lines would drop out of every report built on the chart. Fix the spelling, add Marketing as 6300, and K4 reads <em>None</em>.</p>
+  <p>K5 lists accounts nothing has been posted to. In a new chart that's normal. After a year, merge or delete them. K6 gives 6300 for the example.</p>
+  <p>Leave J7 empty and count accounts by type in J8:</p>
+  <pre>J8 =QUERY(A2:C, "select C, count(A) where A is not null group by C
+      label C 'Type', count(A) 'Accounts'", 0)</pre>
+  <table>
+    <tr><th>Type</th><th>Accounts</th></tr>
+    <tr><td>Asset</td><td>4</td></tr>
+    <tr><td>Equity</td><td>1</td></tr>
+    <tr><td>Expense</td><td>4</td></tr>
+    <tr><td>Income</td><td>2</td></tr>
+    <tr><td>Liability</td><td>3</td></tr>
+  </table>
+  <p>To see the chart in number order however you typed it, put <code>=SORT(FILTER(A2:C, A2:A&lt;&gt;""), 1, TRUE)</code> in an empty column or another tab.</p>
+
+  <h2>5. Keep the transaction log on real accounts</h2>
+  <p>On the Transactions tab, select column C, then <strong>Data → Data validation → Add rule → Dropdown (from a range)</strong> and enter <code>=Accounts!B2:B</code>. Set <em>If the data is invalid</em> to <em>Reject the input</em>. New lines can then only use an account that exists, and a new account shows up in the dropdown as soon as you add it to the chart. Old lines with a typo are still caught by K4.</p>
+
+  <h2>What to put in it</h2>
+  <ul>
+    <li><strong>Assets (1000s):</strong> each bank account, cash on hand, money customers owe you, equipment and vehicles.</li>
+    <li><strong>Liabilities (2000s):</strong> each credit card, bills you owe, loans.</li>
+    <li><strong>Equity (3000s):</strong> owner's investment and owner draws, retained earnings.</li>
+    <li><strong>Income (4000s):</strong> one account per income stream you want to see separately.</li>
+    <li><strong>Expenses (5000s and 6000s):</strong> 5000s for direct costs of what you sell, 6000s for overheads such as rent, software, marketing and bank fees.</li>
+  </ul>
+  <p>Ask whoever prepares your year-end accounts which accounts they want to see. It's easier to set them up now than to split one later.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Owner draws shows Credit.</strong> Draws are equity but reduce it, so their normal side is debit (a contra account). Give them a 3900 number and treat the Normal side cell as a reminder, not a rule, for that row.</li>
+    <li><strong>Everything reads Check number.</strong> The numbers were pasted as text with a space, or the Type has a trailing space. Retype one and see if it clears, or wrap A in TRIM.</li>
+    <li><strong>Lines used is 0 for an account you use.</strong> The name in the log isn't spelled exactly the same, for example "Bank Fees" vs "Bank fees" with an extra space. K4 will list the log's version.</li>
+    <li><strong>#REF! in D1:H1.</strong> Something is typed below the header in that column. Clear D2:H.</li>
+    <li><strong>Renaming an account.</strong> Old lines keep the old name. Use Edit → Find and replace on the Transactions tab with "Match entire cell contents" ticked, then check K4.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="general-ledger-google-sheets.html">How to Make a General Ledger in Google Sheets (with Running Balance)</a></li><li><a href="trial-balance-google-sheets.html">How to Make a Trial Balance in Google Sheets</a></li><li><a href="auto-categorize-bank-transactions-google-sheets.html">How to Auto-Categorize Bank Transactions in Google Sheets (Keyword Rules)</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="general-ledger-google-sheets.html">Guide: general ledger</a> · <a href="chart-of-accounts-google-sheets.html">Guide: chart of accounts</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
