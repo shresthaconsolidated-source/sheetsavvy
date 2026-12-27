@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Customer Statement of Account in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Make a customer statement of account in Google Sheets: one ledger of invoices, payments and credits, opening balance, dated lines with a running balance, closing balance, an aging footer and checks for unapplied or misapplied payments. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/customer-statement-of-account-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Customer Statement of Account in Google Sheets" />
+  <meta property="og:description" content="Pick a customer and a date range; get the opening balance, every invoice and payment with a running balance, what's owed and how old it is. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make a customer statement of account in Google Sheets",
+    "description": "Keep one Ledger tab of invoices, payments and credits with Date, Customer, Type, Ref, Applies to, Amount and Due date. Helper columns give a signed amount, the open amount on each invoice as of the statement date, days past due and a check (unapplied payment, unknown invoice, overpaid, duplicate ref, wrong type). A Statement tab takes a customer and a date range and shows the opening balance, every line in the period with a running balance, the closing balance, an aging footer (current, 1-30, 31-60, 61-90, over 90, unapplied), an aging check against the balance, a problem count and the oldest open invoice.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Ledger", "text": "Tab Ledger with Date, Customer, Type (Invoice, Payment or Credit), Ref, Applies to, Amount and Due date in A1:G1. Amounts are always positive; payments and credits name the invoice they pay in Applies to."},
+      {"@type": "HowToStep", "name": "Helper columns", "text": "H1 signs the amount, I1 uses MAP and SUMIFS for the open amount on each invoice as of the statement date, J1 gives days past due and K1 checks each line."},
+      {"@type": "HowToStep", "name": "Statement header", "text": "On a Statement tab put the customer in B1 and the period in B2:B3. B5 is the opening balance from SUMIFS before the From date, B6 the closing balance and B7 checks it against the ledger."},
+      {"@type": "HowToStep", "name": "Statement lines", "text": "A9 uses SORT and FILTER to list date, ref, type, charges and payments in the period; F9 gives a running balance with SUMIF on ROW."},
+      {"@type": "HowToStep", "name": "Aging footer and checks", "text": "I2 to I11 bucket the open invoices by days past due, subtract unapplied payments, compare the amount due with the closing balance, count problems and show the oldest open invoice."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is a customer statement of account?", "acceptedAnswer": {"@type": "Answer", "text": "A summary you send a customer showing their balance at the start of a period, every invoice, payment and credit during it, and what they owe at the end, usually with how much of it is overdue. It is different from an invoice, which bills one sale."}},
+      {"@type": "Question", "name": "How often should I send customer statements?", "acceptedAnswer": {"@type": "Answer", "text": "Monthly is common for customers who buy on account, and any time a customer disputes a balance or asks what they owe. Customers with nothing owed and no activity usually don't need one."}},
+      {"@type": "Question", "name": "Why doesn't the aging total match the balance?", "acceptedAnswer": {"@type": "Answer", "text": "Usually a payment points at an invoice number that doesn't exist (a typo) or two invoices share the same number. The statement balance counts the payment, but the aging can't take it off any invoice. Fix the Applies to column or the duplicate ref and the two agree again."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a customer statement of account in Google Sheets</h1>
+  <p class="muted">Updated 27 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep every invoice, payment and credit on one <code>Ledger</code> tab, with payments naming the invoice they pay. A <code>Statement</code> tab takes a customer and a date range: <code>SUMIFS</code> before the start date gives the opening balance, <code>SORT(FILTER(...))</code> lists the lines in the period, a <code>SUMIF</code> on <code>ROW</code> adds a running balance, and an aging footer shows how much of the closing balance is overdue. A check compares the aging with the balance, which catches payments applied to the wrong invoice number.</p>
+  </div>
+
+  <h2>1. The ledger</h2>
+  <p>On a tab named <code>Ledger</code>, put <em>Date, Customer, Type, Ref, Applies to, Amount, Due date</em> in A1:G1. Type is <em>Invoice</em>, <em>Payment</em> or <em>Credit</em>. Amounts are always positive. Payments and credits name the invoice they pay in <em>Applies to</em>; invoices get a due date. Here are two customers of a small agency:</p>
+  <table>
+    <tr><th>Date</th><th>Customer</th><th>Type</th><th>Ref</th><th>Applies to</th><th>Amount</th><th>Due date</th></tr>
+    <tr><td>2026-10-05</td><td>Birch Dental</td><td>Invoice</td><td>INV-1001</td><td></td><td>1,200</td><td>2026-11-04</td></tr>
+    <tr><td>2026-10-20</td><td>Birch Dental</td><td>Payment</td><td>PMT-501</td><td>INV-1001</td><td>1,200</td><td></td></tr>
+    <tr><td>2026-11-03</td><td>Birch Dental</td><td>Invoice</td><td>INV-1012</td><td></td><td>850</td><td>2026-12-03</td></tr>
+    <tr><td>2026-11-10</td><td>Oak Law</td><td>Invoice</td><td>INV-1013</td><td></td><td>2,000</td><td>2026-12-10</td></tr>
+    <tr><td>2026-11-18</td><td>Birch Dental</td><td>Invoice</td><td>INV-1015</td><td></td><td>640</td><td>2026-12-18</td></tr>
+    <tr><td>2026-12-02</td><td>Birch Dental</td><td>Payment</td><td>PMT-522</td><td>INV-1012</td><td>500</td><td></td></tr>
+    <tr><td>2026-12-09</td><td>Birch Dental</td><td>Invoice</td><td>INV-1020</td><td></td><td>1,500</td><td>2027-01-08</td></tr>
+    <tr><td>2026-12-14</td><td>Birch Dental</td><td>Credit</td><td>CR-07</td><td>INV-1015</td><td>40</td><td></td></tr>
+    <tr><td>2026-12-20</td><td>Oak Law</td><td>Payment</td><td>PMT-530</td><td>INV-1013</td><td>2,000</td><td></td></tr>
+    <tr><td>2026-12-22</td><td>Birch Dental</td><td>Invoice</td><td>INV-1024</td><td></td><td>300</td><td>2027-01-21</td></tr>
+  </table>
+  <p>Four helper columns, one formula each in row 1. They read the statement date from <code>Statement!B3</code>, which you set up in step 2:</p>
+  <pre>H1 ={"Signed"; ARRAYFORMULA(IF(A2:A="", "", IF(C2:C="Invoice", F2:F, -F2:F)))}
+I1 ={"Open"; MAP(A2:A, B2:B, C2:C, D2:D, F2:F, LAMBDA(a, b, c, d, f,
+      IF(OR(a="", c&lt;&gt;"Invoice"), "",
+      f - SUMIFS(F2:F, E2:E, d, B2:B, b, C2:C, "&lt;&gt;Invoice", A2:A, "&lt;="&amp;Statement!$B$3))))}
+J1 ={"Days past due"; ARRAYFORMULA(IF((A2:A="")+(C2:C&lt;&gt;"Invoice"), "", Statement!$B$3-G2:G))}
+K1 ={"Check"; ARRAYFORMULA(IF(A2:A="", "",
+      IF(IF(ISNUMBER(F2:F), F2:F, 0)&lt;=0, "Check amount",
+      IF(ISNA(MATCH(C2:C, {"Invoice";"Payment";"Credit"}, 0)), "Type must be Invoice, Payment or Credit",
+      IF(C2:C="Invoice",
+         IF(G2:G="", "No due date", IF(COUNTIF(D2:D, D2:D)&gt;1, "Duplicate ref", IF(I2:I&lt;0, "Overpaid", "OK"))),
+         IF(E2:E="", "Unapplied",
+         IF(COUNTIFS(D2:D, E2:E, C2:C, "Invoice", B2:B, B2:B)=0, "Unknown invoice", "OK")))))))}</pre>
+  <p>With the statement date at 2026-12-31, the open amounts read 0 for INV-1001, 350 for INV-1012 (28 days past due), 600 for INV-1015 (13 days), 1,500 for INV-1020 and 300 for INV-1024 (both not yet due, so negative days). Every line checks <em>OK</em>. The open amount uses <code>MAP</code> because <code>SUMIFS</code> inside <code>ARRAYFORMULA</code> doesn't return one total per row.</p>
+
+  <h2>2. The statement</h2>
+  <p>On a tab named <code>Statement</code>, labels in A1:A7 and values in B:</p>
+  <pre>B1 Customer:         Birch Dental
+B2 From:             2026-12-01
+B3 To:               2026-12-31
+B5 Opening balance:  =SUMIFS(Ledger!H2:H, Ledger!B2:B, B1, Ledger!A2:A, "&lt;"&amp;B2)
+B6 Closing balance:  =B5+SUM(D9:D)-SUM(E9:E)
+B7 Check:            =IF(ROUND(B6-SUMIFS(Ledger!H2:H, Ledger!B2:B, B1, Ledger!A2:A, "&lt;="&amp;B3), 2)=0,
+                       "Agrees with ledger",
+                       "Off by "&amp;TEXT(B6-SUMIFS(Ledger!H2:H, Ledger!B2:B, B1, Ledger!A2:A, "&lt;="&amp;B3), "#,##0.00"))</pre>
+  <p>Make B1 a dropdown of customers (Data → Data validation → Dropdown from a range → <code>Ledger!B2:B</code>) so a misspelt name can't give an empty statement. Put <em>Date, Ref, Type, Charges, Payments, Balance</em> in A8:F8, then:</p>
+  <pre>A9 =IFERROR(SORT(FILTER({Ledger!A2:A, Ledger!D2:D, Ledger!C2:C,
+       IF(Ledger!C2:C="Invoice", Ledger!F2:F, ), IF(Ledger!C2:C="Invoice", , Ledger!F2:F)},
+       Ledger!B2:B=B1, Ledger!A2:A&gt;=B2, Ledger!A2:A&lt;=B3), 1, TRUE), "No activity")
+F9 =ARRAYFORMULA(IF(ISNUMBER(A9:A), B5+SUMIF(ROW(A9:A), "&lt;="&amp;ROW(A9:A), D9:D)
+       -SUMIF(ROW(A9:A), "&lt;="&amp;ROW(A9:A), E9:E), ""))</pre>
+  <p>Format column A as a date (Format → Number → Date), or FILTER shows the dates as serial numbers like 46358. Birch Dental's December statement:</p>
+  <table>
+    <tr><th>Date</th><th>Ref</th><th>Type</th><th>Charges</th><th>Payments</th><th>Balance</th></tr>
+    <tr><td colspan="5"><em>Opening balance</em></td><td>1,490.00</td></tr>
+    <tr><td>2026-12-02</td><td>PMT-522</td><td>Payment</td><td></td><td>500.00</td><td>990.00</td></tr>
+    <tr><td>2026-12-09</td><td>INV-1020</td><td>Invoice</td><td>1,500.00</td><td></td><td>2,490.00</td></tr>
+    <tr><td>2026-12-14</td><td>CR-07</td><td>Credit</td><td></td><td>40.00</td><td>2,450.00</td></tr>
+    <tr><td>2026-12-22</td><td>INV-1024</td><td>Invoice</td><td>300.00</td><td></td><td>2,750.00</td></tr>
+  </table>
+  <p>The opening 1,490 is everything before December: 1,200 − 1,200 + 850 + 640. The closing balance is 2,750.00 and B7 reads <em>Agrees with ledger</em>. Oak Law's lines never appear, because FILTER keeps only the customer in B1.</p>
+
+  <h2>3. The aging footer and checks</h2>
+  <p>Labels in H2:H11, values in I. Each bucket adds up the open amount on the customer's invoices by days past due:</p>
+  <pre>I2  Current:       =SUMIFS(Ledger!I2:I, Ledger!B2:B, B1, Ledger!A2:A, "&lt;="&amp;B3, Ledger!J2:J, "&lt;=0")
+I3  1-30 days:     =SUMIFS(Ledger!I2:I, Ledger!B2:B, B1, Ledger!A2:A, "&lt;="&amp;B3, Ledger!J2:J, "&gt;0", Ledger!J2:J, "&lt;=30")
+I4  31-60 days:    =SUMIFS(Ledger!I2:I, Ledger!B2:B, B1, Ledger!A2:A, "&lt;="&amp;B3, Ledger!J2:J, "&gt;30", Ledger!J2:J, "&lt;=60")
+I5  61-90 days:    =SUMIFS(Ledger!I2:I, Ledger!B2:B, B1, Ledger!A2:A, "&lt;="&amp;B3, Ledger!J2:J, "&gt;60", Ledger!J2:J, "&lt;=90")
+I6  Over 90 days:  =SUMIFS(Ledger!I2:I, Ledger!B2:B, B1, Ledger!A2:A, "&lt;="&amp;B3, Ledger!J2:J, "&gt;90")
+I7  Unapplied:     =-SUMIFS(Ledger!F2:F, Ledger!B2:B, B1, Ledger!C2:C, "&lt;&gt;Invoice", Ledger!E2:E, "", Ledger!A2:A, "&lt;="&amp;B3)
+I8  Amount due:    =SUM(I2:I7)
+I9  Aging check:   =IF(ROUND(I8-B6, 2)=0, "Agrees with balance", "Off by "&amp;TEXT(I8-B6, "#,##0.00"))
+I10 Problems:      =COUNTIFS(Ledger!B2:B, B1, Ledger!K2:K, "&lt;&gt;OK")
+I11 Oldest open:   =IFERROR(INDEX(SORT(FILTER({Ledger!D2:D, Ledger!J2:J}, Ledger!B2:B=B1, Ledger!C2:C="Invoice",
+                     Ledger!A2:A&lt;=B3, ISNUMBER(Ledger!I2:I), IFERROR(Ledger!I2:I&gt;0, FALSE)), 2, FALSE), 1, 1)
+                     &amp;" ("&amp;INDEX(SORT(FILTER({Ledger!D2:D, Ledger!J2:J}, Ledger!B2:B=B1, Ledger!C2:C="Invoice",
+                     Ledger!A2:A&lt;=B3, ISNUMBER(Ledger!I2:I), IFERROR(Ledger!I2:I&gt;0, FALSE)), 2, FALSE), 1, 2)
+                     &amp;" days past due)", "None")</pre>
+  <table>
+    <tr><th>Current</th><th>1-30</th><th>31-60</th><th>61-90</th><th>90+</th><th>Unapplied</th><th>Amount due</th></tr>
+    <tr><td>1,800.00</td><td>950.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>2,750.00</td></tr>
+  </table>
+  <p>I9 reads <em>Agrees with balance</em>, I10 shows 0 problems and I11 reads <em>INV-1012 (28 days past due)</em>. That one line is what to mention when you send the statement: 350 left on an invoice from early November.</p>
+  <p>Keep the <code>ISNUMBER</code> test in I11. Sheets ranks text above numbers, so <code>Ledger!I2:I&gt;0</code> alone is TRUE on the blank cells next to payments.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add a 100 payment on 2026-12-28 with Applies to left blank. The statement shows it and closes at 2,650.00; the footer shows Unapplied −100.00, the aging still agrees, and I10 counts 1 problem (the line reads <em>Unapplied</em>). Apply it to an invoice when you know which one it pays.</li>
+    <li>Point the same payment at <em>INV-1021</em>, which doesn't exist. The line reads <em>Unknown invoice</em>, the balance stays 2,650.00 but the aging still totals 2,750.00, so I9 reads <em>Off by 100.00</em>.</li>
+    <li>Move B3 to 2027-01-31 with no new payments. Current drops to 0, 1-30 days is 1,800.00, 31-60 days is 950.00, and I11 reads <em>INV-1012 (59 days past due)</em>.</li>
+    <li>Switch B1 to <em>Oak Law</em>. Opening 2,000.00, one payment of 2,000.00, closing 0.00, aging all zero, oldest open <em>None</em>.</li>
+    <li>Pay 350 against the 300 INV-1024, reuse INV-1020 for a new 90 invoice and type <em>Payement</em> on a 10 payment. I10 shows 4 problems (Overpaid, Duplicate ref twice, the type), and I9 reads <em>Off by -10.00</em> because the 10 payment comes off both invoices that share the number.</li>
+  </ul>
+
+  <h2>Sending it</h2>
+  <ul>
+    <li><strong>One PDF per customer.</strong> Pick the customer in B1, then File → Download → PDF with "Current sheet" selected. Put your business name and payment details above the table in rows you add at the top, and move the formulas down with them.</li>
+    <li><strong>Send after the month's payments are in.</strong> A statement sent before you record a payment the customer already made starts an argument you don't need.</li>
+    <li><strong>Fix checks before sending.</strong> Send only when B7 and I9 agree and I10 is 0, or the customer will spot the mistake first.</li>
+    <li><strong>See every customer at once.</strong> The <a href="accounts-receivable-aging-report-google-sheets.html">accounts receivable aging report</a> buckets all customers on one page; the statement is the one-customer view of the same numbers. Late invoices go on the <a href="track-unpaid-invoices-google-sheets.html">unpaid invoices tracker</a>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>"No activity" for a customer with lines.</strong> The dates in Ledger!A or B2:B3 are text, or the name in B1 has a trailing space. Check with <code>=ISNUMBER(B2)</code> and <code>=LEN(B1)</code>.</li>
+    <li><strong>Open amounts don't drop after a payment.</strong> Applies to doesn't exactly match the invoice ref (INV-1012 vs INV 1012), or the payment is dated after the statement date in B3.</li>
+    <li><strong>#REF! in A9, F9 or a helper column.</strong> Something is typed in the range the formula spills into. Clear the cells under it.</li>
+    <li><strong>A payment covers two invoices.</strong> Enter it as two lines with the same Ref, one per invoice, so each invoice's open amount is right. The Duplicate ref check only looks at invoices.</li>
+  </ul>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="accounts-receivable-aging-report-google-sheets.html">How to Make an Accounts Receivable Aging Report in Google Sheets</a></li><li><a href="track-unpaid-invoices-google-sheets.html">How to Track Unpaid Invoices in Google Sheets</a></li><li><a href="billable-hours-tracker-google-sheets.html">How to Track Billable Hours in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="track-unpaid-invoices-google-sheets.html">Guide: unpaid invoices</a> · <a href="customer-statement-of-account-google-sheets.html">Guide: customer statements</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
