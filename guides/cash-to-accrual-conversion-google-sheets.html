@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Convert Cash-Basis Books to Accrual in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Convert a cash-basis profit and loss to accrual in Google Sheets: adjust each account for the change in receivables, deferred revenue, payables, accrued and prepaid expenses, with a per-account table, an Agrees check and checks for typos. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/cash-to-accrual-conversion-google-sheets.html" />
+  <meta property="og:title" content="How to Convert Cash-Basis Books to Accrual in Google Sheets" />
+  <meta property="og:description" content="Turn a cash-basis P&amp;L into an accrual P&amp;L with five balance changes and one Report tab. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to convert cash-basis books to accrual in Google Sheets",
+  "description": "List the cash-basis totals per income and expense account, then the start and end balances of receivables, deferred revenue, payables, accrued expenses and prepaid expenses. Each balance change becomes an adjustment to one account, giving an accrual profit and loss with a per-account table.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Cash totals",
+      "text": "Cash tab Account/Type/Cash amount; D1 MAP Check column (No account, Check type, Check amount, Duplicate account)."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Balance changes",
+      "text": "Adjust tab Item/Kind/Account/Start balance/End balance; F1 MAP Check (Check kind, Account not found, Check balances, Needs income or expense account); G1 adjustment = end minus start for receivables, payables and accrued expenses, start minus end for deferred revenue and prepaid expenses."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Summary",
+      "text": "Report B1:B8 cash and accrual income, expenses and profit, problem rows and an Agrees check."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Per-account table",
+      "text": "Report A10 LET + MAP lists every account with cash, adjustments and accrual amounts, income first."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the difference between cash and accrual books?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Cash books record income when money arrives and expenses when money leaves. Accrual books record income when it is earned and expenses when they are incurred, whatever the payment date. The difference sits in five balances: money customers owe you, money they paid in advance, bills you owe, costs you have used but not been billed for, and costs you paid ahead."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does an increase in receivables add to income?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Receivables went up because you invoiced work this period that has not been paid yet. Cash books missed that income, so accrual income is cash income plus the increase. A fall in receivables means some of this period's cash was for last period's work, so it comes off."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Where do the start and end balances come from?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "From lists at each date: unpaid customer invoices, unpaid bills, retainers not yet earned, and prepaid contracts. Use the same dates as the period you are converting, usually the last day of the prior year and the last day of this year. Your CPA may ask for the accrual figures in their own format; this sheet gives them the numbers behind it."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to convert cash-basis books to accrual in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> start from your cash-basis totals per account. Then take five balances at the start and end of the period: receivables, deferred revenue (customer prepayments), payables, accrued expenses and prepaid expenses. Each change adjusts one account. Receivables, payables and accrued expenses add their increase; deferred revenue and prepaid expenses subtract theirs. With the sample year, cash profit of 24,700.00 becomes accrual profit of 26,625.00.</p>
+  </div>
+
+  <h2>1. Cash totals per account</h2>
+  <p>On a tab named <code>Cash</code>, put <em>Account, Type, Cash amount</em> in A1:C1, one row per income or expense account, with the year's cash-basis totals from your profit and loss. Type is <em>Income</em> or <em>Expense</em>. Sample (a small design studio):</p>
+  <table>
+    <tr><th>Account</th><th>Type</th><th>Cash amount</th></tr>
+    <tr><td>Sales</td><td>Income</td><td>48,000.00</td></tr>
+    <tr><td>Consulting</td><td>Income</td><td>6,000.00</td></tr>
+    <tr><td>Rent</td><td>Expense</td><td>12,000.00</td></tr>
+    <tr><td>Software</td><td>Expense</td><td>3,600.00</td></tr>
+    <tr><td>Contractors</td><td>Expense</td><td>9,500.00</td></tr>
+    <tr><td>Insurance</td><td>Expense</td><td>2,400.00</td></tr>
+    <tr><td>Utilities</td><td>Expense</td><td>1,800.00</td></tr>
+  </table>
+  <p>D1 checks each row. Only OK rows count:</p>
+  <pre>D1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,LAMBDA(a,b,c,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;),&quot;&quot;,IF(a=&quot;&quot;,&quot;No account&quot;,IF(ISNA(MATCH(b,{&quot;Income&quot;,&quot;Expense&quot;},0)),&quot;Check type&quot;,IF(NOT(ISNUMBER(c)),&quot;Check amount&quot;,IF(COUNTIF(A2:A,a)&gt;1,&quot;Duplicate account&quot;,&quot;OK&quot;)))))))}</pre>
+
+  <h2>2. The five balance changes</h2>
+  <p>On a tab named <code>Adjust</code>, put <em>Item, Kind, Account, Start balance, End balance</em> in A1:E1. Kind is one of <em>Receivable, Deferred revenue, Payable, Accrued expense, Prepaid expense</em> (a dropdown keeps the spelling right). Account is the income or expense account the balance belongs to; use several rows when a balance covers several accounts.</p>
+  <table>
+    <tr><th>Item</th><th>Kind</th><th>Account</th><th>Start balance</th><th>End balance</th></tr>
+    <tr><td>Customer invoices unpaid</td><td>Receivable</td><td>Sales</td><td>4,200.00</td><td>6,900.00</td></tr>
+    <tr><td>Retainers paid in advance</td><td>Deferred revenue</td><td>Consulting</td><td>1,000.00</td><td>2,500.00</td></tr>
+    <tr><td>Contractor bills unpaid</td><td>Payable</td><td>Contractors</td><td>800.00</td><td>2,150.00</td></tr>
+    <tr><td>Dec utilities not billed yet</td><td>Accrued expense</td><td>Utilities</td><td>140.00</td><td>165.00</td></tr>
+    <tr><td>Insurance paid ahead</td><td>Prepaid expense</td><td>Insurance</td><td>600.00</td><td>1,800.00</td></tr>
+    <tr><td>Software annual plan</td><td>Prepaid expense</td><td>Software</td><td>0.00</td><td>900.00</td></tr>
+  </table>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,LAMBDA(a,b,c,d,e,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;,e=&quot;&quot;),&quot;&quot;,IF(ISNA(MATCH(b,{&quot;Receivable&quot;,&quot;Deferred revenue&quot;,&quot;Payable&quot;,&quot;Accrued expense&quot;,&quot;Prepaid expense&quot;},0)),&quot;Check kind&quot;,IF(COUNTIFS(Cash!A2:A,c,Cash!D2:D,&quot;OK&quot;)=0,&quot;Account not found&quot;,IF(OR(NOT(ISNUMBER(d)),NOT(ISNUMBER(e))),&quot;Check balances&quot;,IF(XLOOKUP(c,Cash!A2:A,Cash!B2:B)&lt;&gt;IF(MATCH(b,{&quot;Receivable&quot;,&quot;Deferred revenue&quot;,&quot;Payable&quot;,&quot;Accrued expense&quot;,&quot;Prepaid expense&quot;},0)&lt;=2,&quot;Income&quot;,&quot;Expense&quot;),&quot;Needs &quot;&amp;LOWER(IF(MATCH(b,{&quot;Receivable&quot;,&quot;Deferred revenue&quot;,&quot;Payable&quot;,&quot;Accrued expense&quot;,&quot;Prepaid expense&quot;},0)&lt;=2,&quot;Income&quot;,&quot;Expense&quot;))&amp;&quot; account&quot;,&quot;OK&quot;)))))))}
+
+G1 ={&quot;Adjustment&quot;;MAP(B2:B,D2:D,E2:E,F2:F,LAMBDA(b,d,e,f,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(IF(OR(b=&quot;Deferred revenue&quot;,b=&quot;Prepaid expense&quot;),d-e,e-d),2))))}</pre>
+  <p>The sign rule in G1:</p>
+  <ul>
+    <li><strong>Receivable</strong> up 2,700.00: invoiced but not yet paid, so income <em>rises</em> by 2,700.00.</li>
+    <li><strong>Deferred revenue</strong> up 1,500.00: cash came in for work not yet done, so income <em>falls</em> by 1,500.00.</li>
+    <li><strong>Payable</strong> up 1,350.00 and <strong>accrued expense</strong> up 25.00: costs used but not yet paid, so expenses <em>rise</em>.</li>
+    <li><strong>Prepaid expense</strong> up 1,200.00 and 900.00: paid for months still to come, so expenses <em>fall</em>.</li>
+  </ul>
+
+  <h2>3. Summary</h2>
+  <p>On a tab named <code>Report</code>, labels in A1:A8 and formulas in B1:B8:</p>
+  <pre>B1 Cash income:      =SUMIFS(Cash!C2:C,Cash!B2:B,&quot;Income&quot;,Cash!D2:D,&quot;OK&quot;)
+B2 Accrual income:   =ROUND(B1+SUMIFS(Adjust!G2:G,Adjust!F2:F,&quot;OK&quot;,Adjust!B2:B,&quot;Receivable&quot;)+SUMIFS(Adjust!G2:G,Adjust!F2:F,&quot;OK&quot;,Adjust!B2:B,&quot;Deferred revenue&quot;),2)
+B3 Cash expenses:    =SUMIFS(Cash!C2:C,Cash!B2:B,&quot;Expense&quot;,Cash!D2:D,&quot;OK&quot;)
+B4 Accrual expenses: =ROUND(B3+SUMIFS(Adjust!G2:G,Adjust!F2:F,&quot;OK&quot;,Adjust!B2:B,&quot;Payable&quot;)+SUMIFS(Adjust!G2:G,Adjust!F2:F,&quot;OK&quot;,Adjust!B2:B,&quot;Accrued expense&quot;)+SUMIFS(Adjust!G2:G,Adjust!F2:F,&quot;OK&quot;,Adjust!B2:B,&quot;Prepaid expense&quot;),2)
+B5 Cash profit:      =ROUND(B1-B3,2)
+B6 Accrual profit:   =ROUND(B2-B4,2)
+B7 Problem rows:     =SUMPRODUCT((Cash!D2:D&lt;&gt;&quot;&quot;)*(Cash!D2:D&lt;&gt;&quot;OK&quot;))+SUMPRODUCT((Adjust!F2:F&lt;&gt;&quot;&quot;)*(Adjust!F2:F&lt;&gt;&quot;OK&quot;))
+B8 Check:            =IF(COUNTIF(Cash!D2:D,&quot;OK&quot;)=0,&quot;No accounts yet&quot;,IF(AND(ROUND(SUMIFS(E11:E,B11:B,&quot;Income&quot;)-B2,2)=0,ROUND(SUMIFS(E11:E,B11:B,&quot;Expense&quot;)-B4,2)=0),&quot;Agrees&quot;,&quot;Off: check the account list&quot;))</pre>
+  <p>With the sample data: cash income 54,000.00 becomes 55,200.00, cash expenses 29,300.00 become 28,575.00, so profit moves from 24,700.00 to 26,625.00. <em>Agrees</em> means the per-account table below adds up to the same totals.</p>
+
+  <h2>4. Accrual profit and loss by account</h2>
+  <p>In A10:</p>
+  <pre>A10 =IF(COUNTIF(Cash!D2:D,&quot;OK&quot;)=0,&quot;No accounts yet&quot;,LET(acc,FILTER(Cash!A2:A,Cash!D2:D=&quot;OK&quot;),typ,FILTER(Cash!B2:B,Cash!D2:D=&quot;OK&quot;),cash,FILTER(Cash!C2:C,Cash!D2:D=&quot;OK&quot;),adj,MAP(acc,LAMBDA(x,SUMIFS(Adjust!G2:G,Adjust!C2:C,x,Adjust!F2:F,&quot;OK&quot;))),acr,MAP(cash,adj,LAMBDA(p,q,ROUND(p+q,2))),VSTACK({&quot;Account&quot;,&quot;Type&quot;,&quot;Cash&quot;,&quot;Adjustments&quot;,&quot;Accrual&quot;},SORT(HSTACK(acc,typ,cash,adj,acr),2,FALSE,1,TRUE))))</pre>
+  <table>
+    <tr><th>Account</th><th>Type</th><th>Cash</th><th>Adjustments</th><th>Accrual</th></tr>
+    <tr><td>Consulting</td><td>Income</td><td>6,000.00</td><td>-1,500.00</td><td>4,500.00</td></tr>
+    <tr><td>Sales</td><td>Income</td><td>48,000.00</td><td>2,700.00</td><td>50,700.00</td></tr>
+    <tr><td>Contractors</td><td>Expense</td><td>9,500.00</td><td>1,350.00</td><td>10,850.00</td></tr>
+    <tr><td>Insurance</td><td>Expense</td><td>2,400.00</td><td>-1,200.00</td><td>1,200.00</td></tr>
+    <tr><td>Rent</td><td>Expense</td><td>12,000.00</td><td>0.00</td><td>12,000.00</td></tr>
+    <tr><td>Software</td><td>Expense</td><td>3,600.00</td><td>-900.00</td><td>2,700.00</td></tr>
+    <tr><td>Utilities</td><td>Expense</td><td>1,800.00</td><td>25.00</td><td>1,825.00</td></tr>
+  </table>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Delete every Adjust row. Accrual equals cash on every line (54,000.00 / 29,300.00) and it still reads <em>Agrees</em>.</li>
+    <li>Type the receivable's account as <em>Sale</em>, give the payable row the kind <em>Receivable</em> (pointing at the Contractors expense account), type <em>n/a</em> as the utilities start balance, write <em>Prepaid</em> instead of <em>Prepaid expense</em>, and enter Rent twice on the Cash tab. The rows read <em>Account not found</em>, <em>Needs income account</em>, <em>Check balances</em>, <em>Check kind</em> and <em>Duplicate account</em> (both Rent rows): 6 problem rows, and none of them is counted until fixed.</li>
+    <li>With an empty Cash tab, B8 and A10 read <em>No accounts yet</em> instead of an error.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Start balances missing.</strong> If you only have year-end lists, the start figures are last year's year-end lists. Without them, the conversion counts last year's unpaid invoices as this year's income.</li>
+    <li><strong>Prepaid and deferred signs reversed.</strong> Check one by hand: if you paid a 12-month contract in November, most of it belongs to next year, so this year's expense should go <em>down</em>.</li>
+    <li><strong>Owner draws or loan payments in the cash totals.</strong> They are not expenses. Move them out first (see <a href="owner-draws-contributions-google-sheets.html">owner draws and contributions</a>).</li>
+    <li><strong>#REF! in D, F, G or A10.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Build the balances with <a href="accounts-receivable-aging-report-google-sheets.html">an accounts receivable aging report</a>, <a href="accounts-payable-aging-report-google-sheets.html">an accounts payable aging report</a>, <a href="prepaid-expense-amortization-schedule-google-sheets.html">a prepaid expense schedule</a> and <a href="deferred-revenue-schedule-google-sheets.html">a deferred revenue schedule</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="accrued-expenses-schedule-google-sheets.html">Accrued Expenses Schedule in Google Sheets</a></li><li><a href="prepaid-expense-amortization-schedule-google-sheets.html">Prepaid Expense Amortization Schedule in Google Sheets</a></li><li><a href="deferred-revenue-schedule-google-sheets.html">How to Make a Deferred Revenue Schedule in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="cash-to-accrual-conversion-google-sheets.html">Guide: cash to accrual</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
