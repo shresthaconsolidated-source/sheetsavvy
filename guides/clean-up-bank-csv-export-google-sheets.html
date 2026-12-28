@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Clean Up a Bank CSV Export in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Turn a messy bank CSV into a clean list of dates, descriptions and signed amounts in Google Sheets: fix text dates (MDY or DMY), merge debit and credit columns, strip $ signs and brackets, flag duplicates, and check the running balance so you know no line is missing. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/clean-up-bank-csv-export-google-sheets.html" />
+  <meta property="og:title" content="How to Clean Up a Bank CSV Export in Google Sheets" />
+  <meta property="og:description" content="Fix text dates, merge debit and credit columns, strip $ and brackets, flag duplicates and check the running balance of a bank CSV in Google Sheets. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to clean up a bank CSV export in Google Sheets",
+  "description": "Paste the bank export as-is on a Raw tab (Date, Description, Debit, Credit, Balance). A Clean tab turns each column into real values with MAP formulas, checks every line, compares each balance with the line before it, and checks that the opening balance plus the net change equals the closing balance.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Raw",
+      "text": "Paste the CSV on a Raw tab: Date, Description, Debit, Credit, Balance in A:E. Do not edit it."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Dates",
+      "text": "Clean A1 turns text dates like 12/01/2026, 1.12.26 or 2026-12-01 into real dates; Clean I1 says MDY or DMY."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Amounts",
+      "text": "Clean B1 trims descriptions and drops POS PURCHASE style prefixes; C1 makes one signed amount (credit minus debit) from text like $62.10 or (800.00); D1 reads the bank balance."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Checks",
+      "text": "Clean E1 flags Check date, Check amount, Debit and credit both filled, No amount, Check balance and Possible duplicate; F1 compares each balance with the previous line (Ties or Jump of X)."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Summary",
+      "text": "H3:I13 show lines, problem lines, money in, money out, net change, date range, opening and closing balance, balance check and balance jumps; K1 lists the clean OK lines sorted by date, ready to copy into your books."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why not just open the CSV in Google Sheets and fix it by hand?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "You can for one month. The formulas pay off from the second month: paste the new export over the Raw tab and the clean list, the checks and the balance test update at once, so a missing or doubled line shows up before it gets into your books."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "My bank has one Amount column, not Debit and Credit. Does this still work?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Put the Amount column in D (Credit) and leave C (Debit) empty. Money in stays positive and money out stays negative, as most banks already sign it. If your bank shows money out as positive, put that column in C instead."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does a balance jump mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The bank balance on that line is not the previous balance plus this line's amount. Usually a line is missing from the export (the jump equals the missing amount), the export is in a different order than File order says, or a debit was read as a credit."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to clean up a bank CSV export in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> paste the export untouched on a <em>Raw</em> tab and build a <em>Clean</em> tab with formulas: turn text dates into real dates, make one signed amount as credit minus debit (stripping <code>$</code>, commas and brackets), trim the descriptions, then check each line and the running balance. With the sample export, seven lines clean up to money in 1,550.00, money out -1,012.29, and opening 5,000.00 + 537.71 = closing 5,537.71, so the balance check reads <em>Agrees</em> and you know no line is missing.</p>
+  </div>
+
+  <h2>1. Paste the export on a Raw tab</h2>
+  <p>On a tab named <code>Raw</code>, paste the CSV with <em>Date, Description, Debit, Credit, Balance</em> in A:E (move columns so they land there). Don't fix anything by hand; the Clean tab reads whatever is there, text or numbers. To keep Sheets from guessing dates wrongly, use File → Import → <em>Convert text to numbers, dates and formulas: off</em>.</p>
+  <table>
+    <tr><th>Date</th><th>Description</th><th>Debit</th><th>Credit</th><th>Balance</th></tr>
+    <tr><td>12/01/2026</td><td>&nbsp;&nbsp;POS PURCHASE&nbsp;&nbsp;STAPLES #1123&nbsp;</td><td>45.20</td><td></td><td>4,954.80</td></tr>
+    <tr><td>12/02/2026</td><td>ACH CREDIT Stripe Payout</td><td></td><td>1,250.00</td><td>6,204.80</td></tr>
+    <tr><td>12/03/2026</td><td>DEBIT CARD PURCHASE Shell Oil</td><td>$62.10</td><td></td><td>6,142.70</td></tr>
+    <tr><td>12/05/2026</td><td>Check 1042</td><td>(800.00)</td><td></td><td>5,342.70</td></tr>
+    <tr><td>12/05/2026</td><td>Zelle from J Ortiz</td><td></td><td>300</td><td>5,642.70</td></tr>
+    <tr><td>12/08/2026</td><td>Comcast</td><td>89.99</td><td></td><td>5,552.71</td></tr>
+    <tr><td>12/10/2026</td><td>Bank fee</td><td>15</td><td></td><td>5,537.71</td></tr>
+  </table>
+
+  <h2>2. Settings</h2>
+  <p>On a tab named <code>Clean</code>, put <em>Date order</em> in H1 and <code>MDY</code> (US banks) or <code>DMY</code> in I1, and <em>File order</em> in H2 and <code>Oldest first</code> or <code>Newest first</code> in I2. Dates written year first (2026-12-01) work with either setting.</p>
+
+  <h2>3. Real dates, clean descriptions, one amount</h2>
+  <p>In Clean A1 (format column A as a date):</p>
+  <pre>A1 ={&quot;Date&quot;;MAP(Raw!A2:A,LAMBDA(x,IF(x=&quot;&quot;,&quot;&quot;,IF(ISNUMBER(x),INT(x),IFERROR(LET(t,REGEXEXTRACT(TRIM(TO_TEXT(x)),&quot;^[^\s]+&quot;),p,SPLIT(REGEXREPLACE(t,&quot;[.\-]&quot;,&quot;/&quot;),&quot;/&quot;),a,VALUE(INDEX(p,1,1)),b,VALUE(INDEX(p,1,2)),c,VALUE(INDEX(p,1,3)),yy,IF(a&gt;31,a,c),y,IF(yy&lt;100,2000+yy,yy),m,IF(a&gt;31,b,IF($I$1=&quot;DMY&quot;,b,a)),d,IF(a&gt;31,c,IF($I$1=&quot;DMY&quot;,a,b)),IF(AND(COLUMNS(p)=3,m&gt;=1,m&lt;=12,d&gt;=1,d&lt;=31),IF(DAY(DATE(y,m,d))=d,DATE(y,m,d),&quot;bad&quot;),&quot;bad&quot;)),&quot;bad&quot;)))))}</pre>
+  <p>In B1. It trims extra spaces and drops card-terminal prefixes such as <em>POS PURCHASE</em> and <em>ACH CREDIT</em>; add your bank's own prefixes inside the brackets:</p>
+  <pre>B1 ={&quot;Description&quot;;MAP(Raw!B2:B,LAMBDA(s,IF(s=&quot;&quot;,&quot;&quot;,REGEXREPLACE(TRIM(CLEAN(TO_TEXT(s))),&quot;(?i)^(POS |DEBIT CARD |CHECKCARD |ACH )(PURCHASE |DEBIT |CREDIT )?&quot;,&quot;&quot;))))}</pre>
+  <p>In C1 and D1. Money in is positive, money out negative; <code>(800.00)</code> is read as -800.00:</p>
+  <pre>C1 ={&quot;Amount&quot;;MAP(Raw!C2:C,Raw!D2:D,LAMBDA(dr,cr,LET(n,LAMBDA(v,IF(v=&quot;&quot;,0,IF(ISNUMBER(v),v,IFERROR(VALUE(REGEXREPLACE(REGEXREPLACE(TRIM(TO_TEXT(v)),&quot;^\((.*)\)$&quot;,&quot;-$1&quot;),&quot;[$,\s]&quot;,&quot;&quot;)),&quot;bad&quot;)))),a,n(cr),b,n(dr),IF(OR(a=&quot;bad&quot;,b=&quot;bad&quot;),&quot;bad&quot;,IF(AND(a=0,b=0),&quot;&quot;,IF(AND(a&lt;&gt;0,b&lt;&gt;0),&quot;both&quot;,ROUND(a-ABS(b),2)))))))}
+D1 ={&quot;Bank balance&quot;;MAP(Raw!E2:E,LAMBDA(v,IF(v=&quot;&quot;,&quot;&quot;,IF(v=&quot;&quot;,0,IF(ISNUMBER(v),v,IFERROR(VALUE(REGEXREPLACE(REGEXREPLACE(TRIM(TO_TEXT(v)),&quot;^\((.*)\)$&quot;,&quot;-$1&quot;),&quot;[$,\s]&quot;,&quot;&quot;)),&quot;bad&quot;))))))}</pre>
+
+  <h2>4. Check every line</h2>
+  <p>In E1. Only OK lines go into the totals and the clean list:</p>
+  <pre>E1 ={&quot;Check&quot;;MAP(SEQUENCE(ROWS(Raw!A2:A)),LAMBDA(i,LET(raw,COUNTA(INDEX(Raw!A2:E,i,0)),d,INDEX(A2:A,i),s,INDEX(B2:B,i),a,INDEX(C2:C,i),bl,INDEX(D2:D,i),IF(raw=0,&quot;&quot;,IF(NOT(ISNUMBER(d)),&quot;Check date&quot;,IF(a=&quot;bad&quot;,&quot;Check amount&quot;,IF(a=&quot;both&quot;,&quot;Debit and credit both filled&quot;,IF(a=&quot;&quot;,&quot;No amount&quot;,IF(bl=&quot;bad&quot;,&quot;Check balance&quot;,IF(COUNTIFS(A2:A,d,B2:B,s,C2:C,a,D2:D,bl)&gt;1,&quot;Possible duplicate&quot;,&quot;OK&quot;))))))))))}</pre>
+  <p>In F1. It compares each balance with the balance on the line before it (in file order):</p>
+  <pre>F1 ={&quot;Running check&quot;;MAP(SEQUENCE(ROWS(Raw!A2:A)),LAMBDA(i,LET(j,IF($I$2=&quot;Newest first&quot;,i+1,i-1),b,INDEX(D2:D,i),p,IF(j&lt;1,&quot;&quot;,INDEX(D2:D,j)),IF(OR(INDEX(E2:E,i)&lt;&gt;&quot;OK&quot;,NOT(ISNUMBER(b)),NOT(ISNUMBER(p))),&quot;&quot;,IF(ROUND(p+INDEX(C2:C,i)-b,2)=0,&quot;Ties&quot;,&quot;Jump of &quot;&amp;TEXT(b-p-INDEX(C2:C,i),&quot;#,##0.00&quot;))))))}</pre>
+  <table>
+    <tr><th>Date</th><th>Description</th><th>Amount</th><th>Bank balance</th><th>Check</th><th>Running check</th></tr>
+    <tr><td>2026-12-01</td><td>STAPLES #1123</td><td>-45.20</td><td>4,954.80</td><td>OK</td><td></td></tr>
+    <tr><td>2026-12-02</td><td>Stripe Payout</td><td>1,250.00</td><td>6,204.80</td><td>OK</td><td>Ties</td></tr>
+    <tr><td>2026-12-03</td><td>Shell Oil</td><td>-62.10</td><td>6,142.70</td><td>OK</td><td>Ties</td></tr>
+    <tr><td>2026-12-05</td><td>Check 1042</td><td>-800.00</td><td>5,342.70</td><td>OK</td><td>Ties</td></tr>
+    <tr><td>2026-12-05</td><td>Zelle from J Ortiz</td><td>300.00</td><td>5,642.70</td><td>OK</td><td>Ties</td></tr>
+    <tr><td>2026-12-08</td><td>Comcast</td><td>-89.99</td><td>5,552.71</td><td>OK</td><td>Ties</td></tr>
+    <tr><td>2026-12-10</td><td>Bank fee</td><td>-15.00</td><td>5,537.71</td><td>OK</td><td>Ties</td></tr>
+  </table>
+
+  <h2>5. Summary and the clean list</h2>
+  <p>Labels in H3:H13, formulas in I3:I13 (format I8:I9 as dates):</p>
+  <pre>I3 Lines:           =COUNTIF(E2:E,&quot;?*&quot;)
+I4 Problem lines:   =I3-COUNTIF(E2:E,&quot;OK&quot;)
+I5 Money in:        =SUMIFS(C2:C,E2:E,&quot;OK&quot;,C2:C,&quot;&gt;0&quot;)
+I6 Money out:       =SUMIFS(C2:C,E2:E,&quot;OK&quot;,C2:C,&quot;&lt;0&quot;)
+I7 Net change:      =I5+I6
+I8 From:            =IFERROR(MIN(FILTER(A2:A,E2:E=&quot;OK&quot;)),&quot;&quot;)
+I9 To:              =IFERROR(MAX(FILTER(A2:A,E2:E=&quot;OK&quot;)),&quot;&quot;)
+I10 Opening balance: =LET(n,COUNTA(Raw!A2:A),k,IF(I2=&quot;Newest first&quot;,n,1),b,INDEX(D2:D,k),IF(ISNUMBER(b),b-INDEX(C2:C,k),&quot;No balance column&quot;))
+I11 Closing balance: =LET(n,COUNTA(Raw!A2:A),k,IF(I2=&quot;Newest first&quot;,1,n),b,INDEX(D2:D,k),IF(ISNUMBER(b),b,&quot;No balance column&quot;))
+I12 Balance check:   =IF(AND(ISNUMBER(I10),ISNUMBER(I11)),IF(ROUND(I10+I7-I11,2)=0,&quot;Agrees&quot;,&quot;Off by &quot;&amp;TEXT(I11-I10-I7,&quot;#,##0.00&quot;)),&quot;No bank balances to check&quot;)
+I13 Balance jumps:   =COUNTIF(F2:F,&quot;Jump*&quot;)</pre>
+  <p>With the sample: 7 lines, 0 problem lines, money in 1,550.00, money out -1,012.29, net change 537.71, 2026-12-01 to 2026-12-10, opening 5,000.00 (the first balance minus the first amount), closing 5,537.71, <em>Agrees</em>, 0 jumps.</p>
+  <p>In K1, the OK lines sorted by date, ready to copy (Paste special → values only) into your books or a <a href="general-ledger-google-sheets.html">general ledger</a>:</p>
+  <pre>K1 =IFERROR(VSTACK({&quot;Date&quot;,&quot;Description&quot;,&quot;Amount&quot;},SORT(FILTER({A2:A,B2:B,C2:C},(E2:E=&quot;OK&quot;)),1,TRUE)),&quot;No usable lines&quot;)</pre>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Move check 1042's 800.00 from Debit to Credit. Money in becomes 2,350.00, the check line reads <em>Jump of -1,600.00</em> (twice the amount, the sign of a flipped line) and the balance check reads <em>Off by -1,600.00</em>.</li>
+    <li>Delete the Shell Oil line, as if the export missed it. The next line reads <em>Jump of -62.10</em>, the missing amount, and the balance check reads <em>Off by -62.10</em>.</li>
+    <li>Paste the Stripe payout twice (same date, description, amount and balance). Both copies read <em>Possible duplicate</em> and the balance check reads <em>Off by 1,250.00</em>; delete the extra one and it agrees again. Two real 4.50 coffees on one day have different balances, so they are not flagged.</li>
+    <li>Type the payout as <em>1,25O.00</em> (letter O). It reads <em>Check amount</em>.</li>
+    <li>Fill both Debit and Credit on the Comcast line. It reads <em>Debit and credit both filled</em>.</li>
+    <li>Make a date <em>2026-12-31x</em>. It reads <em>Check date</em>.</li>
+    <li>Reverse the file (newest first) and set I2 to <code>Newest first</code>: same totals, <em>Agrees</em>, 0 jumps.</li>
+    <li>Rewrite the dates as <em>01.12.26</em> and set I1 to <code>DMY</code>: same result as the US format.</li>
+    <li>Delete the Balance column. Totals still work and the balance check reads <em>No bank balances to check</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Dates off by months</strong> (5 December read as 12 May). I1 is set to the wrong order. Check one date with a day above 12.</li>
+    <li><strong>Pending lines at the top.</strong> Some exports include pending card charges with no balance. Delete them from Raw; they show up again once they post.</li>
+    <li><strong>Money out shown as positive in one column.</strong> Put that column in C (Debit), not D.</li>
+    <li><strong>#REF! in a column.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+    <li><strong>Headers or a totals row in the export.</strong> Delete any line above the headers and any summary line at the bottom of Raw, or it reads <em>Check date</em>.</li>
+  </ul>
+  <p>Next steps: sort the clean lines into categories with <a href="auto-categorize-bank-transactions-google-sheets.html">auto-categorized bank transactions</a>, find repeats across months with <a href="find-duplicate-transactions-google-sheets.html">a duplicate finder</a>, and tie the month out with <a href="bank-reconciliation-google-sheets.html">a bank reconciliation</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="auto-categorize-bank-transactions-google-sheets.html">How to Auto-Categorize Bank Transactions in Google Sheets</a></li><li><a href="find-duplicate-transactions-google-sheets.html">How to Find Duplicate Transactions in Google Sheets</a></li><li><a href="bank-reconciliation-google-sheets.html">How to Do a Bank Reconciliation in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="clean-up-bank-csv-export-google-sheets.html">Guide: clean up a bank CSV</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
