@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Recurring Journal Entries Schedule in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Build a recurring journal entries schedule in Google Sheets: monthly, quarterly and annual entries with start and end dates, a list of what to post for any month, first and last entry flags and checks that catch bad rows. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/recurring-journal-entries-schedule-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Recurring Journal Entries Schedule in Google Sheets" />
+  <meta property="og:description" content="List every recurring entry once (rent, depreciation, prepaid releases, accruals) and get the exact entries to post for any month. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to make a recurring journal entries schedule in Google Sheets",
+  "description": "List each recurring journal entry once with its accounts, amount, frequency and start and end dates, and let a Report tab list the entries to post for any month, with first and last entry flags and a total.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "List the recurring entries",
+      "text": "Entries tab Name/Debit account/Credit account/Amount/Every (months: 1, 3, 6 or 12)/Start/End; H1 MAP Check column (No name, Check accounts, Same account both sides, Check amount, Check every, Check start, Check end, Duplicate name)."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Flag what is due",
+      "text": "I1 MAP column: an entry is due when the months since its start date are a multiple of its frequency and the end date has not passed; it reads Due, Due, first one or Due, last one."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Report",
+      "text": "Report B1 any date in the month; B2:B7 month start, entries due, total to post, ending this month, problem rows and a status; A9 LET table with Date (month end), Debit, Credit, Amount, Memo and Note plus a total row."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is a recurring journal entry?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "An entry with the same accounts and amount that is posted on a fixed schedule, such as monthly depreciation, releasing a prepaid expense, accruing a quarterly fee or posting rent. Listing them once in a schedule means none get forgotten at month end."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Should recurring entries be dated at month end?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Adjusting entries such as depreciation, prepaid releases and accruals are normally dated on the last day of the month they belong to. Payments like rent can use their actual date instead; the schedule only reminds you that they are due."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I stop a recurring entry?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Put an end date on the row. The entry stays due in every month up to the end date, is marked Due, last one in its final month, and drops off the list after that, so the history in the schedule stays intact."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a recurring journal entries schedule in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list every recurring entry once: name, debit account, credit account, amount, how often (every 1, 3, 6 or 12 months), start date and an optional end date. An entry is due in a month when the number of months since its start is a multiple of its frequency and its end date has not passed. With the sample data, March 2027 has 5 entries to post for 7,375.00: the laptop depreciation posts for the last time and the quarterly accounting fee accrual for the first time.</p>
+  </div>
+
+  <h2>1. List the recurring entries</h2>
+  <p>On a tab named <code>Entries</code>, put <em>Name, Debit account, Credit account, Amount, Every (months), Start, End</em> in A1:G1. <em>Every</em> is 1 for monthly, 3 for quarterly, 6 for twice a year and 12 for annual. <em>Start</em> is the first month the entry posts; <em>End</em> is optional and is the last date it may post (leave it blank for entries that run until you stop them). Use account names exactly as they appear in your chart of accounts.</p>
+  <table>
+    <tr><th>Name</th><th>Debit account</th><th>Credit account</th><th>Amount</th><th>Every (months)</th><th>Start</th><th>End</th></tr>
+    <tr><td>Office rent</td><td>Rent expense</td><td>Operating checking</td><td>3,500.00</td><td>1</td><td>2027-01-01</td><td></td></tr>
+    <tr><td>Insurance release</td><td>Insurance expense</td><td>Prepaid insurance</td><td>450.00</td><td>1</td><td>2026-07-01</td><td>2027-06-30</td></tr>
+    <tr><td>Laptop depreciation</td><td>Depreciation expense</td><td>Accumulated depreciation</td><td>125.00</td><td>1</td><td>2026-04-01</td><td>2027-03-31</td></tr>
+    <tr><td>Accounting fee accrual</td><td>Professional fees</td><td>Accrued expenses</td><td>900.00</td><td>3</td><td>2027-03-01</td><td></td></tr>
+    <tr><td>Loan interest accrual</td><td>Interest expense</td><td>Accrued interest</td><td>210.00</td><td>1</td><td>2027-04-01</td><td></td></tr>
+    <tr><td>Equipment lease</td><td>Equipment rent</td><td>Operating checking</td><td>1,200.00</td><td>3</td><td>2026-11-01</td><td></td></tr>
+    <tr><td>Software license release</td><td>Software expense</td><td>Prepaid software</td><td>2,400.00</td><td>12</td><td>2026-03-01</td><td></td></tr>
+  </table>
+  <pre>H1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,F2:F,G2:G,LAMBDA(a,b,c,d,e,f,g,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;),&quot;&quot;,IF(a=&quot;&quot;,&quot;No name&quot;,IF(OR(b=&quot;&quot;,c=&quot;&quot;),&quot;Check accounts&quot;,IF(b=c,&quot;Same account both sides&quot;,IF(OR(NOT(ISNUMBER(d)),d&lt;=0),&quot;Check amount&quot;,IF(ISNA(MATCH(e,{1,3,6,12},0)),&quot;Check every&quot;,IF(NOT(ISNUMBER(f)),&quot;Check start&quot;,IF(AND(g&lt;&gt;&quot;&quot;,OR(NOT(ISNUMBER(g)),g&lt;f)),&quot;Check end&quot;,IF(COUNTIF(A2:A,a)&gt;1,&quot;Duplicate name&quot;,&quot;OK&quot;)))))))))))}</pre>
+  <p>Only rows that read <em>OK</em> count. The check catches a missing name or account, the same account on both sides, an amount that is not a positive number, a frequency other than 1, 3, 6 or 12, a start date typed as text, an end date before the start and a name used twice.</p>
+
+  <h2>2. Flag what is due this month</h2>
+  <p>In I1, one formula looks at the month on the Report tab and marks every OK entry that is due:</p>
+  <pre>I1 ={&quot;This month&quot;;MAP(E2:E,F2:F,G2:G,H2:H,LAMBDA(e,f,g,h,IF(OR(h&lt;&gt;&quot;OK&quot;,NOT(ISNUMBER(Report!$B$2))),&quot;&quot;,LET(d,(YEAR(Report!$B$2)-YEAR(f))*12+MONTH(Report!$B$2)-MONTH(f),IF(AND(d&gt;=0,MOD(d,e)=0,OR(g=&quot;&quot;,g&gt;=Report!$B$2)),IF(AND(g&lt;&gt;&quot;&quot;,EDATE(Report!$B$2,e)&gt;g),&quot;Due, last one&quot;,IF(d=0,&quot;Due, first one&quot;,&quot;Due&quot;)),&quot;&quot;)))))}</pre>
+  <p>It counts the months from the start month to the report month. If that number is 0 or more, divides evenly by the frequency and the end date is on or after the first of the month, the entry is due. <em>Due, first one</em> marks a new entry, and <em>Due, last one</em> marks an entry whose next date would fall after its end date, so you know to check that the balance it releases is now zero.</p>
+
+  <h2>3. The report</h2>
+  <p>On a tab named <code>Report</code>, type any date in the month in B1, labels in A2:A7 and formulas in B2:B7:</p>
+  <pre>B2 Month start:       =IF(ISNUMBER(B1),EOMONTH(B1,-1)+1,&quot;Check month&quot;)
+B3 Entries due:       =COUNTIF(Entries!I2:I,&quot;Due*&quot;)
+B4 Total to post:     =SUMIFS(Entries!D2:D,Entries!I2:I,&quot;Due*&quot;)
+B5 Ending this month: =COUNTIF(Entries!I2:I,&quot;Due, last one&quot;)
+B6 Problem rows:      =SUMPRODUCT((Entries!H2:H&lt;&gt;&quot;&quot;)*(Entries!H2:H&lt;&gt;&quot;OK&quot;))
+B7 Status:            =IF(NOT(ISNUMBER(B2)),&quot;Check month&quot;,IF(COUNTIF(Entries!H2:H,&quot;OK&quot;)=0,&quot;No entries yet&quot;,IF(B6&gt;0,&quot;Problem rows to fix: &quot;&amp;B6,IF(B3=0,&quot;Nothing due this month&quot;,&quot;Post &quot;&amp;B3&amp;&quot; entries, &quot;&amp;TEXT(B4,&quot;#,##0.00&quot;)))))</pre>
+  <p>In A9, one formula builds the list of entries to post, dated at month end, with a memo you can paste into your accounting software:</p>
+  <pre>A9 =IF(B3=0,&quot;Nothing due&quot;,LET(n,FILTER(Entries!A2:A,LEFT(Entries!I2:I,3)=&quot;Due&quot;),VSTACK(HSTACK(&quot;Date&quot;,&quot;Debit&quot;,&quot;Credit&quot;,&quot;Amount&quot;,&quot;Memo&quot;,&quot;Note&quot;),HSTACK(MAP(n,LAMBDA(x,EOMONTH(B2,0))),FILTER(Entries!B2:B,LEFT(Entries!I2:I,3)=&quot;Due&quot;),FILTER(Entries!C2:C,LEFT(Entries!I2:I,3)=&quot;Due&quot;),FILTER(Entries!D2:D,LEFT(Entries!I2:I,3)=&quot;Due&quot;),MAP(n,LAMBDA(x,x&amp;&quot; - &quot;&amp;TEXT(B2,&quot;mmm yyyy&quot;))),FILTER(Entries!I2:I,LEFT(Entries!I2:I,3)=&quot;Due&quot;)),HSTACK(&quot;Total&quot;,&quot;&quot;,&quot;&quot;,SUM(FILTER(Entries!D2:D,LEFT(Entries!I2:I,3)=&quot;Due&quot;)),&quot;&quot;,&quot;&quot;))))</pre>
+  <table>
+    <tr><th>Date</th><th>Debit</th><th>Credit</th><th>Amount</th><th>Memo</th><th>Note</th></tr>
+    <tr><td>2027-03-31</td><td>Rent expense</td><td>Operating checking</td><td>3,500.00</td><td>Office rent - Mar 2027</td><td>Due</td></tr>
+    <tr><td>2027-03-31</td><td>Insurance expense</td><td>Prepaid insurance</td><td>450.00</td><td>Insurance release - Mar 2027</td><td>Due</td></tr>
+    <tr><td>2027-03-31</td><td>Depreciation expense</td><td>Accumulated depreciation</td><td>125.00</td><td>Laptop depreciation - Mar 2027</td><td>Due, last one</td></tr>
+    <tr><td>2027-03-31</td><td>Professional fees</td><td>Accrued expenses</td><td>900.00</td><td>Accounting fee accrual - Mar 2027</td><td>Due, first one</td></tr>
+    <tr><td>2027-03-31</td><td>Software expense</td><td>Prepaid software</td><td>2,400.00</td><td>Software license release - Mar 2027</td><td>Due</td></tr>
+    <tr><td>Total</td><td></td><td></td><td>7,375.00</td><td></td><td></td></tr>
+  </table>
+  <p>With the sample: rent and the insurance release post every month; the laptop depreciation ends on 31 March, so this is its last month; the accounting fee accrual starts this quarter; and the annual software license release comes round again 12 months after its March 2026 start. The equipment lease (quarterly from November: November, February, May) and the loan interest accrual (starts in April) are not due. B7 reads <em>Post 5 entries, 7,375.00</em>.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Change B1 to 15 April 2027. Rent, the insurance release and the new loan interest accrual are due: 3 entries, 4,160.00. The depreciation has ended and the quarterly and annual entries are off-cycle.</li>
+    <li>Change B1 to 1 June 2027. Rent, the insurance release (<em>Due, last one</em>, it ends 30 June), the accounting fee accrual and the loan interest accrual are due: 4 entries, 5,060.00, and B5 shows 1 ending.</li>
+    <li>Type <em>March</em> in B1. B2 and B7 read <em>Check month</em> and nothing is listed.</li>
+    <li>Add Office rent a second time and five bad rows: the same account on both sides, an amount typed as <em>abc</em>, a frequency of 2, a start typed as <em>soon</em> and an end date before the start. They read <em>Duplicate name</em> (both rent rows), <em>Same account both sides</em>, <em>Check amount</em>, <em>Check every</em>, <em>Check start</em> and <em>Check end</em>, B7 reads <em>Problem rows to fix: 7</em>, and rent drops out of the list until the duplicate is removed.</li>
+    <li>Clear every entry. B7 reads <em>No entries yet</em> and A9 reads <em>Nothing due</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>An entry posted twice.</strong> Posting the same month again is the usual mistake when two people close the books. Note the month you last posted in your close checklist, and check the account in the <a href="general-ledger-google-sheets.html">general ledger</a> before posting.</li>
+    <li><strong>Prepaid or accrued balance not zero at the end.</strong> The amount times the number of months does not equal the original balance (rounding, or a wrong start month). Fix the last month by hand and compare with an <a href="prepaid-expense-amortization-schedule-google-sheets.html">amortization schedule</a>.</li>
+    <li><strong>The amount changes.</strong> When rent goes up, put an end date on the old row and add a new row that starts the next month, so past months still show the old amount.</li>
+    <li><strong>Quarterly entry in the wrong month.</strong> The cycle runs from the start date, so a quarterly entry starting in February posts in February, May, August and November. Set the start to the first month you want it.</li>
+    <li><strong>#REF! in H, I or A9.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: work the list into your <a href="month-end-close-checklist-google-sheets.html">month-end close checklist</a>, record each entry with the <a href="journal-entry-template-google-sheets.html">journal entry template</a>, and set up depreciation with <a href="fixed-asset-depreciation-schedule-google-sheets.html">a fixed asset depreciation schedule</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="journal-entry-template-google-sheets.html">How to Make a Journal Entry Template in Google Sheets</a></li><li><a href="accrued-expenses-schedule-google-sheets.html">How to Make an Accrued Expenses Schedule in Google Sheets</a></li><li><a href="prepaid-expense-amortization-schedule-google-sheets.html">How to Make a Prepaid Expense Amortization Schedule in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="recurring-journal-entries-schedule-google-sheets.html">Guide: recurring journal entries</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
