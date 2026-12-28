@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Customer Deposits in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Track customer deposits and retainers taken before a job in Google Sheets: deposits held as a liability, what was applied to final invoices, refunded or kept, a status for every job (held, send final invoice, job done n days ago) and checks for duplicates and typos. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/customer-deposits-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Customer Deposits in Google Sheets" />
+  <meta property="og:description" content="A customer deposits tracker: the balance you still hold, what to apply or refund, and a status for every job. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to track customer deposits in Google Sheets",
+  "description": "List each deposit with its job reference and job date, and each use of a deposit (applied to the final invoice, refunded or forfeited) on a second tab. A Report tab shows the deposits still held, a status for every job and a check that the job list agrees with the total.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Deposits list",
+      "text": "Deposits tab Date received/Customer/Job ref/Amount/Job date; F1 MAP Check column (Check date, Check amount, No job ref, Check job date, Possible duplicate, Job ref on two customers)."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Applied, refunded or kept",
+      "text": "Applied tab Date/Job ref/Amount/Type (Applied, Refunded, Forfeited); E1 MAP Check column incl. Check type and Job not found."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Summary",
+      "text": "Report B1 as-of date, B2 days after the job before it is flagged; B4:B11 received, applied, refunded, forfeited, deposits held, jobs to act on, problem rows and an Agrees check."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Job list",
+      "text": "Report A13 LET + MAP lists every job with received, used, held, job date and a status: Settled, Held for upcoming job, Job done: send final invoice, Job done n days ago: apply or refund, Over-applied by X."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is a customer deposit income?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not when you receive it. Until you do the work, the money is owed back to the customer or towards their final invoice, so bookkeepers record it as a liability (customer deposits or unearned revenue). It moves to income when the job is done and the deposit is applied to the final invoice, or when the customer cancels and you keep it under your terms."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why should deposits be tracked separately?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Deposits posted straight to sales make the month you took them look better than it was, and the month of the job look worse. They also hide money you may have to refund. A tracker shows the balance you still hold, which should match the customer deposits line on your balance sheet."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does Job done n days ago: apply or refund mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The job date has passed by more than the number of days in Report B2 and part of the deposit is still sitting unused. Usually the final invoice was sent without applying the deposit, or the customer cancelled and the refund or forfeit was never recorded. Record it on the Applied tab and the status changes to Settled."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track customer deposits in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep two lists. One has every deposit you take (date, customer, job reference, amount, job date). The other has what happened to it: applied to the final invoice, refunded, or kept after a cancellation. Deposits received minus those three is the money you still hold for customers, a liability, not income. Then give each job a status so nothing sits forgotten. With the sample data, 7,700.00 was taken, 3,150.00 is still held, and two jobs are already done with their deposits unused.</p>
+  </div>
+
+  <h2>1. Deposits list</h2>
+  <p>On a tab named <code>Deposits</code>, put <em>Date received, Customer, Job ref, Amount, Job date</em> in A1:E1, one row per payment. A job paid in two instalments gets two rows with the same job reference. Sample (a small photography and events studio):</p>
+  <table>
+    <tr><th>Date received</th><th>Customer</th><th>Job ref</th><th>Amount</th><th>Job date</th></tr>
+    <tr><td>2026-08-14</td><td>Harper</td><td>J-101</td><td>1,500.00</td><td>2026-10-17</td></tr>
+    <tr><td>2026-09-15</td><td>Harper</td><td>J-101</td><td>1,500.00</td><td>2026-10-17</td></tr>
+    <tr><td>2026-10-02</td><td>Okafor Ltd</td><td>J-102</td><td>800.00</td><td>2026-11-20</td></tr>
+    <tr><td>2026-11-05</td><td>Lindqvist</td><td>J-103</td><td>250.00</td><td>2026-12-05</td></tr>
+    <tr><td>2026-11-18</td><td>Mendez</td><td>J-104</td><td>600.00</td><td>2027-02-13</td></tr>
+    <tr><td>2026-12-01</td><td>Patel</td><td>J-105</td><td>2,000.00</td><td>2027-05-22</td></tr>
+    <tr><td>2026-12-10</td><td>Brooks</td><td>J-106</td><td>300.00</td><td>2026-12-22</td></tr>
+    <tr><td>2026-10-12</td><td>Nguyen</td><td>J-107</td><td>400.00</td><td>2026-12-12</td></tr>
+    <tr><td>2026-09-01</td><td>Castillo</td><td>J-108</td><td>350.00</td><td>2026-11-07</td></tr>
+  </table>
+  <p>F1 checks each row. Only OK rows count:</p>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,LAMBDA(a,b,c,d,e,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(OR(NOT(ISNUMBER(d)),d&lt;=0),&quot;Check amount&quot;,IF(c=&quot;&quot;,&quot;No job ref&quot;,IF(NOT(ISNUMBER(e)),&quot;Check job date&quot;,IF(COUNTIFS(A2:A,a,C2:C,c,D2:D,d)&gt;1,&quot;Possible duplicate&quot;,IF(COUNTIFS(C2:C,c,B2:B,&quot;&lt;&gt;&quot;&amp;b)&gt;0,&quot;Job ref on two customers&quot;,&quot;OK&quot;)))))))))}</pre>
+
+  <h2>2. Applied, refunded or kept</h2>
+  <p>On a tab named <code>Applied</code>, put <em>Date, Job ref, Amount, Type</em> in A1:D1. Type is one of <em>Applied</em> (taken off the final invoice), <em>Refunded</em> or <em>Forfeited</em> (the customer cancelled and your terms let you keep it). A data validation dropdown on column D keeps the spelling right.</p>
+  <table>
+    <tr><th>Date</th><th>Job ref</th><th>Amount</th><th>Type</th></tr>
+    <tr><td>2026-10-20</td><td>J-101</td><td>3,000.00</td><td>Applied</td></tr>
+    <tr><td>2026-11-25</td><td>J-102</td><td>800.00</td><td>Applied</td></tr>
+    <tr><td>2026-11-30</td><td>J-107</td><td>400.00</td><td>Refunded</td></tr>
+    <tr><td>2026-11-01</td><td>J-108</td><td>350.00</td><td>Forfeited</td></tr>
+  </table>
+  <pre>E1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,LAMBDA(a,b,c,d,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(OR(NOT(ISNUMBER(c)),c&lt;=0),&quot;Check amount&quot;,IF(ISNA(MATCH(d,{&quot;Applied&quot;,&quot;Refunded&quot;,&quot;Forfeited&quot;},0)),&quot;Check type&quot;,IF(COUNTIFS(Deposits!C2:C,b,Deposits!F2:F,&quot;OK&quot;)=0,&quot;Job not found&quot;,&quot;OK&quot;)))))))}</pre>
+
+  <h2>3. Summary</h2>
+  <p>On a tab named <code>Report</code>, put <em>As of</em> in A1 and the date you are reporting at in B1 (31 December 2026 here, usually a month end). In A2 put <em>Flag jobs done more than (days)</em> and 14 in B2. Labels in A4:A11, formulas in B4:B11:</p>
+  <pre>B4  Deposits received:          =SUMIFS(Deposits!D2:D,Deposits!F2:F,&quot;OK&quot;,Deposits!A2:A,&quot;&lt;=&quot;&amp;$B$1)
+B5  Applied to final invoices:  =SUMIFS(Applied!C2:C,Applied!E2:E,&quot;OK&quot;,Applied!D2:D,&quot;Applied&quot;,Applied!A2:A,&quot;&lt;=&quot;&amp;$B$1)
+B6  Refunded:                   =SUMIFS(Applied!C2:C,Applied!E2:E,&quot;OK&quot;,Applied!D2:D,&quot;Refunded&quot;,Applied!A2:A,&quot;&lt;=&quot;&amp;$B$1)
+B7  Forfeited (kept):           =SUMIFS(Applied!C2:C,Applied!E2:E,&quot;OK&quot;,Applied!D2:D,&quot;Forfeited&quot;,Applied!A2:A,&quot;&lt;=&quot;&amp;$B$1)
+B8  Deposits held (liability):  =ROUND(B4-B5-B6-B7,2)
+B9  Jobs to act on:             =COUNTIF(G14:G,&quot;Job done*&quot;)+COUNTIF(G14:G,&quot;Over-applied*&quot;)
+B10 Problem rows:               =SUMPRODUCT((Deposits!F2:F&lt;&gt;&quot;&quot;)*(Deposits!F2:F&lt;&gt;&quot;OK&quot;))+SUMPRODUCT((Applied!E2:E&lt;&gt;&quot;&quot;)*(Applied!E2:E&lt;&gt;&quot;OK&quot;))
+B11 Check:                      =IF(ROUND(SUM(E14:E)-B8,2)=0,&quot;Agrees&quot;,&quot;Off by &quot;&amp;TEXT(SUM(E14:E)-B8,&quot;#,##0.00&quot;))</pre>
+  <p>With the sample data: received 7,700.00, applied 3,800.00, refunded 400.00, forfeited 350.00, so 3,150.00 is still held. That is the figure your balance sheet should show for customer deposits at 31 December. <em>Agrees</em> means the job list below adds up to the same 3,150.00.</p>
+
+  <h2>4. A status for every job</h2>
+  <p>In A13:</p>
+  <pre>A13 =IF(COUNTIFS(Deposits!F2:F,&quot;OK&quot;,Deposits!A2:A,&quot;&lt;=&quot;&amp;B1)=0,&quot;No deposits yet&quot;,LET(asof,B1,jobs,SORT(UNIQUE(FILTER(Deposits!C2:C,Deposits!F2:F=&quot;OK&quot;,Deposits!A2:A&lt;=asof))),cust,MAP(jobs,LAMBDA(x,XLOOKUP(x,Deposits!C2:C,Deposits!B2:B))),rec,MAP(jobs,LAMBDA(x,SUMIFS(Deposits!D2:D,Deposits!C2:C,x,Deposits!F2:F,&quot;OK&quot;,Deposits!A2:A,&quot;&lt;=&quot;&amp;asof))),used,MAP(jobs,LAMBDA(x,SUMIFS(Applied!C2:C,Applied!B2:B,x,Applied!E2:E,&quot;OK&quot;,Applied!A2:A,&quot;&lt;=&quot;&amp;asof))),jd,MAP(jobs,LAMBDA(x,MAXIFS(Deposits!E2:E,Deposits!C2:C,x,Deposits!F2:F,&quot;OK&quot;))),held,MAP(rec,used,LAMBDA(p,q,ROUND(p-q,2))),st,MAP(held,jd,LAMBDA(h,d,IF(h&lt;0,&quot;Over-applied by &quot;&amp;TEXT(-h,&quot;#,##0.00&quot;),IF(h=0,&quot;Settled&quot;,IF(d&lt;=asof-B2,&quot;Job done &quot;&amp;(asof-d)&amp;&quot; days ago: apply or refund&quot;,IF(d&lt;=asof,&quot;Job done: send final invoice&quot;,&quot;Held for upcoming job&quot;)))))),VSTACK({&quot;Job&quot;,&quot;Customer&quot;,&quot;Received&quot;,&quot;Used&quot;,&quot;Held&quot;,&quot;Job date&quot;,&quot;Status&quot;},HSTACK(jobs,cust,rec,used,held,MAP(jd,LAMBDA(d,TEXT(d,&quot;yyyy-mm-dd&quot;))),st))))</pre>
+  <table>
+    <tr><th>Job</th><th>Customer</th><th>Received</th><th>Used</th><th>Held</th><th>Job date</th><th>Status</th></tr>
+    <tr><td>J-101</td><td>Harper</td><td>3,000.00</td><td>3,000.00</td><td>0.00</td><td>2026-10-17</td><td>Settled</td></tr>
+    <tr><td>J-102</td><td>Okafor Ltd</td><td>800.00</td><td>800.00</td><td>0.00</td><td>2026-11-20</td><td>Settled</td></tr>
+    <tr><td>J-103</td><td>Lindqvist</td><td>250.00</td><td>0.00</td><td>250.00</td><td>2026-12-05</td><td>Job done 26 days ago: apply or refund</td></tr>
+    <tr><td>J-104</td><td>Mendez</td><td>600.00</td><td>0.00</td><td>600.00</td><td>2027-02-13</td><td>Held for upcoming job</td></tr>
+    <tr><td>J-105</td><td>Patel</td><td>2,000.00</td><td>0.00</td><td>2,000.00</td><td>2027-05-22</td><td>Held for upcoming job</td></tr>
+    <tr><td>J-106</td><td>Brooks</td><td>300.00</td><td>0.00</td><td>300.00</td><td>2026-12-22</td><td>Job done: send final invoice</td></tr>
+    <tr><td>J-107</td><td>Nguyen</td><td>400.00</td><td>400.00</td><td>0.00</td><td>2026-12-12</td><td>Settled</td></tr>
+    <tr><td>J-108</td><td>Castillo</td><td>350.00</td><td>350.00</td><td>0.00</td><td>2026-11-07</td><td>Settled</td></tr>
+  </table>
+  <ul>
+    <li><strong>Held for upcoming job</strong>: the job is still ahead. Nothing to do.</li>
+    <li><strong>Job done: send final invoice</strong>: the job date has passed, within the days in B2. Invoice it and take the deposit off.</li>
+    <li><strong>Job done n days ago: apply or refund</strong>: older than B2 and the deposit is untouched. Usually the final invoice went out without the deposit applied, or a cancellation was never recorded.</li>
+    <li><strong>Over-applied by X</strong>: more was taken off invoices than the customer paid in. Check the invoice.</li>
+  </ul>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Change B1 to 30 November 2026. Patel and Brooks drop out (their deposits came later), received is 5,400.00, held 850.00, Lindqvist reads <em>Held for upcoming job</em>, and it still reads <em>Agrees</em>.</li>
+    <li>Change the Okafor application to 1,000.00. J-102 reads <em>Over-applied by 200.00</em>, held falls to 2,950.00 and jobs to act on is 3.</li>
+    <li>Type the Lindqvist date as text (<em>05.11.2026</em>), enter the Brooks deposit twice, type <em>Refund</em> instead of <em>Refunded</em> and apply 100.00 to a job J-109 that does not exist. The rows read <em>Check date</em>, <em>Possible duplicate</em> (both Brooks rows), <em>Check type</em> and <em>Job not found</em>: 5 problem rows, and Nguyen shows as <em>Job done 19 days ago</em> because its refund no longer counts.</li>
+    <li>Change the second Harper row's customer to <em>Harper Events</em>. Both rows read <em>Job ref on two customers</em>, so a reused job number is caught.</li>
+    <li>Apply 250.00 to J-103 and 300.00 to J-106 on 30 December. Every finished job reads <em>Settled</em>, jobs to act on is 0 and held is 2,600.00 (the two future jobs).</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Deposits posted to sales.</strong> If your bank feed rule sends every incoming payment to income, deposits land there too. Post them to a customer deposits liability account and move them when the job is invoiced.</li>
+    <li><strong>The final invoice shows the full price.</strong> Take the deposit off the invoice (and record the Applied row), or the customer is billed twice and your receivables are overstated.</li>
+    <li><strong>Held does not match the balance sheet.</strong> Run B1 at the same date as the balance sheet. A difference usually means a deposit was posted to sales, or an application was recorded in only one place.</li>
+    <li><strong>Dates show as numbers like 46357.</strong> Format the column as a date.</li>
+    <li><strong>#REF! in F, E or A13.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: spread prepaid contracts over the months they cover with <a href="deferred-revenue-schedule-google-sheets.html">a deferred revenue schedule</a>, track ongoing retainers with <a href="client-retainer-tracker-google-sheets.html">a client retainer tracker</a>, and add the held balance to <a href="balance-sheet-reconciliation-google-sheets.html">your balance sheet reconciliation</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="deferred-revenue-schedule-google-sheets.html">How to Make a Deferred Revenue Schedule in Google Sheets</a></li><li><a href="client-retainer-tracker-google-sheets.html">Client Retainer Tracker in Google Sheets</a></li><li><a href="balance-sheet-reconciliation-google-sheets.html">How to Reconcile Every Balance Sheet Account in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="customer-deposits-tracker-google-sheets.html">Guide: customer deposits</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
