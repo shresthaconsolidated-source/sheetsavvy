@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make an Outstanding Checks List in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="List every check you have written that has not cleared the bank yet in Google Sheets: Outstanding or Stale after N days per check, checks that cleared for a different amount, checks on the statement that are not in your register, voided checks that cleared, missing check numbers and the outstanding total for your bank reconciliation. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/outstanding-checks-list-google-sheets.html" />
+  <meta property="og:title" content="How to Make an Outstanding Checks List in Google Sheets" />
+  <meta property="og:description" content="See which checks have not cleared, which are stale, which cleared for a different amount and which check numbers are missing, with an outstanding total for your bank reconciliation. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to make an outstanding checks list in Google Sheets",
+  "description": "Keep a Checks register and paste the cleared checks from the bank statement on a Bank tab. A Status column looks each check up on the bank side as of a report date: Cleared, Cleared for a different amount, Outstanding or Stale. A Report tab totals outstanding and stale checks, counts bank checks not in the register and lists missing check numbers.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Checks register",
+      "text": "Checks tab Check no/Date/Payee/Amount/Void; F1 is a MAP Check column (No check number, Void, Check date, Check amount, Duplicate number)."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Bank side",
+      "text": "Bank tab Date/Check no/Amount from the statement; D1 checks Cleared twice, Void check cleared and Not in register."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Status",
+      "text": "Checks G1 uses MINIFS and SUMIFS on the Bank tab up to Report!B1: Cleared date, Cleared for X register Y, Outstanding: n days or Stale: n days after Report!B2 days."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Summary",
+      "text": "Report A4:B11 total outstanding and stale checks, count amount differences, bank checks not in the register and problem lines, and list missing check numbers; A13 lists outstanding checks by date."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is an outstanding check?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A check you have written and recorded in your books that the bank has not paid yet. Your books already show the money gone, the bank does not, so outstanding checks are the usual reason the bank balance is higher than the book balance. In a bank reconciliation, the bank balance minus outstanding checks plus deposits in transit should equal your book balance."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "When is a check stale?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Many banks can refuse a check presented more than about six months after its date, and an old uncashed check often means it was lost or never mailed. This sheet lets you pick the number of days (90 in the example). A stale check is still money you owe: contact the payee, and if you reissue it, void the old one in your register so it does not count twice."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does a check show Cleared for a different amount?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The bank paid a different amount from the one in your register. Most often it is a typo, such as 92.18 entered for a check written for 92.81 (two digits swapped, a difference divisible by 9). Compare with the check image on your bank site and correct whichever side is wrong."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make an outstanding checks list in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep a register of the checks you write, paste the checks paid from your bank statement on a second tab, and for each check use <code>MINIFS</code> and <code>SUMIFS</code> to find it on the bank side up to your report date. Not found means <em>Outstanding</em> (or <em>Stale</em> once it is older than your limit). Add up the outstanding ones and that is the number your bank reconciliation subtracts from the bank balance. With the sample data at 31 December, 3 checks for 1,855.40 are outstanding, one of them stale at 112 days, one check cleared for 92.81 instead of 92.18, and check 1048 is missing from the register.</p>
+  </div>
+
+  <h2>1. Checks register</h2>
+  <p>On a tab named <code>Checks</code>, put <em>Check no, Date, Payee, Amount, Void</em> in A1:E1 and one row per check, amounts positive. Keep voided checks in the list with <em>Yes</em> in Void so the numbers stay in sequence. Sample (the last column is what G shows once the formulas are in):</p>
+  <table>
+    <tr><th>Check no</th><th>Date</th><th>Payee</th><th>Amount</th><th>Void</th><th>Status</th></tr>
+    <tr><td>1041</td><td>2026-09-10</td><td>Lakeside Signs</td><td>420.00</td><td></td><td>Stale: 112 days</td></tr>
+    <tr><td>1042</td><td>2026-11-20</td><td>Metro Office Supply</td><td>186.50</td><td></td><td>Cleared 2026-11-25</td></tr>
+    <tr><td>1043</td><td>2026-12-01</td><td>Rivera Cleaning</td><td>650.00</td><td></td><td>Cleared 2026-12-04</td></tr>
+    <tr><td>1044</td><td>2026-12-05</td><td>City Water</td><td>92.18</td><td></td><td>Cleared for 92.81, register 92.18</td></tr>
+    <tr><td>1045</td><td>2026-12-08</td><td>(void)</td><td></td><td>Yes</td><td></td></tr>
+    <tr><td>1046</td><td>2026-12-15</td><td>Northside Properties</td><td>2,400.00</td><td></td><td>Cleared 2026-12-17</td></tr>
+    <tr><td>1047</td><td>2026-12-22</td><td>Hale Insurance</td><td>1,135.40</td><td></td><td>Outstanding: 9 days</td></tr>
+    <tr><td>1049</td><td>2026-12-28</td><td>J. Ortiz</td><td>300.00</td><td></td><td>Outstanding: 3 days</td></tr>
+  </table>
+  <p>F1 checks each row. Only OK rows get a status:</p>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,D2:D,E2:E,LAMBDA(n,d,a,v,IF(AND(n=&quot;&quot;,d=&quot;&quot;,a=&quot;&quot;),&quot;&quot;,IF(n=&quot;&quot;,&quot;No check number&quot;,IF(v=&quot;Yes&quot;,&quot;Void&quot;,IF(NOT(ISNUMBER(d)),&quot;Check date&quot;,IF(OR(NOT(ISNUMBER(a)),a&lt;=0),&quot;Check amount&quot;,IF(COUNTIFS(A2:A,n,E2:E,&quot;&lt;&gt;Yes&quot;)&gt;1,&quot;Duplicate number&quot;,&quot;OK&quot;))))))))}</pre>
+
+  <h2>2. Bank side</h2>
+  <p>On a tab named <code>Bank</code>, put <em>Date, Check no, Amount</em> in A1:C1 and paste the paid checks from each statement (most banks list them in a "Checks paid" section, amounts positive). D1 checks each line:</p>
+  <pre>D1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,LAMBDA(d,n,a,IF(AND(d=&quot;&quot;,n=&quot;&quot;,a=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(d)),&quot;Check date&quot;,IF(n=&quot;&quot;,&quot;No check number&quot;,IF(NOT(ISNUMBER(a)),&quot;Check amount&quot;,IF(COUNTIFS(B2:B,n)&gt;1,&quot;Cleared twice&quot;,IF(COUNTIFS(Checks!A2:A,n,Checks!E2:E,&quot;Yes&quot;)&gt;0,&quot;Void check cleared&quot;,IF(COUNTIFS(Checks!A2:A,n)=0,&quot;Not in register&quot;,&quot;OK&quot;)))))))))}</pre>
+  <table>
+    <tr><th>Date</th><th>Check no</th><th>Amount</th><th>Check</th></tr>
+    <tr><td>2026-11-25</td><td>1042</td><td>186.50</td><td>OK</td></tr>
+    <tr><td>2026-12-04</td><td>1043</td><td>650.00</td><td>OK</td></tr>
+    <tr><td>2026-12-09</td><td>1044</td><td>92.81</td><td>OK</td></tr>
+    <tr><td>2026-12-17</td><td>1046</td><td>2,400.00</td><td>OK</td></tr>
+    <tr><td>2026-12-30</td><td>1050</td><td>75.00</td><td>Not in register</td></tr>
+    <tr><td>2027-01-04</td><td>1047</td><td>1,135.40</td><td>OK</td></tr>
+  </table>
+
+  <h2>3. Status per check</h2>
+  <p>On a tab named <code>Report</code>, put <em>Report date</em> in A1 and your statement end date in B1 (31 December 2026 here), and <em>Stale after (days)</em> in A2 with 90 in B2. Then in Checks G1:</p>
+  <pre>G1 ={&quot;Status&quot;;MAP(A2:A,B2:B,D2:D,F2:F,LAMBDA(n,d,a,f,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(d&gt;Report!$B$1,&quot;Written after report date&quot;,LET(c,MINIFS(Bank!A2:A,Bank!B2:B,n,Bank!A2:A,&quot;&lt;=&quot;&amp;Report!$B$1),p,SUMIFS(Bank!C2:C,Bank!B2:B,n,Bank!A2:A,&quot;&lt;=&quot;&amp;Report!$B$1),k,Report!$B$1-d,IF(c=0,IF(k&gt;Report!$B$2,&quot;Stale: &quot;&amp;k&amp;&quot; days&quot;,&quot;Outstanding: &quot;&amp;k&amp;&quot; days&quot;),IF(ROUND(p-a,2)=0,&quot;Cleared &quot;&amp;TEXT(c,&quot;yyyy-mm-dd&quot;),&quot;Cleared for &quot;&amp;TEXT(p,&quot;#,##0.00&quot;)&amp;&quot;, register &quot;&amp;TEXT(a,&quot;#,##0.00&quot;))))))))}</pre>
+  <ul>
+    <li><strong>Cleared yyyy-mm-dd</strong>: paid by the bank on or before the report date for the register amount.</li>
+    <li><strong>Cleared for X, register Y</strong>: paid, but the amounts differ. Fix the typo on whichever side is wrong.</li>
+    <li><strong>Outstanding: n days</strong>: not paid by the report date; n is days since the check date.</li>
+    <li><strong>Stale: n days</strong>: outstanding for longer than B2. Follow up with the payee.</li>
+    <li><strong>Written after report date</strong>: dated after B1, so it does not belong in this reconciliation.</li>
+  </ul>
+  <p>Bank lines dated after B1 are ignored, so check 1047 (paid 4 January) still counts as outstanding at 31 December, which is what the December reconciliation needs.</p>
+
+  <h2>4. Summary</h2>
+  <p>Labels in A4:A11, formulas in B4:B11:</p>
+  <pre>B4 Outstanding checks:             =COUNTIF(Checks!G2:G,&quot;Outstanding*&quot;)+COUNTIF(Checks!G2:G,&quot;Stale*&quot;)
+B5 Outstanding total:              =SUMIFS(Checks!D2:D,Checks!G2:G,&quot;Outstanding*&quot;)+SUMIFS(Checks!D2:D,Checks!G2:G,&quot;Stale*&quot;)
+B6 Stale checks:                   =COUNTIF(Checks!G2:G,&quot;Stale*&quot;)
+B7 Stale total:                    =SUMIFS(Checks!D2:D,Checks!G2:G,&quot;Stale*&quot;)
+B8 Cleared for a different amount: =COUNTIF(Checks!G2:G,&quot;Cleared for*&quot;)
+B9 Bank checks not in register:    =COUNTIF(Bank!D2:D,&quot;Not in register&quot;)
+B10 Problem lines:                  =SUMPRODUCT((Checks!F2:F&lt;&gt;&quot;&quot;)*(Checks!F2:F&lt;&gt;&quot;OK&quot;)*(Checks!F2:F&lt;&gt;&quot;Void&quot;))+SUMPRODUCT((Bank!D2:D&lt;&gt;&quot;&quot;)*(Bank!D2:D&lt;&gt;&quot;OK&quot;)*(Bank!D2:D&lt;&gt;&quot;Not in register&quot;))
+B11 Missing check numbers:          =IFERROR(LET(n,FILTER(Checks!A2:A,ISNUMBER(Checks!A2:A)),s,SEQUENCE(MAX(n)-MIN(n)+1,1,MIN(n)),TEXTJOIN(&quot;, &quot;,TRUE,FILTER(s,ISNA(MATCH(s,n,0))))),&quot;None&quot;)</pre>
+  <p>With the sample data: 3 outstanding checks for 1,855.40, 1 stale for 420.00, 1 cleared for a different amount, 1 bank check not in the register (1050 for 75.00), 0 problem lines, missing check numbers <em>1048</em>. Missing numbers include the void 1045 as present, because it is in the list.</p>
+
+  <h2>5. Outstanding list</h2>
+  <p>In A13:</p>
+  <pre>A13 =IFERROR(VSTACK({&quot;Check no&quot;,&quot;Date&quot;,&quot;Payee&quot;,&quot;Amount&quot;,&quot;Status&quot;},SORT(FILTER(HSTACK(Checks!A2:A,TEXT(Checks!B2:B,&quot;yyyy-mm-dd&quot;),Checks!C2:C,Checks!D2:D,Checks!G2:G),(LEFT(Checks!G2:G,11)=&quot;Outstanding&quot;)+(LEFT(Checks!G2:G,5)=&quot;Stale&quot;)),2,TRUE)),&quot;No outstanding checks&quot;)</pre>
+  <table>
+    <tr><th>Check no</th><th>Date</th><th>Payee</th><th>Amount</th><th>Status</th></tr>
+    <tr><td>1041</td><td>2026-09-10</td><td>Lakeside Signs</td><td>420.00</td><td>Stale: 112 days</td></tr>
+    <tr><td>1047</td><td>2026-12-22</td><td>Hale Insurance</td><td>1,135.40</td><td>Outstanding: 9 days</td></tr>
+    <tr><td>1049</td><td>2026-12-28</td><td>J. Ortiz</td><td>300.00</td><td>Outstanding: 3 days</td></tr>
+  </table>
+  <p>Reading the sample: the 420.00 sign check from September has sat for 112 days, so call Lakeside Signs. Check 1044 is a transposed amount (difference 0.63, divisible by 9). The bank paid a check 1050 that is not in the register and the register skips 1048, so one or two checks were written without being recorded. In the reconciliation, subtract 1,855.40 from the bank balance.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Change B1 to 5 January 2027. Check 1047 reads <em>Cleared 2027-01-04</em>; outstanding drops to 2 checks for 720.00, and 1041 reads <em>Stale: 117 days</em>.</li>
+    <li>Enter check 1046 a second time. Both rows read <em>Duplicate number</em>, problem lines shows 2.</li>
+    <li>Type 1047's date as text (<em>22.12.2026</em>). It reads <em>Check date</em> and drops out of the outstanding total (720.00), and problem lines shows 1 so you know the total is incomplete.</li>
+    <li>Paste check 1043 twice on the Bank tab and a 50.00 line for the void 1045. Both 1043 lines read <em>Cleared twice</em>, the register shows <em>Cleared for 1,300.00, register 650.00</em>, and the 1045 line reads <em>Void check cleared</em>: 3 problem lines.</li>
+    <li>Correct 1044 to 92.81 and add 1048 (18.60, Post office, 20 December). 1044 reads <em>Cleared 2026-12-09</em>, 0 amount differences, 4 outstanding checks for 1,874.00, missing check numbers <em>None</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Check numbers stored as text on one tab.</strong> A pasted <em>1044</em> can be text while the register has a number, and nothing matches. Format both Check no columns as Number, or wrap the paste in VALUE.</li>
+    <li><strong>Debit card and online payments.</strong> Leave them out; this list is only for paper checks with numbers. Those payments belong in the main bank reconciliation.</li>
+    <li><strong>A reissued check.</strong> Void the old number (Yes in E) and add the new one, or the payment counts twice.</li>
+    <li><strong>Dates show as numbers like 46366.</strong> Format the column as a date.</li>
+    <li><strong>#REF! in G or A13.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: use the outstanding total in <a href="bank-reconciliation-google-sheets.html">a monthly bank reconciliation</a>, track what you still owe with <a href="bills-to-pay-tracker-google-sheets.html">a bills to pay tracker</a>, and catch deposits that have not reached the bank with <a href="undeposited-funds-bank-deposit-matching-google-sheets.html">an undeposited funds check</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="bank-reconciliation-google-sheets.html">How to Do a Monthly Bank Reconciliation in Google Sheets</a></li><li><a href="undeposited-funds-bank-deposit-matching-google-sheets.html">How to Match Customer Payments to Bank Deposits in Google Sheets</a></li><li><a href="find-duplicate-transactions-google-sheets.html">How to Find Duplicate Transactions in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="outstanding-checks-list-google-sheets.html">Guide: outstanding checks</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
