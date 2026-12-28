@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Unbilled Work (Accrued Revenue) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Log billable work in Google Sheets, see what is done but not yet invoiced on any date, which clients to invoice now, and get the month-end accrued revenue journal entry built for you. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/unbilled-work-accrued-revenue-google-sheets.html" />
+  <meta property="og:title" content="How to Track Unbilled Work (Accrued Revenue) in Google Sheets" />
+  <meta property="og:description" content="Work done but not invoiced, per client, with the month-end accrued revenue entry. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to track unbilled work (accrued revenue) in Google Sheets",
+  "description": "Log each piece of billable work with hours, rate and the invoice it went on, let formulas mark it Billed or Unbilled on any as-of date, list unbilled work per client and build the month-end accrued revenue journal entry.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Work log", "text": "Work tab Date/Client/Project/Hours/Rate/Invoice/Invoice date with an H1 MAP Check (Check date, No client, Check hours, Check rate, Check invoice date, No invoice number, Invoiced before the work), I1 amount and J1 status Billed, Unbilled or After as-of against Report!B1."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 as-of date, B2:B7 work done, billed, unbilled (accrued revenue), oldest unbilled, problem rows and status; D1 the accrued revenue journal entry with a reversal date."},
+    {"@type": "HowToStep", "name": "Per client", "text": "A9 LET + UNIQUE + MAP table of unbilled hours, amount, oldest work and next step (Invoice now when older than 30 days) per client, with totals."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What is accrued revenue?", "acceptedAnswer": {"@type": "Answer", "text": "Income you have earned by doing the work but haven't invoiced yet. On accrual books it belongs in the month the work was done, so at month end you record it as an asset (accrued revenue or unbilled receivables) and as revenue, then reverse it when the real invoice goes out."}},
+    {"@type": "Question", "name": "What is the journal entry for unbilled work at month end?", "acceptedAnswer": {"@type": "Answer", "text": "Debit accrued revenue (unbilled receivables) and credit service revenue for the value of work done but not invoiced by the last day of the month. Reverse it on the first day of the next month so the real invoice isn't counted twice."}},
+    {"@type": "Question", "name": "Do I need this if my books are cash basis?", "acceptedAnswer": {"@type": "Answer", "text": "You don't book the entry on cash-basis books, since income is recorded when the money arrives. The unbilled list is still worth keeping: work that sits uninvoiced is cash you haven't asked for yet."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track unbilled work (accrued revenue) in Google Sheets</h1>
+  <p class="muted">Updated 29 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> log every piece of billable work with its hours, rate and, once it is invoiced, the invoice number and date. Formulas mark each line <em>Billed</em> or <em>Unbilled</em> on whatever date you pick, total what is done but not yet invoiced, list it per client with the ones to invoice now, and build the month-end accrued revenue entry (debit accrued revenue, credit service revenue). With the sample data, 4,940.00 of work was done by 31 Dec, 1,660.00 of it was invoiced and 3,280.00 is unbilled across three clients.</p>
+  </div>
+
+  <h2>1. Work log</h2>
+  <p>On a tab named <code>Work</code>, put <em>Date, Client, Project, Hours, Rate, Invoice, Invoice date</em> in A1:G1. Fill <em>Invoice</em> and <em>Invoice date</em> when the work goes on an invoice. Sample (a small design studio):</p>
+  <table>
+    <tr><th>Date</th><th>Client</th><th>Project</th><th>Hours</th><th>Rate</th><th>Invoice</th><th>Invoice date</th></tr>
+    <tr><td>2 Nov 2026</td><td>Alder Dental</td><td>Website refresh</td><td>12</td><td>95.00</td><td>INV-310</td><td>30 Nov 2026</td></tr>
+    <tr><td>18 Nov 2026</td><td>Harbor Yoga</td><td>Brand kit</td><td>8</td><td>95.00</td><td></td><td></td></tr>
+    <tr><td>5 Dec 2026</td><td>Alder Dental</td><td>Website refresh</td><td>10</td><td>95.00</td><td>INV-322</td><td>4 Jan 2027</td></tr>
+    <tr><td>12 Dec 2026</td><td>Quarry Fitness</td><td>Social ads</td><td>6.5</td><td>80.00</td><td>INV-318</td><td>20 Dec 2026</td></tr>
+    <tr><td>19 Dec 2026</td><td>Harbor Yoga</td><td>Brand kit</td><td>4</td><td>95.00</td><td></td><td></td></tr>
+    <tr><td>28 Dec 2026</td><td>Lumen Books</td><td>Catalog layout</td><td>14</td><td>85.00</td><td></td><td></td></tr>
+    <tr><td>6 Jan 2027</td><td>Lumen Books</td><td>Catalog layout</td><td>5</td><td>85.00</td><td></td><td></td></tr>
+  </table>
+  <p>H1 checks every row, I1 works out the amount, and J1 gives the status on the as-of date you type in <code>Report!B1</code> (make the <code>Report</code> tab first and type 31 Dec 2026 in B1):</p>
+  <pre>H1 ={&quot;Check&quot;;MAP(A2:A,B2:B,D2:D,E2:E,F2:F,G2:G,LAMBDA(a,b,d,e,f,g,IF(AND(a=&quot;&quot;,b=&quot;&quot;,d=&quot;&quot;,e=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(b=&quot;&quot;,&quot;No client&quot;,IF(OR(NOT(ISNUMBER(d)),d&lt;=0),&quot;Check hours&quot;,IF(OR(NOT(ISNUMBER(e)),e&lt;0),&quot;Check rate&quot;,IF(AND(f&lt;&gt;&quot;&quot;,NOT(ISNUMBER(g))),&quot;Check invoice date&quot;,IF(AND(f=&quot;&quot;,g&lt;&gt;&quot;&quot;),&quot;No invoice number&quot;,IF(AND(ISNUMBER(g),g&lt;a),&quot;Invoiced before the work&quot;,&quot;OK&quot;))))))))))}
+
+I1 ={&quot;Amount&quot;;MAP(D2:D,E2:E,H2:H,LAMBDA(d,e,h,IF(h&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(d*e,2))))}
+
+J1 ={&quot;Status&quot;;MAP(A2:A,G2:G,H2:H,LAMBDA(a,g,h,IF(h&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(a&gt;Report!B$1,&quot;After as-of&quot;,IF(AND(ISNUMBER(g),g&lt;=Report!B$1),&quot;Billed&quot;,&quot;Unbilled&quot;)))))}</pre>
+  <p>A line is <em>Unbilled</em> when the work was done on or before the as-of date and it either has no invoice or was invoiced after that date. Alder Dental's 5 Dec work went on an invoice dated 4 Jan, so on 31 Dec it still counts as unbilled:</p>
+  <table>
+    <tr><th>Date</th><th>Client</th><th>Amount</th><th>Status</th></tr>
+    <tr><td>2 Nov 2026</td><td>Alder Dental</td><td>1,140.00</td><td>Billed</td></tr>
+    <tr><td>18 Nov 2026</td><td>Harbor Yoga</td><td>760.00</td><td>Unbilled</td></tr>
+    <tr><td>5 Dec 2026</td><td>Alder Dental</td><td>950.00</td><td>Unbilled</td></tr>
+    <tr><td>12 Dec 2026</td><td>Quarry Fitness</td><td>520.00</td><td>Billed</td></tr>
+    <tr><td>19 Dec 2026</td><td>Harbor Yoga</td><td>380.00</td><td>Unbilled</td></tr>
+    <tr><td>28 Dec 2026</td><td>Lumen Books</td><td>1,190.00</td><td>Unbilled</td></tr>
+    <tr><td>6 Jan 2027</td><td>Lumen Books</td><td>425.00</td><td>After as-of</td></tr>
+  </table>
+
+  <h2>2. Report and the month-end entry</h2>
+  <p>On <code>Report</code>, labels in A1:A7 (<em>As of, Work done, Billed, Unbilled (accrued revenue), Oldest unbilled, Problem rows, Status</em>) and formulas in B2:B7:</p>
+  <pre>B2 Work done:      =SUMIFS(Work!I2:I,Work!H2:H,&quot;OK&quot;,Work!A2:A,&quot;&lt;=&quot;&amp;B1)
+B3 Billed:         =SUMIFS(Work!I2:I,Work!J2:J,&quot;Billed&quot;)
+B4 Unbilled:       =SUMIFS(Work!I2:I,Work!J2:J,&quot;Unbilled&quot;)
+B5 Oldest:         =IF(B4=0,&quot;&quot;,TEXT(MINIFS(Work!A2:A,Work!J2:J,&quot;Unbilled&quot;),&quot;d mmm yyyy&quot;))
+B6 Problem rows:   =SUMPRODUCT((Work!H2:H&lt;&gt;&quot;&quot;)*(Work!H2:H&lt;&gt;&quot;OK&quot;))
+B7 Status:         =IF(COUNTIF(Work!H2:H,&quot;OK&quot;)=0,&quot;No work yet&quot;,IF(B6&gt;0,&quot;Problem rows to fix: &quot;&amp;B6,IF(B4&gt;0,&quot;Book accrued revenue of &quot;&amp;TEXT(B4,&quot;#,##0.00&quot;),&quot;Nothing unbilled&quot;)))</pre>
+  <p>With the sample data: work done 4,940.00, billed 1,660.00, unbilled 3,280.00, oldest unbilled 18 Nov 2026, no problem rows, and B7 reads <em>Book accrued revenue of 3,280.00</em>. Billed plus unbilled always equals work done.</p>
+  <p>In D1, the entry itself:</p>
+  <pre>D1 =IF(B4=0,&quot;No entry needed&quot;,{&quot;Date&quot;,&quot;Account&quot;,&quot;Debit&quot;,&quot;Credit&quot;;TEXT(B1,&quot;d mmm yyyy&quot;),&quot;Accrued revenue (unbilled work)&quot;,B4,&quot;&quot;;TEXT(B1,&quot;d mmm yyyy&quot;),&quot;Service revenue&quot;,&quot;&quot;,B4;TEXT(B1+1,&quot;d mmm yyyy&quot;),&quot;Reverse both lines&quot;,&quot;&quot;,&quot;&quot;})</pre>
+  <table>
+    <tr><th>Date</th><th>Account</th><th>Debit</th><th>Credit</th></tr>
+    <tr><td>31 Dec 2026</td><td>Accrued revenue (unbilled work)</td><td>3,280.00</td><td></td></tr>
+    <tr><td>31 Dec 2026</td><td>Service revenue</td><td></td><td>3,280.00</td></tr>
+    <tr><td>1 Jan 2027</td><td>Reverse both lines</td><td></td><td></td></tr>
+  </table>
+  <p>The reversal on the 1st matters: when you send the real invoices in January they record the revenue again, and the reversal cancels the estimate so nothing is counted twice.</p>
+
+  <h2>3. Unbilled work per client</h2>
+  <p>In A9, one row per client with unbilled work, the oldest line, and a nudge when it has waited more than 30 days:</p>
+  <pre>A9 =IF(B4=0,&quot;Nothing unbilled&quot;,LET(cl,UNIQUE(FILTER(Work!B2:B,Work!J2:J=&quot;Unbilled&quot;)),VSTACK(HSTACK(&quot;Client&quot;,&quot;Unbilled hours&quot;,&quot;Unbilled amount&quot;,&quot;Oldest work&quot;,&quot;Next step&quot;),HSTACK(cl,MAP(cl,LAMBDA(c,SUMIFS(Work!D2:D,Work!B2:B,c,Work!J2:J,&quot;Unbilled&quot;))),MAP(cl,LAMBDA(c,SUMIFS(Work!I2:I,Work!B2:B,c,Work!J2:J,&quot;Unbilled&quot;))),MAP(cl,LAMBDA(c,TEXT(MINIFS(Work!A2:A,Work!B2:B,c,Work!J2:J,&quot;Unbilled&quot;),&quot;d mmm yyyy&quot;))),MAP(cl,LAMBDA(c,IF(B$1-MINIFS(Work!A2:A,Work!B2:B,c,Work!J2:J,&quot;Unbilled&quot;)&gt;30,&quot;Invoice now: over 30 days&quot;,&quot;Invoice at month end&quot;)))),HSTACK(&quot;Total&quot;,SUMIFS(Work!D2:D,Work!J2:J,&quot;Unbilled&quot;),B4,&quot;&quot;,&quot;&quot;))))</pre>
+  <table>
+    <tr><th>Client</th><th>Unbilled hours</th><th>Unbilled amount</th><th>Oldest work</th><th>Next step</th></tr>
+    <tr><td>Harbor Yoga</td><td>12</td><td>1,140.00</td><td>18 Nov 2026</td><td>Invoice now: over 30 days</td></tr>
+    <tr><td>Alder Dental</td><td>10</td><td>950.00</td><td>5 Dec 2026</td><td>Invoice at month end</td></tr>
+    <tr><td>Lumen Books</td><td>14</td><td>1,190.00</td><td>28 Dec 2026</td><td>Invoice at month end</td></tr>
+    <tr><td>Total</td><td>36</td><td>3,280.00</td><td></td><td></td></tr>
+  </table>
+  <p>Harbor Yoga's brand kit work from 18 Nov has never been invoiced. That is the money most likely to be forgotten, and the reason to keep this list even if you never book the entry.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with the date typed as <em>next week</em>, no client, <em>two</em> as the hours, a rate of -1, an invoice number with <em>soon</em> as its date, an invoice date with no invoice number, and an invoice dated before the work. They read <em>Check date</em>, <em>No client</em>, <em>Check hours</em>, <em>Check rate</em>, <em>Check invoice date</em>, <em>No invoice number</em> and <em>Invoiced before the work</em>; B6 counts 7, B7 reads <em>Problem rows to fix: 7</em>, and none of them touch the totals.</li>
+    <li>Change B1 to 15 Jan 2027. Alder Dental's 5 Dec work becomes <em>Billed</em> (invoiced 4 Jan), Lumen Books' 6 Jan work joins the unbilled list, and unbilled becomes 2,755.00 (Harbor Yoga 1,140.00 and Lumen Books 1,615.00).</li>
+    <li>Invoice everything on 31 Dec. Unbilled falls to 0, B7 reads <em>Nothing unbilled</em>, and D1 reads <em>No entry needed</em>.</li>
+    <li>Clear the <code>Work</code> tab. B7 reads <em>No work yet</em> and every total is 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Fixed-fee projects.</strong> Put 1 in <em>Hours</em> and the earned part of the fee in <em>Rate</em> (for example 40% of a 5,000 project = 2,000), so the line carries the value of the work done, not the whole fee.</li>
+    <li><strong>Work split across invoices.</strong> Split the line into two rows, one per invoice, so each has its own invoice date.</li>
+    <li><strong>Cash-basis books.</strong> Don't book the entry; income is recorded when the money arrives. Keep the per-client list anyway to see what hasn't been invoiced. Ask your accountant which basis your books use.</li>
+    <li><strong>Rates change.</strong> Type the rate on each line instead of looking it up, so old work keeps the rate it was quoted at.</li>
+    <li><strong>#REF! in H, I, J, D1 or A9.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: log time in <a href="billable-hours-tracker-google-sheets.html">a billable hours tracker</a>, see the opposite case in <a href="deferred-revenue-schedule-google-sheets.html">a deferred revenue schedule</a>, and switch the rest of the books over with <a href="cash-to-accrual-conversion-google-sheets.html">a cash-to-accrual conversion</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="billable-hours-tracker-google-sheets.html">How to Track Billable Hours in Google Sheets (Unbilled Time Report)</a></li><li><a href="deferred-revenue-schedule-google-sheets.html">How to Make a Deferred Revenue Schedule in Google Sheets</a></li><li><a href="project-profitability-google-sheets.html">How to Track Project Profitability (Job Costing) in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="unbilled-work-accrued-revenue-google-sheets.html">Guide: unbilled work</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
