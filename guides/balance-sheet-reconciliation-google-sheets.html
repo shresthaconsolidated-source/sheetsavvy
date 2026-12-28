@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Reconcile Every Balance Sheet Account in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Reconcile every balance sheet account at month end in Google Sheets: book balance vs bank statement, aging report or schedule, reconciling items, unexplained difference with a tolerance, Not reviewed, Old items after N days, duplicate accounts and a sorted to-look-at list. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/balance-sheet-reconciliation-google-sheets.html" />
+  <meta property="og:title" content="How to Reconcile Every Balance Sheet Account in Google Sheets" />
+  <meta property="og:description" content="One row per account: book balance vs statement or schedule, reconciling items, unexplained difference and a status, with a list of what to look at before you close the month. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to reconcile every balance sheet account in Google Sheets",
+  "description": "List each balance sheet account with its book balance and the balance on its support (bank statement, aging report, lender statement or schedule). Reconciling items on a second tab explain timing differences. Each account gets an unexplained difference and a status: Reconciled, Reconciled with items, Off by X, Not reviewed or Old items. A Report tab counts each status and lists what to look at.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Accounts",
+      "text": "Accounts tab Account/Type/Book balance/Support balance/Support/Reviewed on; G1 MAP Check (No account name, Check book balance, No support balance, Check support balance, Duplicate account)."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Reconciling items",
+      "text": "Items tab Account/Date/Description/Amount; E1 checks Account not found, Check date, Check amount, After period end; F1 age in days at the period end."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Status",
+      "text": "Accounts H1 sums OK items per account, I1 unexplained = book - support - items, J1 status: Off by X beyond Report!B2, Not reviewed when Reviewed on is before the period end, Old items: n older than Report!B3 days, Reconciled with items or Reconciled."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Summary",
+      "text": "Report A5:B12 counts accounts by status, old reconciling items, absolute unexplained total and problem lines; A14 lists every account that is not simply Reconciled, largest difference first."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is a balance sheet reconciliation?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Checking that each balance sheet account in your books agrees with an outside source at the month end: cash with the bank statement, receivables with the customer aging, payables with the vendor aging, loans with the lender statement, prepaid expenses with their schedule. Any gap must be explained by a dated reconciling item, such as a check that has not cleared, or corrected."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is a reconciling item?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A difference you can explain by timing: a check written but not yet paid by the bank, a deposit made on the last day that shows on next month's statement, or card charges after the statement closing date. A reconciling item should clear within a few weeks. One that is still open after 60 days usually means an error in the books, not timing."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why sign liabilities as negative numbers?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Most accounting software exports the trial balance with debits positive and credits negative, so a 3,215.70 credit card balance appears as -3,215.70. Keep the same sign on the book balance, the support balance and the reconciling items for that account and the formula book - support - items works for assets and liabilities alike."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to reconcile every balance sheet account in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> put one row per balance sheet account with its book balance (from your trial balance) and the balance on its support (bank statement, aging report, lender statement or schedule). List timing differences such as uncleared checks on a second tab. For each account, <em>book - support - reconciling items</em> is the unexplained difference; anything above a small tolerance needs fixing before you close the month. With the sample data at 31 December, 8 accounts are checked: prepaid insurance is off by 200.00, checking has a deposit in transit that has been open for 77 days, and accounts payable has not been reviewed yet.</p>
+  </div>
+
+  <h2>1. Accounts</h2>
+  <p>On a tab named <code>Accounts</code>, put <em>Account, Type, Book balance, Support balance, Support, Reviewed on</em> in A1:F1. Copy the book balances from your trial balance with the same signs it uses (debits positive, credits negative), and give the support balance the same sign. <em>Reviewed on</em> is the date you or your bookkeeper checked the account. Sample (the last column is what J shows once the formulas are in):</p>
+  <table>
+    <tr><th>Account</th><th>Type</th><th>Book balance</th><th>Support balance</th><th>Support</th><th>Reviewed on</th><th>Status</th></tr>
+    <tr><td>Checking</td><td>Asset</td><td>18,770.55</td><td>19,605.95</td><td>Bank statement</td><td>2027-01-06</td><td>Old items: 1</td></tr>
+    <tr><td>Savings</td><td>Asset</td><td>25,000.00</td><td>25,000.00</td><td>Bank statement</td><td>2027-01-06</td><td>Reconciled</td></tr>
+    <tr><td>Accounts receivable</td><td>Asset</td><td>7,860.00</td><td>7,860.00</td><td>AR aging report</td><td>2027-01-07</td><td>Reconciled</td></tr>
+    <tr><td>Prepaid insurance</td><td>Asset</td><td>2,400.00</td><td>2,200.00</td><td>Prepaid schedule</td><td>2027-01-07</td><td>Off by 200.00</td></tr>
+    <tr><td>Credit card</td><td>Liability</td><td>-3,215.70</td><td>-2,980.20</td><td>Card statement (closes 26th)</td><td>2027-01-06</td><td>Reconciled with items</td></tr>
+    <tr><td>Accounts payable</td><td>Liability</td><td>-4,130.00</td><td>-4,130.00</td><td>AP aging report</td><td></td><td>Not reviewed</td></tr>
+    <tr><td>Loan payable</td><td>Liability</td><td>-38,512.44</td><td>-38,512.44</td><td>Lender statement</td><td>2027-01-07</td><td>Reconciled</td></tr>
+    <tr><td>Customer deposits</td><td>Liability</td><td>-1,500.00</td><td>-1,500.00</td><td>Deposit list</td><td>2027-01-07</td><td>Reconciled</td></tr>
+  </table>
+  <p>G1 checks each row. Only OK rows are reconciled:</p>
+  <pre>G1 ={&quot;Check&quot;;MAP(A2:A,C2:C,D2:D,LAMBDA(n,b,s,IF(AND(n=&quot;&quot;,b=&quot;&quot;,s=&quot;&quot;),&quot;&quot;,IF(n=&quot;&quot;,&quot;No account name&quot;,IF(NOT(ISNUMBER(b)),&quot;Check book balance&quot;,IF(s=&quot;&quot;,&quot;No support balance&quot;,IF(NOT(ISNUMBER(s)),&quot;Check support balance&quot;,IF(COUNTIF(A2:A,n)&gt;1,&quot;Duplicate account&quot;,&quot;OK&quot;))))))))}</pre>
+
+  <h2>2. Reconciling items</h2>
+  <p>On a tab named <code>Items</code>, put <em>Account, Date, Description, Amount</em> in A1:D1. Each item is a dated timing difference, signed so that <em>support + items = book</em>: the uncleared 1,185.40 check is -1,185.40 because the books already took it out and the bank has not. Put <em>Period end</em> in Report!A1 with 31 December 2026 in B1, <em>Tolerance</em> in A2 with 1.00 in B2, and <em>Old item after (days)</em> in A3 with 60 in B3. Then:</p>
+  <pre>E1 ={&quot;Check&quot;;MAP(A2:A,B2:B,D2:D,LAMBDA(n,d,a,IF(AND(n=&quot;&quot;,d=&quot;&quot;,a=&quot;&quot;),&quot;&quot;,IF(COUNTIF(Accounts!A2:A,n)=0,&quot;Account not found&quot;,IF(NOT(ISNUMBER(d)),&quot;Check date&quot;,IF(NOT(ISNUMBER(a)),&quot;Check amount&quot;,IF(d&gt;Report!$B$1,&quot;After period end&quot;,&quot;OK&quot;)))))))}
+F1 ={&quot;Age (days)&quot;;MAP(B2:B,E2:E,LAMBDA(d,e,IF(e&lt;&gt;&quot;OK&quot;,&quot;&quot;,Report!$B$1-d)))}</pre>
+  <table>
+    <tr><th>Account</th><th>Date</th><th>Description</th><th>Amount</th><th>Check</th><th>Age (days)</th></tr>
+    <tr><td>Checking</td><td>2026-12-22</td><td>Check 1047 not cleared</td><td>-1,185.40</td><td>OK</td><td>9</td></tr>
+    <tr><td>Checking</td><td>2026-10-15</td><td>Deposit in transit (cash sale)</td><td>350.00</td><td>OK</td><td>77</td></tr>
+    <tr><td>Credit card</td><td>2026-12-28</td><td>Charges after statement close</td><td>-235.50</td><td>OK</td><td>3</td></tr>
+  </table>
+
+  <h2>3. Difference and status per account</h2>
+  <p>In Accounts H1:J1:</p>
+  <pre>H1 ={&quot;Items&quot;;MAP(A2:A,G2:G,LAMBDA(n,g,IF(g&lt;&gt;&quot;OK&quot;,&quot;&quot;,SUMIFS(Items!D2:D,Items!A2:A,n,Items!E2:E,&quot;OK&quot;))))}
+I1 ={&quot;Unexplained&quot;;MAP(C2:C,D2:D,G2:G,H2:H,LAMBDA(b,s,g,i,IF(g&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(b-s-i,2))))}
+J1 ={&quot;Status&quot;;MAP(A2:A,F2:F,G2:G,H2:H,I2:I,LAMBDA(n,r,g,i,u,IF(g&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(ABS(u)&gt;Report!$B$2,&quot;Off by &quot;&amp;TEXT(u,&quot;#,##0.00&quot;),IF(OR(NOT(ISNUMBER(r)),r&lt;Report!$B$1),&quot;Not reviewed&quot;,LET(k,COUNTIFS(Items!A2:A,n,Items!E2:E,&quot;OK&quot;,Items!B2:B,&quot;&lt;&quot;&amp;(Report!$B$1-Report!$B$3)),IF(k&gt;0,&quot;Old items: &quot;&amp;k,IF(i&lt;&gt;0,&quot;Reconciled with items&quot;,&quot;Reconciled&quot;))))))))}</pre>
+  <ul>
+    <li><strong>Reconciled</strong>: book equals support, no items, reviewed on or after the period end.</li>
+    <li><strong>Reconciled with items</strong>: the gap is fully explained by recent reconciling items.</li>
+    <li><strong>Off by X</strong>: X is not explained. Find the missing entry or the support error first; this status wins over all others.</li>
+    <li><strong>Not reviewed</strong>: Reviewed on is blank or before the period end, so the account was not checked for this month even if the numbers agree.</li>
+    <li><strong>Old items: n</strong>: n reconciling items are older than B3 days. Timing differences clear in weeks; an old one is usually a mistake in the books.</li>
+  </ul>
+
+  <h2>4. Summary</h2>
+  <p>Labels in A5:A12, formulas in B5:B12:</p>
+  <pre>B5 Accounts checked:               =COUNTIF(Accounts!G2:G,&quot;OK&quot;)
+B6 Reconciled:                     =COUNTIF(Accounts!J2:J,&quot;Reconciled&quot;)
+B7 Reconciled with items:          =COUNTIF(Accounts!J2:J,&quot;Reconciled with items&quot;)
+B8 Off:                            =COUNTIF(Accounts!J2:J,&quot;Off by*&quot;)
+B9 Not reviewed:                   =COUNTIF(Accounts!J2:J,&quot;Not reviewed&quot;)
+B10 Old reconciling items:          =COUNTIFS(Items!E2:E,&quot;OK&quot;,Items!F2:F,&quot;&gt;&quot;&amp;B3)
+B11 Unexplained (absolute):         =SUMPRODUCT(ABS(N(+Accounts!I2:I)))
+B12 Problem lines:                  =SUMPRODUCT((Accounts!G2:G&lt;&gt;&quot;&quot;)*(Accounts!G2:G&lt;&gt;&quot;OK&quot;))+SUMPRODUCT((Items!E2:E&lt;&gt;&quot;&quot;)*(Items!E2:E&lt;&gt;&quot;OK&quot;))</pre>
+  <p>With the sample data: 8 accounts checked, 4 reconciled, 1 reconciled with items, 1 off, 1 not reviewed, 1 old reconciling item, 200.00 unexplained, 0 problem lines.</p>
+
+  <h2>5. What to look at</h2>
+  <p>In A14, every account that is not simply Reconciled, largest difference first:</p>
+  <pre>A14 =IF(COUNTIFS(Accounts!G2:G,&quot;OK&quot;,Accounts!J2:J,&quot;&lt;&gt;Reconciled&quot;)=0,&quot;Nothing to look at&quot;,LET(x,FILTER({Accounts!A2:A,Accounts!C2:C,Accounts!D2:D,Accounts!H2:H,Accounts!I2:I,Accounts!J2:J},Accounts!G2:G=&quot;OK&quot;,Accounts!J2:J&lt;&gt;&quot;Reconciled&quot;),VSTACK({&quot;Account&quot;,&quot;Book&quot;,&quot;Support&quot;,&quot;Items&quot;,&quot;Unexplained&quot;,&quot;Status&quot;},SORT(x,ABS(INDEX(x,0,5)),FALSE))))</pre>
+  <table>
+    <tr><th>Account</th><th>Book</th><th>Support</th><th>Items</th><th>Unexplained</th><th>Status</th></tr>
+    <tr><td>Prepaid insurance</td><td>2,400.00</td><td>2,200.00</td><td>0.00</td><td>200.00</td><td>Off by 200.00</td></tr>
+    <tr><td>Checking</td><td>18,770.55</td><td>19,605.95</td><td>-835.40</td><td>0.00</td><td>Old items: 1</td></tr>
+    <tr><td>Credit card</td><td>-3,215.70</td><td>-2,980.20</td><td>-235.50</td><td>0.00</td><td>Reconciled with items</td></tr>
+    <tr><td>Accounts payable</td><td>-4,130.00</td><td>-4,130.00</td><td>0.00</td><td>0.00</td><td>Not reviewed</td></tr>
+  </table>
+  <p>Reading the sample: the prepaid schedule says 2,200.00 but the books say 2,400.00, so one month of insurance (200.00) was not expensed. The 350.00 cash sale from 15 October was never deposited or was recorded twice; a deposit does not stay in transit for 77 days. The payables aging agrees but nobody has signed it off for December.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Fix the prepaid schedule to 2,400.00, add a December review date for payables and redate the cash deposit to 30 December. All 8 accounts read Reconciled or Reconciled with items, 0 unexplained, and A14 lists only checking and the credit card with their items.</li>
+    <li>Set the tolerance to 250. Prepaid insurance reads <em>Reconciled</em> while B11 still shows 200 unexplained, so keep the tolerance small (1.00 covers rounding).</li>
+    <li>Type the credit card item account as <em>Credit Card Visa</em>. The item reads <em>Account not found</em>, the card reads <em>Off by -235.50</em>, problem lines shows 1.</li>
+    <li>Add Savings a second time, type the AR balance as <em>7,86O</em> (letter O) and blank the loan support balance. Both Savings rows read <em>Duplicate account</em>, AR reads <em>Check book balance</em>, the loan reads <em>No support balance</em>: 4 problem lines and only 5 accounts checked.</li>
+    <li>Set checking's review date to 15 December and add a 500.00 item dated 3 January. Checking reads <em>Not reviewed</em> and the January item reads <em>After period end</em>, so it is not counted.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Signs flipped on liabilities.</strong> If the card shows Off by double its balance, the book and support balances have opposite signs. Use the trial balance sign for both.</li>
+    <li><strong>Equity and income accounts.</strong> Leave them out. Retained earnings and owner equity have no outside statement; they are right when every other account is.</li>
+    <li><strong>Support balance at the wrong date.</strong> Credit card statements often close mid-month. Use the statement balance and list the charges after the closing date as items, as in the sample.</li>
+    <li><strong>#REF! in a spilled column or A14.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: get the checking items from <a href="bank-reconciliation-google-sheets.html">a monthly bank reconciliation</a> and <a href="outstanding-checks-list-google-sheets.html">an outstanding checks list</a>, the prepaid support from <a href="prepaid-expense-amortization-schedule-google-sheets.html">a prepaid expense schedule</a>, and the book balances from <a href="trial-balance-google-sheets.html">a trial balance</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="month-end-close-checklist-google-sheets.html">How to Make a Month-End Close Checklist in Google Sheets</a></li><li><a href="trial-balance-google-sheets.html">How to Make a Trial Balance in Google Sheets</a></li><li><a href="bank-reconciliation-google-sheets.html">How to Do a Monthly Bank Reconciliation in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="balance-sheet-reconciliation-google-sheets.html">Guide: balance sheet reconciliation</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
