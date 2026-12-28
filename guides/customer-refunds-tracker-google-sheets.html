@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Customer Refunds and Returns in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Log customer refunds in Google Sheets, see the monthly refund rate and the top reasons, catch approved refunds not yet paid, and get the month-end refund journal entry built for you. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/customer-refunds-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Customer Refunds and Returns in Google Sheets" />
+  <meta property="og:description" content="Refund log, refund rate, reasons ranked and the month-end refund journal entry, all from one tab. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to track customer refunds and returns in Google Sheets",
+  "description": "Log every refund with its reason, method and status, let formulas check each row and pick out the month, then read the refund rate, the reasons ranked and the month-end refund journal entry.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Refund log", "text": "Refunds tab Date/Customer/Order/Refund/Reason/Method (Card, Cash, Store credit)/Status (Requested, Approved, Paid) with an H1 MAP Check (Check date, No customer, No order number, Check amount, No reason, Check method, Check status, Possible duplicate) and I1 In month against Report!B1."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 any date in the month, B2 gross sales typed in, B3:B8 refunds paid, refund rate, approved not paid, requests waiting, problem rows and status."},
+    {"@type": "HowToStep", "name": "Journal entry and reasons", "text": "D1 LET journal entry: debit sales returns and refunds, credit bank for card and cash refunds and customer credit for store credit; A11 LET + UNIQUE + MAP table of refunds by reason, sorted by amount, with share."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How do you record a customer refund in the books?", "acceptedAnswer": {"@type": "Answer", "text": "Debit a sales returns and refunds account (a contra-income account that sits under sales) and credit the bank account the money left from. Recording it this way keeps gross sales intact and shows refunds as their own line on the profit and loss statement."}},
+    {"@type": "Question", "name": "How is a refund paid as store credit recorded?", "acceptedAnswer": {"@type": "Answer", "text": "No cash leaves, so credit a customer credit (liability) account instead of the bank. When the customer later spends the credit, debit that liability and credit sales."}},
+    {"@type": "Question", "name": "What is a normal refund rate?", "acceptedAnswer": {"@type": "Answer", "text": "It depends heavily on the business: services often see under 1%, while clothing and online retail can run far higher. Track your own rate month by month and look at the reasons table; a rising rate with one reason on top points to the fix."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track customer refunds and returns in Google Sheets</h1>
+  <p class="muted">Updated 29 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> log each refund on one tab with its reason, how it was paid (<em>Card, Cash, Store credit</em>) and its status (<em>Requested, Approved, Paid</em>). Formulas check every row, pick out the month you choose, and give you the refund rate, the approved refunds still waiting to be paid, a table of reasons ranked by amount, and the month-end journal entry: debit sales returns and refunds, credit bank (or customer credit for store credit). With the sample data, December refunds paid are 287.49, a 3.4% refund rate on 8,400 of sales, and 60.00 is approved but not yet paid.</p>
+  </div>
+
+  <h2>1. The refund log</h2>
+  <p>On a tab named <code>Refunds</code>, put <em>Date, Customer, Order, Refund, Reason, Method, Status</em> in A1:G1. Method is <em>Card</em>, <em>Cash</em> or <em>Store credit</em>; Status is <em>Requested</em>, <em>Approved</em> or <em>Paid</em> (a data-validation dropdown on F and G helps). Keep reasons short and consistent, because they get grouped later. Sample (a small gift shop):</p>
+  <table>
+    <tr><th>Date</th><th>Customer</th><th>Order</th><th>Refund</th><th>Reason</th><th>Method</th><th>Status</th></tr>
+    <tr><td>3 Dec 2026</td><td>Ava Chen</td><td>#1041</td><td>45.00</td><td>Damaged</td><td>Card</td><td>Paid</td></tr>
+    <tr><td>7 Dec 2026</td><td>Ben Ortiz</td><td>#1052</td><td>120.00</td><td>Wrong size</td><td>Store credit</td><td>Paid</td></tr>
+    <tr><td>12 Dec 2026</td><td>Cara Lim</td><td>#1060</td><td>32.50</td><td>Late delivery</td><td>Card</td><td>Paid</td></tr>
+    <tr><td>18 Dec 2026</td><td>Dev Patel</td><td>#1071</td><td>89.99</td><td>Damaged</td><td>Card</td><td>Paid</td></tr>
+    <tr><td>22 Dec 2026</td><td>Eli Novak</td><td>#1080</td><td>60.00</td><td>Changed mind</td><td>Cash</td><td>Approved</td></tr>
+    <tr><td>28 Dec 2026</td><td>Fay Moss</td><td>#1088</td><td>25.00</td><td>Wrong size</td><td>Card</td><td>Requested</td></tr>
+    <tr><td>29 Nov 2026</td><td>Gus Hale</td><td>#1012</td><td>75.00</td><td>Damaged</td><td>Card</td><td>Paid</td></tr>
+  </table>
+  <p>H1 checks every row; only OK rows are counted anywhere else. The last test flags the same order and amount entered twice:</p>
+  <pre>H1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,F2:F,G2:G,LAMBDA(a,b,c,d,e,f,g,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(b=&quot;&quot;,&quot;No customer&quot;,IF(c=&quot;&quot;,&quot;No order number&quot;,IF(OR(NOT(ISNUMBER(d)),d&lt;=0),&quot;Check amount&quot;,IF(e=&quot;&quot;,&quot;No reason&quot;,IF(ISNA(MATCH(f,{&quot;Card&quot;;&quot;Cash&quot;;&quot;Store credit&quot;},0)),&quot;Check method&quot;,IF(ISNA(MATCH(g,{&quot;Requested&quot;;&quot;Approved&quot;;&quot;Paid&quot;},0)),&quot;Check status&quot;,IF(COUNTIFS(C2:C,c,D2:D,d)&gt;1,&quot;Possible duplicate&quot;,&quot;OK&quot;)))))))))))}</pre>
+  <p>Make a tab named <code>Report</code> and type any date in the month you want in B1 (15 Dec 2026 here). Then I1 marks the rows that fall in that month:</p>
+  <pre>I1 ={&quot;In month&quot;;MAP(A2:A,H2:H,LAMBDA(a,h,IF(h&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(AND(a&gt;=EOMONTH(Report!B$1,-1)+1,a&lt;=EOMONTH(Report!B$1,0)),&quot;Yes&quot;,&quot;No&quot;))))}</pre>
+
+  <h2>2. The monthly report</h2>
+  <p>On <code>Report</code>, labels in A1:A8 (<em>Month (any date), Gross sales, Refunds paid, Refund rate, Approved, not paid, Requests waiting, Problem rows, Status</em>). Type the month's gross sales in B2 from your sales report, then:</p>
+  <pre>B3 Refunds paid:       =SUMIFS(Refunds!D2:D,Refunds!H2:H,&quot;OK&quot;,Refunds!I2:I,&quot;Yes&quot;,Refunds!G2:G,&quot;Paid&quot;)
+B4 Refund rate:        =IF(N(B2)=0,&quot;Type gross sales in B2&quot;,TEXT(B3/B2,&quot;0.0%&quot;))
+B5 Approved, not paid: =SUMIFS(Refunds!D2:D,Refunds!H2:H,&quot;OK&quot;,Refunds!G2:G,&quot;Approved&quot;)
+B6 Requests waiting:   =COUNTIFS(Refunds!H2:H,&quot;OK&quot;,Refunds!G2:G,&quot;Requested&quot;)
+B7 Problem rows:       =SUMPRODUCT((Refunds!H2:H&lt;&gt;&quot;&quot;)*(Refunds!H2:H&lt;&gt;&quot;OK&quot;))
+B8 Status:             =IF(COUNTIF(Refunds!H2:H,&quot;OK&quot;)=0,&quot;No refunds yet&quot;,IF(B7&gt;0,&quot;Problem rows to fix: &quot;&amp;B7,IF(B5&gt;0,&quot;Pay approved refunds: &quot;&amp;TEXT(B5,&quot;#,##0.00&quot;),IF(B6&gt;0,&quot;Decide on &quot;&amp;B6&amp;&quot; request(s)&quot;,IF(B3&gt;0,&quot;Post the refund entry&quot;,&quot;No refunds this month&quot;)))))</pre>
+  <p>Only <em>Paid</em> refunds dated in the month count as refunds for that month. B5 and B6 look at every month on purpose: an approved refund from last month that was never paid is exactly what you want to see. With the sample data: 287.49 paid, 3.4%, 60.00 approved but not paid (Eli Novak), 1 request waiting, no problem rows, and B8 reads <em>Pay approved refunds: 60.00</em>.</p>
+
+  <h2>3. The month-end journal entry</h2>
+  <p>In D1, the entry for the month's paid refunds, split by where the money went:</p>
+  <pre>D1 =IF(B3=0,&quot;No refunds this month&quot;,LET(bank,SUMIFS(Refunds!D2:D,Refunds!H2:H,&quot;OK&quot;,Refunds!I2:I,&quot;Yes&quot;,Refunds!G2:G,&quot;Paid&quot;,Refunds!F2:F,&quot;&lt;&gt;Store credit&quot;),cr,SUMIFS(Refunds!D2:D,Refunds!H2:H,&quot;OK&quot;,Refunds!I2:I,&quot;Yes&quot;,Refunds!G2:G,&quot;Paid&quot;,Refunds!F2:F,&quot;Store credit&quot;),n,COUNTIFS(Refunds!H2:H,&quot;OK&quot;,Refunds!I2:I,&quot;Yes&quot;,Refunds!G2:G,&quot;Paid&quot;),d,TEXT(EOMONTH(B1,0),&quot;d mmm yyyy&quot;),VSTACK({&quot;Date&quot;,&quot;Account&quot;,&quot;Debit&quot;,&quot;Credit&quot;,&quot;Memo&quot;},HSTACK(d,&quot;Sales returns and refunds&quot;,B3,&quot;&quot;,n&amp;&quot; refund(s)&quot;),FILTER(VSTACK(HSTACK(d,&quot;Bank&quot;,&quot;&quot;,bank,&quot;Card and cash refunds&quot;),HSTACK(d,&quot;Customer credit (liability)&quot;,&quot;&quot;,cr,&quot;Store credit issued&quot;)),VSTACK(bank,cr)&gt;0),HSTACK(&quot;&quot;,&quot;Total&quot;,B3,bank+cr,&quot;&quot;))))</pre>
+  <table>
+    <tr><th>Date</th><th>Account</th><th>Debit</th><th>Credit</th><th>Memo</th></tr>
+    <tr><td>31 Dec 2026</td><td>Sales returns and refunds</td><td>287.49</td><td></td><td>4 refund(s)</td></tr>
+    <tr><td>31 Dec 2026</td><td>Bank</td><td></td><td>167.49</td><td>Card and cash refunds</td></tr>
+    <tr><td>31 Dec 2026</td><td>Customer credit (liability)</td><td></td><td>120.00</td><td>Store credit issued</td></tr>
+    <tr><td></td><td>Total</td><td>287.49</td><td>287.49</td><td></td></tr>
+  </table>
+  <p>If your bank feed already records each card refund as it happens, don't post the bank line twice: use the entry as a check that the feed's refunds are categorised to <em>Sales returns and refunds</em> and add up to 167.49. The store-credit line is never in the bank feed, so it always needs posting.</p>
+
+  <h2>4. Why customers ask for refunds</h2>
+  <p>In A11, the month's paid refunds grouped by reason, largest first:</p>
+  <pre>A11 =IF(B3=0,&quot;&quot;,LET(r,FILTER(Refunds!E2:E,Refunds!H2:H=&quot;OK&quot;,Refunds!I2:I=&quot;Yes&quot;,Refunds!G2:G=&quot;Paid&quot;),u,UNIQUE(r),amt,MAP(u,LAMBDA(x,SUMIFS(Refunds!D2:D,Refunds!E2:E,x,Refunds!H2:H,&quot;OK&quot;,Refunds!I2:I,&quot;Yes&quot;,Refunds!G2:G,&quot;Paid&quot;))),n,MAP(u,LAMBDA(x,COUNTIF(r,x))),VSTACK({&quot;Reason&quot;,&quot;Refunds&quot;,&quot;Amount&quot;,&quot;Share&quot;},SORT(HSTACK(u,n,amt,MAP(amt,LAMBDA(a,TEXT(a/B3,&quot;0%&quot;)))),3,FALSE),HSTACK(&quot;Total&quot;,ROWS(r),B3,&quot;100%&quot;))))</pre>
+  <table>
+    <tr><th>Reason</th><th>Refunds</th><th>Amount</th><th>Share</th></tr>
+    <tr><td>Damaged</td><td>2</td><td>134.99</td><td>47%</td></tr>
+    <tr><td>Wrong size</td><td>1</td><td>120.00</td><td>42%</td></tr>
+    <tr><td>Late delivery</td><td>1</td><td>32.50</td><td>11%</td></tr>
+    <tr><td>Total</td><td>4</td><td>287.49</td><td>100%</td></tr>
+  </table>
+  <p>Nearly half the money went back for damaged goods, so packaging is the first thing to look at.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with the date typed as <em>yesterday</em>, no customer, a refund of 0, no reason, <em>Paypal</em> as the method, <em>Done</em> as the status, and order #1041 for 45 again. They read <em>Check date</em>, <em>No customer</em>, <em>Check amount</em>, <em>No reason</em>, <em>Check method</em>, <em>Check status</em> and <em>Possible duplicate</em> (on both #1041 rows); B7 counts 8 and B8 reads <em>Problem rows to fix: 8</em>. Ava Chen's refund drops out until the duplicate is fixed, so refunds paid fall to 242.49.</li>
+    <li>Mark Eli Novak <em>Paid</em> and approve Fay Moss. Refunds paid rise to 347.49 (4.1%), Changed mind joins the reasons table, and B8 reads <em>Pay approved refunds: 25.00</em>.</li>
+    <li>Change B1 to 10 Nov 2026 and clear B2. Only Gus Hale's 75.00 counts, the entry is dated 30 Nov 2026 with no store-credit line, and B4 reads <em>Type gross sales in B2</em>.</li>
+    <li>Change B1 to January 2027. D1 reads <em>No refunds this month</em> and the reasons table is empty.</li>
+    <li>Clear the <code>Refunds</code> tab. B8 reads <em>No refunds yet</em> and every total is 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Partial refunds.</strong> Enter only the amount given back, not the order total.</li>
+    <li><strong>Refund in a later month than the sale.</strong> That's normal: the refund belongs to the month it was paid, and the original sale stays where it was.</li>
+    <li><strong>Returned stock goes back on the shelf.</strong> The entry above covers the money only. If you track inventory, also move the item's cost back from cost of goods sold to inventory.</li>
+    <li><strong>Card processor fees.</strong> Many processors keep the original fee on a refund. That fee is a bank or merchant fee, not part of the refund.</li>
+    <li><strong>The reasons table splits one reason in two.</strong> <em>Damaged</em> and <em>damaged in post</em> are different text. Use a dropdown for Reason too.</li>
+    <li><strong>#REF! in H, I, D1 or A11.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: see what's left after refunds with <a href="profit-and-loss-statement-google-sheets.html">a profit and loss statement</a>, check card payouts with <a href="stripe-payout-reconciliation-google-sheets.html">Stripe payout reconciliation</a>, and keep entries in <a href="journal-entry-template-google-sheets.html">a journal entry template</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="gift-card-liability-tracker-google-sheets.html">How to Track Gift Card Liability in Google Sheets</a></li><li><a href="stripe-payout-reconciliation-google-sheets.html">How to Reconcile Stripe Payouts to Bank Deposits in Google Sheets</a></li><li><a href="sales-by-customer-report-google-sheets.html">How to Make a Sales by Customer Report in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="customer-refunds-tracker-google-sheets.html">Guide: customer refunds</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
