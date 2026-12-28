@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Reconcile Intercompany Balances in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Reconcile what two related businesses owe each other in Google Sheets: both sets of intercompany entries in one list, a matched or off-by status for every reference, items in transit at month end, and checks for duplicates and typos. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/intercompany-reconciliation-google-sheets.html" />
+  <meta property="og:title" content="How to Reconcile Intercompany Balances in Google Sheets" />
+  <meta property="og:description" content="An intercompany reconciliation for two related companies: the difference between their books, explained line by line. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to reconcile intercompany balances in Google Sheets",
+  "description": "Copy each company's intercompany entries into one list with a shared reference, sign them from that company's point of view, and let a Report tab compare the two sides for every reference: matched, off by an amount, missing on one side, or in transit at the as-of date.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "One list for both companies",
+      "text": "Entries tab Date/Book/Ref/Description/Amount, plus = the other company owes this book, minus = this book owes the other; F1 MAP Check column (Check date, Check book, Check amount, No ref, Possible duplicate)."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Summary",
+      "text": "Report B1 and B2 company names, B3 as-of date; B5:B11 what each company says is owed, the difference, refs matched, refs to fix, problem rows and an Agrees check."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Reference list",
+      "text": "Report A13 LET + MAP lists every reference with both companies' amounts, the difference and a status: Matched, Off by X, Missing in a company, or In transit when the other side booked it after the as-of date."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is an intercompany reconciliation?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "When one owner runs two businesses that pay for each other, lend to each other or charge each other fees, each company keeps a due-from or due-to account for the other. One company's due-from should equal the other's due-to on the same date. The reconciliation finds the entries that make them differ."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why do the two balances not match?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Usually one company booked something the other did not (a fee charged at month end, a bill paid on the other's behalf), an amount was typed differently, or the two sides were booked on different dates around month end. The status column names each case."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does In transit mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "One company booked the entry before the as-of date and the other booked it after. It is a timing difference, not an error, and it clears in the next month. If it does not, treat it as missing."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to reconcile intercompany balances in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> put both companies' intercompany entries in one list, each with a shared reference (IC-01, IC-02...) and signed from that company's point of view: plus when the other company owes it, minus when it owes the other. Then compare the two sides reference by reference. Every difference lands on a line that says why: off by an amount, missing in one company, or in transit at month end. With the sample data, one company says it is owed 3,289.99, the other says it owes 488.59, and the 2,801.40 gap comes down to three lines.</p>
+  </div>
+
+  <h2>1. One list for both companies</h2>
+  <p>Intercompany balances come up when one owner runs two businesses, say a design studio and a holding company that owns the building, and they pay bills for each other, lend cash back and forth or charge a management fee. Each company has a due-from or due-to account for the other, and on any date the two should be equal and opposite.</p>
+  <p>On a tab named <code>Entries</code>, put <em>Date, Book, Ref, Description, Amount</em> in A1:E1. Copy the lines from each company's intercompany account (the general ledger detail for due-from/due-to). <em>Book</em> is the company whose books the line is in. Give both sides of one transaction the same <em>Ref</em>. <em>Amount</em> is plus when the other company owes this one (it paid something for the other, or charged it a fee) and minus when this one owes the other.</p>
+  <table>
+    <tr><th>Date</th><th>Book</th><th>Ref</th><th>Description</th><th>Amount</th></tr>
+    <tr><td>2026-10-05</td><td>Northfield Design</td><td>IC-01</td><td>Paid Holdings insurance</td><td>1,200.00</td></tr>
+    <tr><td>2026-10-05</td><td>Northfield Holdings</td><td>IC-01</td><td>Insurance paid by Design</td><td>-1,200.00</td></tr>
+    <tr><td>2026-11-30</td><td>Northfield Design</td><td>IC-02</td><td>Nov management fee</td><td>2,500.00</td></tr>
+    <tr><td>2026-11-30</td><td>Northfield Holdings</td><td>IC-02</td><td>Nov management fee</td><td>-2,500.00</td></tr>
+    <tr><td>2026-11-10</td><td>Northfield Holdings</td><td>IC-03</td><td>Loan to Design</td><td>5,000.00</td></tr>
+    <tr><td>2026-11-10</td><td>Northfield Design</td><td>IC-03</td><td>Loan from Holdings</td><td>-5,000.00</td></tr>
+    <tr><td>2026-12-03</td><td>Northfield Design</td><td>IC-04</td><td>Paid Holdings software</td><td>89.99</td></tr>
+    <tr><td>2026-12-03</td><td>Northfield Holdings</td><td>IC-04</td><td>Software paid by Design</td><td>-98.99</td></tr>
+    <tr><td>2026-12-31</td><td>Northfield Design</td><td>IC-05</td><td>Dec management fee</td><td>2,500.00</td></tr>
+    <tr><td>2026-12-28</td><td>Northfield Holdings</td><td>IC-06</td><td>Paid Design utility bill</td><td>310.40</td></tr>
+    <tr><td>2027-01-04</td><td>Northfield Design</td><td>IC-06</td><td>Utility paid by Holdings</td><td>-310.40</td></tr>
+    <tr><td>2026-12-15</td><td>Northfield Design</td><td>IC-07</td><td>Loan repayment from Holdings</td><td>2,000.00</td></tr>
+    <tr><td>2026-12-15</td><td>Northfield Holdings</td><td>IC-07</td><td>Loan repayment to Design</td><td>-2,000.00</td></tr>
+  </table>
+  <p>On a tab named <code>Report</code>, put <em>Company A</em> in A1 and <em>Northfield Design</em> in B1, <em>Company B</em> in A2 and <em>Northfield Holdings</em> in B2, <em>As of</em> in A3 and the reconciliation date in B3 (31 December 2026 here). Book names in the list must match B1 and B2 exactly. Then F1 on Entries checks each row. Only OK rows count:</p>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,LAMBDA(a,b,c,d,e,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,e=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(AND(b&lt;&gt;Report!$B$1,b&lt;&gt;Report!$B$2),&quot;Check book&quot;,IF(OR(NOT(ISNUMBER(e)),e=0),&quot;Check amount&quot;,IF(c=&quot;&quot;,&quot;No ref&quot;,IF(COUNTIFS(A2:A,a,B2:B,b,C2:C,c,E2:E,e)&gt;1,&quot;Possible duplicate&quot;,&quot;OK&quot;))))))))}</pre>
+
+  <h2>2. Summary</h2>
+  <p>Formulas in A5:B11 of Report (A5 and A6 build their labels from the company names):</p>
+  <pre>A5  =B1&amp;&quot; says &quot;&amp;B2&amp;&quot; owes it&quot;
+B5  =SUMIFS(Entries!E2:E,Entries!F2:F,&quot;OK&quot;,Entries!B2:B,$B$1,Entries!A2:A,&quot;&lt;=&quot;&amp;$B$3)
+A6  =B2&amp;&quot; says it owes &quot;&amp;B1
+B6  =-SUMIFS(Entries!E2:E,Entries!F2:F,&quot;OK&quot;,Entries!B2:B,$B$2,Entries!A2:A,&quot;&lt;=&quot;&amp;$B$3)
+B7  Difference:    =ROUND(B5-B6,2)
+B8  Refs matched:  =COUNTIF(F14:F,&quot;Matched&quot;)
+B9  Refs to fix:   =SUMPRODUCT((F14:F&lt;&gt;&quot;&quot;)*(F14:F&lt;&gt;&quot;Matched&quot;))
+B10 Problem rows:  =SUMPRODUCT((Entries!F2:F&lt;&gt;&quot;&quot;)*(Entries!F2:F&lt;&gt;&quot;OK&quot;))
+B11 Check:         =IF(ROUND(SUM(E14:E)-B7,2)=0,&quot;Agrees&quot;,&quot;Off by &quot;&amp;TEXT(SUM(E14:E)-B7,&quot;#,##0.00&quot;))</pre>
+  <p>With the sample data: Northfield Design says Holdings owes it 3,289.99, Holdings says it owes Design 488.59, a difference of 2,801.40. 4 references match and 3 need a look. <em>Agrees</em> means the line differences below add up to the same 2,801.40, so nothing is unexplained.</p>
+
+  <h2>3. A status for every reference</h2>
+  <p>In A13:</p>
+  <pre>A13 =IF(COUNTIFS(Entries!F2:F,&quot;OK&quot;,Entries!A2:A,&quot;&lt;=&quot;&amp;B3)=0,&quot;No entries yet&quot;,LET(asof,B3,ca,B1,cb,B2,refs,SORT(UNIQUE(FILTER(Entries!C2:C,Entries!F2:F=&quot;OK&quot;,Entries!A2:A&lt;=asof))),ds,MAP(refs,LAMBDA(r,XLOOKUP(r,Entries!C2:C,Entries!D2:D))),av,MAP(refs,LAMBDA(r,SUMIFS(Entries!E2:E,Entries!C2:C,r,Entries!B2:B,ca,Entries!F2:F,&quot;OK&quot;,Entries!A2:A,&quot;&lt;=&quot;&amp;asof))),bv,MAP(refs,LAMBDA(r,-SUMIFS(Entries!E2:E,Entries!C2:C,r,Entries!B2:B,cb,Entries!F2:F,&quot;OK&quot;,Entries!A2:A,&quot;&lt;=&quot;&amp;asof))),df,MAP(av,bv,LAMBDA(p,q,ROUND(p-q,2))),st,MAP(refs,df,LAMBDA(r,d,LET(na,COUNTIFS(Entries!C2:C,r,Entries!B2:B,ca,Entries!F2:F,&quot;OK&quot;,Entries!A2:A,&quot;&lt;=&quot;&amp;asof),nb,COUNTIFS(Entries!C2:C,r,Entries!B2:B,cb,Entries!F2:F,&quot;OK&quot;,Entries!A2:A,&quot;&lt;=&quot;&amp;asof),la,COUNTIFS(Entries!C2:C,r,Entries!B2:B,ca,Entries!F2:F,&quot;OK&quot;),lb,COUNTIFS(Entries!C2:C,r,Entries!B2:B,cb,Entries!F2:F,&quot;OK&quot;),IF(na=0,IF(la&gt;0,&quot;In transit: &quot;&amp;ca&amp;&quot; booked it after &quot;&amp;TEXT(asof,&quot;yyyy-mm-dd&quot;),&quot;Missing in &quot;&amp;ca),IF(nb=0,IF(lb&gt;0,&quot;In transit: &quot;&amp;cb&amp;&quot; booked it after &quot;&amp;TEXT(asof,&quot;yyyy-mm-dd&quot;),&quot;Missing in &quot;&amp;cb),IF(d&lt;&gt;0,&quot;Off by &quot;&amp;TEXT(d,&quot;#,##0.00&quot;),&quot;Matched&quot;)))))),VSTACK(HSTACK(&quot;Ref&quot;,&quot;Description&quot;,ca&amp;&quot; books&quot;,cb&amp;&quot; books&quot;,&quot;Difference&quot;,&quot;Status&quot;),HSTACK(refs,ds,av,bv,df,st))))</pre>
+  <table>
+    <tr><th>Ref</th><th>Description</th><th>Northfield Design books</th><th>Northfield Holdings books</th><th>Difference</th><th>Status</th></tr>
+    <tr><td>IC-01</td><td>Paid Holdings insurance</td><td>1,200.00</td><td>1,200.00</td><td>0.00</td><td>Matched</td></tr>
+    <tr><td>IC-02</td><td>Nov management fee</td><td>2,500.00</td><td>2,500.00</td><td>0.00</td><td>Matched</td></tr>
+    <tr><td>IC-03</td><td>Loan to Design</td><td>-5,000.00</td><td>-5,000.00</td><td>0.00</td><td>Matched</td></tr>
+    <tr><td>IC-04</td><td>Paid Holdings software</td><td>89.99</td><td>98.99</td><td>-9.00</td><td>Off by -9.00</td></tr>
+    <tr><td>IC-05</td><td>Dec management fee</td><td>2,500.00</td><td>0.00</td><td>2,500.00</td><td>Missing in Northfield Holdings</td></tr>
+    <tr><td>IC-06</td><td>Paid Design utility bill</td><td>0.00</td><td>-310.40</td><td>310.40</td><td>In transit: Northfield Design booked it after 2026-12-31</td></tr>
+    <tr><td>IC-07</td><td>Loan repayment from Holdings</td><td>2,000.00</td><td>2,000.00</td><td>0.00</td><td>Matched</td></tr>
+  </table>
+  <p>The two amount columns are both shown as "what B owes A", so matching lines read the same number on both sides (a loan from Holdings to Design reads -5,000.00 in both).</p>
+  <ul>
+    <li><strong>Off by X</strong>: both companies booked it, with different amounts. Here 89.99 against 98.99: one side has a typo. Fix the wrong one from the bill.</li>
+    <li><strong>Missing in a company</strong>: only one side booked it. The December fee was charged by Design and never recorded by Holdings, so Holdings needs the entry.</li>
+    <li><strong>In transit</strong>: the other company booked it after the as-of date (the utility bill, 28 December in Holdings, 4 January in Design). A timing difference that clears next month. If it is still there next month, it is really missing.</li>
+  </ul>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Change B3 to 31 January 2027. The utility bill now reads <em>Matched</em>, Design's figure falls to 2,979.59, the difference is 2,491.00 (the fee and the typo) and it still reads <em>Agrees</em>.</li>
+    <li>Correct Holdings' software line to -89.99 and add Holdings' -2,500.00 December fee. 6 references match, the only difference left is the 310.40 in transit, and refs to fix is 1.</li>
+    <li>Type a date as text (<em>05.10.2026</em>), misspell a book as <em>Northfield Holding</em>, enter the loan repayment twice, leave a ref blank and enter a 0.00 amount. The rows read <em>Check date</em>, <em>Check book</em>, <em>Possible duplicate</em> (both copies), <em>No ref</em> and <em>Check amount</em>: 6 problem rows. Because both repayment copies are set aside, IC-07 reads <em>Missing in Northfield Design</em> until you delete the extra row.</li>
+    <li>Clear every entry. A13 reads <em>No entries yet</em> and the totals are 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>One side posted to an expense instead of the intercompany account.</strong> The bill paid for the other company was booked as your own expense, so it never shows in the due-from detail. It surfaces here as <em>Missing</em>; move it in the books.</li>
+    <li><strong>No shared reference.</strong> Agree a simple numbering (IC-01, IC-02) and put it in the memo in both companies' books. Without it, matching by date and amount works until two entries look alike.</li>
+    <li><strong>Signs flipped.</strong> If a matching pair shows a difference of twice the amount, one side was entered with the wrong sign in the list.</li>
+    <li><strong>Different month-end dates.</strong> Run B3 at the same date as both balance sheets, or every late entry shows as in transit.</li>
+    <li><strong>#REF! in F or A13.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: match money moved between your own bank accounts with <a href="match-transfers-between-accounts-google-sheets.html">a transfers matcher</a>, split shared bills fairly with <a href="allocate-shared-expenses-by-location-google-sheets.html">a shared expense allocation</a>, and add the intercompany accounts to <a href="balance-sheet-reconciliation-google-sheets.html">your balance sheet reconciliation</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="match-transfers-between-accounts-google-sheets.html">How to Match Transfers Between Your Own Accounts in Google Sheets</a></li><li><a href="allocate-shared-expenses-by-location-google-sheets.html">How to Allocate Shared Expenses Across Locations in Google Sheets</a></li><li><a href="balance-sheet-reconciliation-google-sheets.html">How to Reconcile Every Balance Sheet Account in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="intercompany-reconciliation-google-sheets.html">Guide: intercompany reconciliation</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
