@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Apply Customer Payments to Invoices (Oldest First) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Apply customer payments to open invoices oldest first in Google Sheets: each invoice shows applied, open and Paid / Part paid / Unpaid, overpayments show as customer credit, and a per-customer table names the oldest open invoice. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/apply-customer-payments-to-invoices-google-sheets.html" />
+  <meta property="og:title" content="How to Apply Customer Payments to Invoices (Oldest First) in Google Sheets" />
+  <meta property="og:description" content="Lump-sum and partial payments applied to the oldest invoice first, with open balances, customer credits and checks. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to apply customer payments to invoices oldest first in Google Sheets",
+  "description": "Keep invoices and payments on two tabs, let a formula apply each customer's total payments to their oldest invoices first, and read open balances, customer credits and the oldest open invoice from a Report tab.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Invoices and payments", "text": "Invoices tab Date/Customer/Invoice/Amount with F1 MAP Check (Check date, No customer, No invoice number, Check amount, Duplicate invoice); Payments tab Date/Customer/Amount/Ref with E1 Check (Customer not found)."},
+    {"@type": "HowToStep", "name": "Apply oldest first", "text": "G1 Applied = the smaller of the invoice amount and what is left of the customer's payments after their earlier invoices; H1 Open; I1 Paid / Part paid / Unpaid."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1:B7 invoiced, payments, applied, open, unapplied credit, problem rows and a check; A9 LET + MAP per-customer table with invoiced, paid, open, credit and the next step."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What does applying payments oldest first mean?", "acceptedAnswer": {"@type": "Answer", "text": "When a customer pays without saying which invoice the money is for, or pays a round amount, the payment clears their oldest open invoice first, then the next oldest. It is the usual default in accounting software and it keeps the aging report honest."}},
+    {"@type": "Question", "name": "What happens when a customer pays more than they owe?", "acceptedAnswer": {"@type": "Answer", "text": "The extra is a customer credit: money you hold for them. Either refund it or keep it against their next invoice. It is not income until it is applied to an invoice."}},
+    {"@type": "Question", "name": "What if the customer says which invoice a payment is for?", "acceptedAnswer": {"@type": "Answer", "text": "Follow the customer. If they pay a newer invoice and leave an older one open on purpose (for example a disputed invoice), oldest-first would show the wrong invoice as open, so mark that invoice and track it separately."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to apply customer payments to invoices (oldest first) in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep invoices on one tab and payments on another, without trying to match them by hand. For each invoice, a formula takes everything the customer has paid, subtracts their earlier invoices, and applies what is left, up to the invoice amount. The oldest invoice is cleared first, part payments show as <em>Part paid</em>, and anything paid beyond the total is a customer credit. With the sample data, 6,810.00 is invoiced and 5,450.00 received: 5,400.00 is applied, 1,410.00 is still open and 50.00 is a credit to refund or carry forward.</p>
+  </div>
+
+  <h2>1. Invoices and payments</h2>
+  <p>On a tab named <code>Invoices</code>, put <em>Date, Customer, Invoice, Amount</em> in A1:D1 and leave column E empty. On a tab named <code>Payments</code>, put <em>Date, Customer, Amount, Ref</em> in A1:D1. Spell each customer name the same way on both tabs. Sample (a small design studio):</p>
+  <table>
+    <tr><th>Date</th><th>Customer</th><th>Invoice</th><th>Amount</th></tr>
+    <tr><td>5 Oct 2026</td><td>Alder Dental</td><td>INV-101</td><td>1,200.00</td></tr>
+    <tr><td>20 Oct 2026</td><td>Birch Studio</td><td>INV-102</td><td>850.00</td></tr>
+    <tr><td>4 Nov 2026</td><td>Alder Dental</td><td>INV-103</td><td>1,200.00</td></tr>
+    <tr><td>18 Nov 2026</td><td>Cedar Cafe</td><td>INV-104</td><td>640.00</td></tr>
+    <tr><td>2 Dec 2026</td><td>Alder Dental</td><td>INV-105</td><td>1,350.00</td></tr>
+    <tr><td>9 Dec 2026</td><td>Birch Studio</td><td>INV-106</td><td>850.00</td></tr>
+    <tr><td>16 Dec 2026</td><td>Cedar Cafe</td><td>INV-107</td><td>720.00</td></tr>
+  </table>
+  <table>
+    <tr><th>Date</th><th>Customer</th><th>Amount</th><th>Ref</th></tr>
+    <tr><td>10 Nov 2026</td><td>Alder Dental</td><td>1,200.00</td><td>Check 2231</td></tr>
+    <tr><td>25 Nov 2026</td><td>Birch Studio</td><td>850.00</td><td>Card</td></tr>
+    <tr><td>14 Dec 2026</td><td>Alder Dental</td><td>1,500.00</td><td>ACH</td></tr>
+    <tr><td>20 Dec 2026</td><td>Cedar Cafe</td><td>1,000.00</td><td>ACH</td></tr>
+    <tr><td>22 Dec 2026</td><td>Birch Studio</td><td>900.00</td><td>ACH</td></tr>
+  </table>
+  <p>Each tab gets a check column. Only OK rows are used anywhere else, so a typo can't quietly change a balance:</p>
+  <pre>Invoices!F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,LAMBDA(a,b,c,d,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(b=&quot;&quot;,&quot;No customer&quot;,IF(c=&quot;&quot;,&quot;No invoice number&quot;,IF(OR(NOT(ISNUMBER(d)),d&lt;=0),&quot;Check amount&quot;,IF(COUNTIF(C2:C,c)&gt;1,&quot;Duplicate invoice&quot;,&quot;OK&quot;))))))))}
+
+Payments!E1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,LAMBDA(a,b,c,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(b=&quot;&quot;,&quot;No customer&quot;,IF(OR(NOT(ISNUMBER(c)),c&lt;=0),&quot;Check amount&quot;,IF(COUNTIFS(Invoices!B2:B,b,Invoices!F2:F,&quot;OK&quot;)=0,&quot;Customer not found&quot;,&quot;OK&quot;)))))))}</pre>
+  <p><em>Customer not found</em> means a payment from a name with no invoice: usually a spelling difference (<em>Cedar Café</em> against <em>Cedar Cafe</em>) or a missing invoice.</p>
+
+  <h2>2. Apply payments oldest first</h2>
+  <p>In <code>Invoices</code>, G1 works out how much of each invoice is paid. For each OK invoice it takes the customer's total OK payments, subtracts the customer's earlier OK invoices (earlier date, or same date and higher up the list), and applies what is left, never more than the invoice amount and never less than zero. H1 is what is still open and I1 gives the status:</p>
+  <pre>G1 ={&quot;Applied&quot;;MAP(A2:A,B2:B,D2:D,F2:F,SEQUENCE(ROWS(A2:A),1,2),LAMBDA(a,b,d,f,r,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(MIN(d,MAX(0,SUMIFS(Payments!C2:C,Payments!B2:B,b,Payments!E2:E,&quot;OK&quot;)-SUMPRODUCT((B2:B=b)*(F2:F=&quot;OK&quot;)*((A2:A&lt;a)+(A2:A=a)*(ROW(A2:A)&lt;r)),D2:D))),2))))}
+
+H1 ={&quot;Open&quot;;MAP(D2:D,F2:F,G2:G,LAMBDA(d,f,g,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(d-g,2))))}
+
+I1 ={&quot;Status&quot;;MAP(F2:F,G2:G,H2:H,LAMBDA(f,g,h,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(h=0,&quot;Paid&quot;,IF(g&gt;0,&quot;Part paid&quot;,&quot;Unpaid&quot;)))))}</pre>
+  <table>
+    <tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Applied</th><th>Open</th><th>Status</th></tr>
+    <tr><td>INV-101</td><td>Alder Dental</td><td>1,200.00</td><td>1,200.00</td><td>0.00</td><td>Paid</td></tr>
+    <tr><td>INV-102</td><td>Birch Studio</td><td>850.00</td><td>850.00</td><td>0.00</td><td>Paid</td></tr>
+    <tr><td>INV-103</td><td>Alder Dental</td><td>1,200.00</td><td>1,200.00</td><td>0.00</td><td>Paid</td></tr>
+    <tr><td>INV-104</td><td>Cedar Cafe</td><td>640.00</td><td>640.00</td><td>0.00</td><td>Paid</td></tr>
+    <tr><td>INV-105</td><td>Alder Dental</td><td>1,350.00</td><td>300.00</td><td>1,050.00</td><td>Part paid</td></tr>
+    <tr><td>INV-106</td><td>Birch Studio</td><td>850.00</td><td>850.00</td><td>0.00</td><td>Paid</td></tr>
+    <tr><td>INV-107</td><td>Cedar Cafe</td><td>720.00</td><td>360.00</td><td>360.00</td><td>Part paid</td></tr>
+  </table>
+  <p>Alder Dental's 1,500.00 round payment clears INV-103 and puts 300.00 on INV-105. Cedar Cafe's 1,000.00 clears INV-104 and half of INV-107. Payment dates don't matter to the formula, only the total each customer has paid, which is what you want when one payment covers several invoices.</p>
+
+  <h2>3. Report</h2>
+  <p>On a tab named <code>Report</code>, labels in A1:A7, formulas in B1:B7:</p>
+  <pre>B1 Invoiced:            =SUMIFS(Invoices!D2:D,Invoices!F2:F,&quot;OK&quot;)
+B2 Payments received:   =SUMIFS(Payments!C2:C,Payments!E2:E,&quot;OK&quot;)
+B3 Applied to invoices: =SUM(Invoices!G2:G)
+B4 Open invoices:       =SUM(Invoices!H2:H)
+B5 Unapplied credit:    =ROUND(B2-B3,2)
+B6 Problem rows:        =SUMPRODUCT((Invoices!F2:F&lt;&gt;&quot;&quot;)*(Invoices!F2:F&lt;&gt;&quot;OK&quot;))+SUMPRODUCT((Payments!E2:E&lt;&gt;&quot;&quot;)*(Payments!E2:E&lt;&gt;&quot;OK&quot;))
+B7 Check:               =IF(COUNTIF(Invoices!F2:F,&quot;OK&quot;)=0,&quot;No invoices yet&quot;,IF(ROUND(B1-B2+B5-B4,2)&lt;&gt;0,&quot;Check formulas&quot;,IF(B6&gt;0,&quot;Agrees, problem rows to fix: &quot;&amp;B6,&quot;Agrees&quot;)))</pre>
+  <p>With the sample data: invoiced 6,810.00, payments 5,450.00, applied 5,400.00, open 1,410.00, unapplied credit 50.00, no problem rows, and B7 reads <em>Agrees</em> (invoiced minus payments plus credit equals open). B7 reading <em>Check formulas</em> means something was typed over a formula in G or H.</p>
+  <p>In A9, one row per customer with the next step:</p>
+  <pre>A9 =IF(COUNTIF(Invoices!F2:F,&quot;OK&quot;)=0,&quot;No invoices yet&quot;,LET(cu,UNIQUE(FILTER(Invoices!B2:B,Invoices!F2:F=&quot;OK&quot;)),inv,MAP(cu,LAMBDA(c,SUMIFS(Invoices!D2:D,Invoices!B2:B,c,Invoices!F2:F,&quot;OK&quot;))),pd,MAP(cu,LAMBDA(c,SUMIFS(Payments!C2:C,Payments!B2:B,c,Payments!E2:E,&quot;OK&quot;))),op,MAP(cu,LAMBDA(c,SUMIFS(Invoices!H2:H,Invoices!B2:B,c,Invoices!F2:F,&quot;OK&quot;))),cr,MAP(inv,pd,op,LAMBDA(i,p,o,ROUND(p-(i-o),2))),st,MAP(cu,op,cr,LAMBDA(c,o,k,IF(k&gt;0,&quot;Credit &quot;&amp;TEXT(k,&quot;#,##0.00&quot;)&amp;&quot;: refund or keep for next invoice&quot;,IF(o&gt;0,&quot;Oldest open: &quot;&amp;INDEX(FILTER(Invoices!C2:C,Invoices!B2:B=c,Invoices!H2:H&gt;0),1)&amp;&quot; from &quot;&amp;TEXT(MINIFS(Invoices!A2:A,Invoices!B2:B,c,Invoices!H2:H,&quot;&gt;0&quot;),&quot;d mmm yyyy&quot;),&quot;Settled&quot;)))),VSTACK(HSTACK(&quot;Customer&quot;,&quot;Invoiced&quot;,&quot;Paid&quot;,&quot;Open&quot;,&quot;Credit&quot;,&quot;Next step&quot;),HSTACK(cu,inv,pd,op,cr,st))))</pre>
+  <table>
+    <tr><th>Customer</th><th>Invoiced</th><th>Paid</th><th>Open</th><th>Credit</th><th>Next step</th></tr>
+    <tr><td>Alder Dental</td><td>3,750.00</td><td>2,700.00</td><td>1,050.00</td><td>0.00</td><td>Oldest open: INV-105 from 2 Dec 2026</td></tr>
+    <tr><td>Birch Studio</td><td>1,700.00</td><td>1,750.00</td><td>0.00</td><td>50.00</td><td>Credit 50.00: refund or keep for next invoice</td></tr>
+    <tr><td>Cedar Cafe</td><td>1,360.00</td><td>1,000.00</td><td>360.00</td><td>0.00</td><td>Oldest open: INV-107 from 16 Dec 2026</td></tr>
+  </table>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add Birch Studio's next invoice with the date typed as <em>next week</em>, enter a second invoice numbered INV-107, a 400.00 payment from <em>Dune Yoga</em> (no invoices) and a payment of -5. The rows read <em>Check date</em>, <em>Duplicate invoice</em> (both INV-107 rows), <em>Customer not found</em> and <em>Check amount</em>; B6 counts 5 and B7 reads <em>Agrees, problem rows to fix: 5</em>. Because both INV-107 rows drop out, Cedar Cafe shows a 360.00 credit until the duplicate is fixed, which is the hint to look there.</li>
+    <li>Record Alder Dental paying the remaining 1,050.00 on 28 Dec. INV-105 turns <em>Paid</em>, Alder Dental reads <em>Settled</em>, open falls to 360.00 and the credit stays 50.00.</li>
+    <li>Clear both tabs. B7 and A9 read <em>No invoices yet</em> and the totals are 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>The customer said which invoice they paid.</strong> Oldest-first is a default, not a rule. If a customer pays a newer invoice and leaves an older one open on purpose, for example because it's disputed, note that invoice and follow it up separately.</li>
+    <li><strong>Credit notes and write-offs.</strong> Enter them on the Payments tab with a clear Ref (<em>Credit note CN-4</em>, <em>Write-off</em>) so they reduce what the customer owes. Your bookkeeper still records them in the books as what they are, not as cash.</li>
+    <li><strong>Refunds of a credit.</strong> When you refund Birch Studio's 50.00, add a line on the Invoices tab dated the refund day, numbered like <em>REFUND-1</em>, for 50.00. The credit is applied to it and goes back to 0.</li>
+    <li><strong>Same customer, two spellings.</strong> <em>Alder Dental</em> and <em>Alder Dental LLC</em> are two customers to the formula. Use a dropdown from one customer list on both tabs.</li>
+    <li><strong>Slow with thousands of rows.</strong> G recalculates every invoice against every other one. Archive fully paid customers to another tab once a year.</li>
+    <li><strong>#REF! in F, G, H, I, E or A9.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: turn the open amounts into <a href="accounts-receivable-aging-report-google-sheets.html">an accounts receivable aging report</a>, send each customer <a href="customer-statement-of-account-google-sheets.html">a statement of account</a>, and keep the unpaid list current with <a href="track-unpaid-invoices-google-sheets.html">an unpaid invoices tracker</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="accounts-receivable-aging-report-google-sheets.html">How to Make an Accounts Receivable Aging Report in Google Sheets</a></li><li><a href="customer-statement-of-account-google-sheets.html">How to Make a Customer Statement of Account in Google Sheets</a></li><li><a href="track-unpaid-invoices-google-sheets.html">How to Track Unpaid Invoices in Google Sheets (5 Formulas)</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="apply-customer-payments-to-invoices-google-sheets.html">Guide: apply payments to invoices</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
