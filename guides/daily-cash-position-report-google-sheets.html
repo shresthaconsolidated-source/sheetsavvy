@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Daily Cash Position Report in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Build a daily cash position report in Google Sheets: cleared bank balance, pending payments and deposits, cash position per account as of any date, a low-balance limit per account and checks that catch bad rows. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/daily-cash-position-report-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Daily Cash Position Report in Google Sheets" />
+  <meta property="og:description" content="Cash position across all bank accounts as of any date: cleared, pending and a low-balance flag per account. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to make a daily cash position report in Google Sheets",
+  "description": "List each bank account with its opening balance and a low-balance limit, log every cleared and pending deposit or payment, and let a Report tab show the cash position per account as of any date with a flag for accounts below their limit.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "List the accounts",
+      "text": "Accounts tab Account/Opening balance/Low limit; D1 MAP Check column (No account, Check opening, Check limit, Duplicate account)."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Log the money in and out",
+      "text": "Moves tab Date/Account/Description/Amount (money in positive, money out negative)/Status (Cleared or Pending); F1 MAP Check column (Check date, Account not found, Check amount, Zero amount, Check status)."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Report",
+      "text": "Report B1 as-of date; B2:B8 cleared bank balance, pending, cash position, items dated after the as-of date, accounts below limit, problem rows and a status; A10 LET + MAP table per account with Opening, Cleared, Pending, Position, Low limit and Below limit by X."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is a cash position report?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A short report of how much cash the business really has on a given day, account by account: the balance the bank shows, plus deposits and payments that are on their way but have not cleared yet. Owners check it before paying bills or running payroll."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why is my bank balance not my cash position?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The bank balance only includes items that have cleared. Checks you have written, card payments you have scheduled and customer payments in transit are not in it yet. Adding those pending items gives the cash you can actually rely on."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How often should I update a cash position report?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Daily if cash is tight or payroll is close, otherwise once or twice a week. Mark items Cleared when they show on the bank statement, so the cleared balance keeps matching the bank."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a daily cash position report in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list each bank account with its opening balance and the lowest balance you are comfortable with. Log every deposit and payment with a status: <em>Cleared</em> once it shows at the bank, <em>Pending</em> while it is on its way. Cash position = opening balance + cleared items + pending items up to the as-of date. With the sample data, the bank shows 28,888.20 across three accounts, 1,516.15 of net payments are still pending, so the cash position on 8 January is 27,372.05, and the operating account is 166.15 below its 5,000 limit.</p>
+  </div>
+
+  <h2>1. List the accounts</h2>
+  <p>On a tab named <code>Accounts</code>, put <em>Account, Opening balance, Low limit</em> in A1:C1. The opening balance is the bank balance on the day before your log starts (31 December here). <em>Low limit</em> is optional: the balance below which you want a warning, for example one payroll run or one month of rent.</p>
+  <table>
+    <tr><th>Account</th><th>Opening balance</th><th>Low limit</th></tr>
+    <tr><td>Operating checking</td><td>12,400.00</td><td>5,000.00</td></tr>
+    <tr><td>Payroll account</td><td>3,000.00</td><td>2,500.00</td></tr>
+    <tr><td>Savings</td><td>20,000.00</td><td></td></tr>
+  </table>
+  <pre>D1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,LAMBDA(a,b,c,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;),&quot;&quot;,IF(a=&quot;&quot;,&quot;No account&quot;,IF(NOT(ISNUMBER(b)),&quot;Check opening&quot;,IF(AND(c&lt;&gt;&quot;&quot;,NOT(ISNUMBER(c))),&quot;Check limit&quot;,IF(COUNTIF(A2:A,a)&gt;1,&quot;Duplicate account&quot;,&quot;OK&quot;)))))))}</pre>
+
+  <h2>2. Log the money in and out</h2>
+  <p>On a tab named <code>Moves</code>, put <em>Date, Account, Description, Amount, Status</em> in A1:E1. Money in is positive, money out is negative. <em>Status</em> is <em>Cleared</em> or <em>Pending</em> (use a dropdown). Enter a payment as Pending the day you send it, and switch it to Cleared when it shows on the bank feed or statement. A transfer between your own accounts is two rows, one out and one in, so it nets to zero in the total.</p>
+  <table>
+    <tr><th>Date</th><th>Account</th><th>Description</th><th>Amount</th><th>Status</th></tr>
+    <tr><td>2027-01-02</td><td>Operating checking</td><td>Customer payment INV-1042</td><td>4,250.00</td><td>Cleared</td></tr>
+    <tr><td>2027-01-03</td><td>Operating checking</td><td>Rent January</td><td>-3,800.00</td><td>Cleared</td></tr>
+    <tr><td>2027-01-04</td><td>Payroll account</td><td>Transfer from operating</td><td>6,500.00</td><td>Cleared</td></tr>
+    <tr><td>2027-01-04</td><td>Operating checking</td><td>Transfer to payroll</td><td>-6,500.00</td><td>Cleared</td></tr>
+    <tr><td>2027-01-05</td><td>Savings</td><td>Interest</td><td>18.20</td><td>Cleared</td></tr>
+    <tr><td>2027-01-06</td><td>Payroll account</td><td>Payroll run</td><td>-6,980.00</td><td>Cleared</td></tr>
+    <tr><td>2027-01-07</td><td>Operating checking</td><td>Supplier payment, check 1188</td><td>-1,275.40</td><td>Pending</td></tr>
+    <tr><td>2027-01-07</td><td>Operating checking</td><td>Card payment</td><td>-2,140.75</td><td>Pending</td></tr>
+    <tr><td>2027-01-08</td><td>Operating checking</td><td>Customer payment INV-1047</td><td>1,900.00</td><td>Pending</td></tr>
+    <tr><td>2027-01-12</td><td>Operating checking</td><td>Software subscriptions</td><td>-310.00</td><td>Pending</td></tr>
+    <tr><td>2027-01-15</td><td>Payroll account</td><td>Payroll run</td><td>-6,980.00</td><td>Pending</td></tr>
+  </table>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,D2:D,E2:E,LAMBDA(a,b,d,e,IF(AND(a=&quot;&quot;,b=&quot;&quot;,d=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(COUNTIFS(Accounts!A2:A,b,Accounts!D2:D,&quot;OK&quot;)=0,&quot;Account not found&quot;,IF(NOT(ISNUMBER(d)),&quot;Check amount&quot;,IF(d=0,&quot;Zero amount&quot;,IF(ISNA(MATCH(e,{&quot;Cleared&quot;,&quot;Pending&quot;},0)),&quot;Check status&quot;,&quot;OK&quot;))))))))}</pre>
+  <p>Only rows that read <em>OK</em> count in the report. A move whose account is missing from the Accounts tab, or whose account is not OK there, reads <em>Account not found</em>.</p>
+
+  <h2>3. The report</h2>
+  <p>On a tab named <code>Report</code>, type the as-of date in B1 (or use <code>=TODAY()</code>), labels in A2:A8 and formulas in B2:B8:</p>
+  <pre>B2 Bank balance (cleared): =SUMIFS(Accounts!B2:B,Accounts!D2:D,&quot;OK&quot;)+SUMIFS(Moves!D2:D,Moves!F2:F,&quot;OK&quot;,Moves!E2:E,&quot;Cleared&quot;,Moves!A2:A,&quot;&lt;=&quot;&amp;B1)
+B3 Pending:                =SUMIFS(Moves!D2:D,Moves!F2:F,&quot;OK&quot;,Moves!E2:E,&quot;Pending&quot;,Moves!A2:A,&quot;&lt;=&quot;&amp;B1)
+B4 Cash position:          =B2+B3
+B5 Dated after as-of:      =SUMIFS(Moves!D2:D,Moves!F2:F,&quot;OK&quot;,Moves!A2:A,&quot;&gt;&quot;&amp;B1)
+B6 Accounts below limit:   =COUNTIF(G11:G,&quot;Below*&quot;)
+B7 Problem rows:           =SUMPRODUCT((Accounts!D2:D&lt;&gt;&quot;&quot;)*(Accounts!D2:D&lt;&gt;&quot;OK&quot;))+SUMPRODUCT((Moves!F2:F&lt;&gt;&quot;&quot;)*(Moves!F2:F&lt;&gt;&quot;OK&quot;))
+B8 Status:                 =IF(COUNTIF(Accounts!D2:D,&quot;OK&quot;)=0,&quot;No accounts yet&quot;,IF(B7&gt;0,&quot;Problem rows to fix: &quot;&amp;B7,IF(B6&gt;0,&quot;Below limit: &quot;&amp;B6,&quot;All accounts above limit&quot;)))</pre>
+  <p>In A10, one formula builds the per-account table and its total row:</p>
+  <pre>A10 =IF(COUNTIF(Accounts!D2:D,&quot;OK&quot;)=0,&quot;No accounts yet&quot;,LET(ac,FILTER(Accounts!A2:A,Accounts!D2:D=&quot;OK&quot;),op,FILTER(Accounts!B2:B,Accounts!D2:D=&quot;OK&quot;),lm,FILTER(Accounts!C2:C,Accounts!D2:D=&quot;OK&quot;),cl,MAP(ac,LAMBDA(a,SUMIFS(Moves!D2:D,Moves!F2:F,&quot;OK&quot;,Moves!B2:B,a,Moves!E2:E,&quot;Cleared&quot;,Moves!A2:A,&quot;&lt;=&quot;&amp;B1))),pe,MAP(ac,LAMBDA(a,SUMIFS(Moves!D2:D,Moves!F2:F,&quot;OK&quot;,Moves!B2:B,a,Moves!E2:E,&quot;Pending&quot;,Moves!A2:A,&quot;&lt;=&quot;&amp;B1))),po,MAP(op,cl,pe,LAMBDA(o,c,p,o+c+p)),st,MAP(po,lm,LAMBDA(p,l,IF(l=&quot;&quot;,&quot;No limit set&quot;,IF(p&lt;l,&quot;Below limit by &quot;&amp;TEXT(l-p,&quot;#,##0.00&quot;),&quot;OK&quot;)))),VSTACK(HSTACK(&quot;Account&quot;,&quot;Opening&quot;,&quot;Cleared&quot;,&quot;Pending&quot;,&quot;Position&quot;,&quot;Low limit&quot;,&quot;Status&quot;),HSTACK(ac,op,cl,pe,po,lm,st),HSTACK(&quot;Total&quot;,SUM(op),SUM(cl),SUM(pe),SUM(po),&quot;&quot;,&quot;&quot;))))</pre>
+  <table>
+    <tr><th>Account</th><th>Opening</th><th>Cleared</th><th>Pending</th><th>Position</th><th>Low limit</th><th>Status</th></tr>
+    <tr><td>Operating checking</td><td>12,400.00</td><td>-6,050.00</td><td>-1,516.15</td><td>4,833.85</td><td>5,000.00</td><td>Below limit by 166.15</td></tr>
+    <tr><td>Payroll account</td><td>3,000.00</td><td>-480.00</td><td>0.00</td><td>2,520.00</td><td>2,500.00</td><td>OK</td></tr>
+    <tr><td>Savings</td><td>20,000.00</td><td>18.20</td><td>0.00</td><td>20,018.20</td><td></td><td>No limit set</td></tr>
+    <tr><td>Total</td><td>35,400.00</td><td>-6,511.80</td><td>-1,516.15</td><td>27,372.05</td><td></td><td></td></tr>
+  </table>
+  <p>With the sample: the bank balance is 28,888.20, pending is -1,516.15, the cash position is 27,372.05 (the same as the table total), and -7,290.00 of payments are dated after 8 January (the software bill and the next payroll). B8 reads <em>Below limit: 1</em>. The operating account looks fine at the bank (6,350.00) but drops to 4,833.85 once the check and the card payment clear, which is the whole point of the report.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Change B1 to 15 January. The software bill and the second payroll now count as pending: cash position 20,082.05, operating below its limit by 476.15, payroll below by 6,960.00 (position -4,460.00), and B8 reads <em>Below limit: 2</em>. Move money before that payroll date.</li>
+    <li>Add Savings a second time on the Accounts tab and five bad moves: a date typed as text (<em>Jan 9th</em>), an account typed as <em>Operating</em>, an amount typed as <em>1.200,50</em>, a zero amount and the status <em>Clear</em>. Both Savings rows read <em>Duplicate account</em>, the moves read <em>Check date</em>, <em>Account not found</em>, <em>Check amount</em>, <em>Zero amount</em> and <em>Check status</em>, and the Savings interest also reads <em>Account not found</em> until the duplicate is fixed. B8 reads <em>Problem rows to fix: 8</em>, and none of those rows reach the totals.</li>
+    <li>Clear every row. B8 and A10 read <em>No accounts yet</em> and the totals are 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Cleared balance does not match the bank.</strong> An item marked Cleared has not cleared yet, or a bank fee or interest line is missing. Compare the Cleared column for that account with the bank's balance for the as-of date, then do a full <a href="bank-reconciliation-google-sheets.html">bank reconciliation</a> at month end.</li>
+    <li><strong>Old pending items.</strong> A check that is still pending after a few weeks may be lost or never cashed. Keep a list of <a href="outstanding-checks-list-google-sheets.html">outstanding checks</a> and follow them up.</li>
+    <li><strong>Transfers counted once.</strong> Enter both sides, or the total cash position is off by the transfer amount. <a href="match-transfers-between-accounts-google-sheets.html">Matching transfers between accounts</a> shows how to check them.</li>
+    <li><strong>Credit cards in the list.</strong> This report is for cash accounts. Treat a card payment as a pending payment out of the account that pays the card.</li>
+    <li><strong>#REF! in D, F or A10.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: look further ahead with <a href="13-week-cash-flow-forecast-google-sheets.html">a 13-week cash flow forecast</a>, and see how long the cash lasts with <a href="cash-runway-burn-rate-google-sheets.html">a cash runway and burn rate sheet</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="bank-reconciliation-google-sheets.html">How to Do a Monthly Bank Reconciliation in Google Sheets</a></li><li><a href="13-week-cash-flow-forecast-google-sheets.html">How to Build a 13-Week Cash Flow Forecast in Google Sheets</a></li><li><a href="outstanding-checks-list-google-sheets.html">How to Make an Outstanding Checks List in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="daily-cash-position-report-google-sheets.html">Guide: daily cash position</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
