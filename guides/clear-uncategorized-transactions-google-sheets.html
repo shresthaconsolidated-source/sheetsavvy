@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Clear Uncategorized Transactions (Ask My Accountant) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Work through the Uncategorized and Ask My Accountant lines in your books with Google Sheets: a suggested category per line from your own keyword rules or from how the same payee was categorized before, a flag when that payee went to two categories, and a grouped list of questions for the business owner so each payee is asked once. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/clear-uncategorized-transactions-google-sheets.html" />
+  <meta property="og:title" content="How to Clear Uncategorized Transactions (Ask My Accountant) in Google Sheets" />
+  <meta property="og:description" content="Suggest a category for every uncategorized line from keyword rules or past categories, flag payees with mixed history, and group what is left into one question per payee for the owner. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to clear uncategorized transactions (Ask My Accountant) in Google Sheets",
+  "description": "Paste the transactions with their current category on a Txns tab. A Check column marks blank, Uncategorized and Ask My Accountant lines, a Payee column cleans the description, and a Suggestion column proposes a category from a Rules tab or from how the same payee was categorized before. A Report tab counts what is left and lists questions for the owner grouped by payee.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Transactions",
+      "text": "Txns tab Date/Description/Amount/Category; E1 is a MAP Check column (Check date, Check amount, No description, Uncategorized, OK)."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Payee key",
+      "text": "F1 uppercases the description, drops digits and symbols and keeps the first three words, so ADOBE *CREATIVE CLD 4029357733 becomes ADOBE CREATIVE CLD."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Suggestion",
+      "text": "G1 checks the Rules tab first (Contains/Category, first match wins), then past categories for the same payee: Rule: X, Same as before: X, Check: n categories before or Ask owner."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Summary and questions",
+      "text": "Report A3:B11 counts uncategorized lines, money in and out, suggestions, mixed history, lines to ask about, the oldest line and problem lines; A13 groups the Ask owner lines by payee with count, total, first and last date."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the Ask My Accountant account?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A holding account that QuickBooks Online and many bookkeepers use for transactions nobody has identified yet; Uncategorized Income and Uncategorized Expense do the same job. It should be empty at month end. Anything left in it is missing from the right line of the profit and loss statement, so the report understates or overstates income and expenses."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Should I accept every suggested category?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. A suggestion is a starting point. Same as before is usually right for recurring payees such as software subscriptions. Check every Rule match whose keyword could hit other payees, and never accept a suggestion for a payee flagged Check: n categories before, such as a hardware store used for both repairs and supplies. Look at the receipt instead."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I ask the owner about unknown transactions without a long email?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ask once per payee, not once per line. The questions list in this sheet groups the lines by payee with the number of lines, the total and the date range, so two Zelle payments to the same person become one question. Start with the biggest totals, and turn each answer into a rule so the payee is not asked about again next month."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to clear uncategorized transactions (Ask My Accountant) in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> paste your transactions with their current category, mark every line that is blank, <em>Uncategorized</em> or <em>Ask My Accountant</em>, and for each one suggest a category: first from a short list of keyword rules, then from how the same payee was categorized before. Whatever has no suggestion goes on a questions list for the owner, grouped by payee so each one is asked once. In the sample, 10 uncategorized lines shrink to 3 questions: a 1,250.00 mobile deposit, two 600.00 Zelle payments to the same person and one Amazon order.</p>
+  </div>
+
+  <h2>1. Transactions</h2>
+  <p>On a tab named <code>Txns</code>, put <em>Date, Description, Amount, Category</em> in A1:D1 and paste the transactions for the period, money out negative. Include the lines that already have a category: they are the history the suggestions learn from. Sample (E and G show what the formulas return):</p>
+  <table>
+    <tr><th>Date</th><th>Description</th><th>Amount</th><th>Category</th><th>Check</th><th>Suggestion</th></tr>
+    <tr><td>2026-10-03</td><td>ADOBE *CREATIVE CLD 4029357733</td><td>-59.99</td><td>Software</td><td>OK</td><td></td></tr>
+    <tr><td>2026-10-07</td><td>SHELL OIL 57444</td><td>-48.20</td><td>Fuel</td><td>OK</td><td></td></tr>
+    <tr><td>2026-10-15</td><td>STRIPE TRANSFER ST-X1Y2</td><td>1,840.00</td><td>Sales</td><td>OK</td><td></td></tr>
+    <tr><td>2026-11-02</td><td>HOME DEPOT #4410</td><td>-212.37</td><td>Repairs and maintenance</td><td>OK</td><td></td></tr>
+    <tr><td>2026-11-05</td><td>ADOBE *CREATIVE CLD 4029357733</td><td>-59.99</td><td></td><td>Uncategorized</td><td>Same as before: Software</td></tr>
+    <tr><td>2026-11-09</td><td>SQ *BLUE BOTTLE COFFEE</td><td>-23.40</td><td></td><td>Uncategorized</td><td>Rule: Meals</td></tr>
+    <tr><td>2026-11-18</td><td>HOME DEPOT #0921</td><td>-88.10</td><td>Supplies</td><td>OK</td><td></td></tr>
+    <tr><td>2026-11-20</td><td>ZOOM.US 888-799-9666</td><td>-15.99</td><td>Software</td><td>OK</td><td></td></tr>
+    <tr><td>2026-11-22</td><td>HOME DEPOT #6120</td><td>-145.00</td><td>Ask My Accountant</td><td>Uncategorized</td><td>Check: 2 categories before</td></tr>
+    <tr><td>2026-12-01</td><td>ZELLE TO MARIA LOPEZ</td><td>-600.00</td><td></td><td>Uncategorized</td><td>Ask owner</td></tr>
+    <tr><td>2026-12-05</td><td>ADOBE *CREATIVE CLD 4029357733</td><td>-59.99</td><td>Uncategorized Expense</td><td>Uncategorized</td><td>Same as before: Software</td></tr>
+    <tr><td>2026-12-10</td><td>MOBILE DEPOSIT REF 88213</td><td>1,250.00</td><td>Uncategorized Income</td><td>Uncategorized</td><td>Ask owner</td></tr>
+    <tr><td>2026-12-15</td><td>ZELLE TO MARIA LOPEZ</td><td>-600.00</td><td></td><td>Uncategorized</td><td>Ask owner</td></tr>
+    <tr><td>2026-12-18</td><td>SHELL OIL 57444</td><td>-52.10</td><td></td><td>Uncategorized</td><td>Same as before: Fuel</td></tr>
+    <tr><td>2026-12-20</td><td>UBER *TRIP</td><td>-31.75</td><td></td><td>Uncategorized</td><td>Rule: Travel</td></tr>
+    <tr><td>2026-12-28</td><td>AMZN MKTP US*2K4</td><td>-64.18</td><td></td><td>Uncategorized</td><td>Ask owner</td></tr>
+  </table>
+  <p>E1 checks each row and marks a blank category, anything starting with <em>Uncategorized</em>, and <em>Ask My Accountant</em> as <em>Uncategorized</em>:</p>
+  <pre>E1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,LAMBDA(d,s,a,c,IF(AND(d=&quot;&quot;,s=&quot;&quot;,a=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(d)),&quot;Check date&quot;,IF(NOT(ISNUMBER(a)),&quot;Check amount&quot;,IF(s=&quot;&quot;,&quot;No description&quot;,IF(REGEXMATCH(c&amp;&quot;&quot;,&quot;(?i)^(|uncategorized.*|ask my accountant)$&quot;),&quot;Uncategorized&quot;,&quot;OK&quot;)))))))}</pre>
+
+  <h2>2. Payee key</h2>
+  <p>Bank descriptions carry store numbers, card references and phone numbers that change from line to line. F1 uppercases the description, replaces everything that is not a letter with a space and keeps the first three words, so all three Adobe lines get the same key <em>ADOBE CREATIVE CLD</em> and the Home Depot lines get <em>HOME DEPOT</em>:</p>
+  <pre>F1 ={&quot;Payee&quot;;MAP(B2:B,LAMBDA(s,IF(s=&quot;&quot;,&quot;&quot;,IFERROR(REGEXEXTRACT(TRIM(REGEXREPLACE(UPPER(s),&quot;[^A-Z ]+&quot;,&quot; &quot;)),&quot;^\S+(?:\s+\S+){0,2}&quot;),&quot;&quot;))))}</pre>
+
+  <h2>3. Rules and suggestions</h2>
+  <p>On a tab named <code>Rules</code>, put <em>Contains, Category</em> in A1:B1 and one keyword per row. The first keyword found anywhere in the description wins, so put specific keywords above general ones:</p>
+  <table>
+    <tr><th>Contains</th><th>Category</th></tr>
+    <tr><td>COFFEE</td><td>Meals</td></tr>
+    <tr><td>UBER</td><td>Travel</td></tr>
+    <tr><td>STRIPE TRANSFER</td><td>Sales</td></tr>
+  </table>
+  <p>Then in Txns G1:</p>
+  <pre>G1 ={&quot;Suggestion&quot;;MAP(B2:B,E2:E,F2:F,LAMBDA(s,e,k,IF(e&lt;&gt;&quot;Uncategorized&quot;,&quot;&quot;,LET(r,IFERROR(INDEX(FILTER(Rules!B2:B,Rules!A2:A&lt;&gt;&quot;&quot;,ISNUMBER(SEARCH(Rules!A2:A,s))),1),&quot;&quot;),n,IF(COUNTIFS(F2:F,k,E2:E,&quot;OK&quot;)=0,0,COUNTUNIQUE(FILTER(D2:D,F2:F=k,E2:E=&quot;OK&quot;))),IF(r&lt;&gt;&quot;&quot;,&quot;Rule: &quot;&amp;r,IF(n=0,&quot;Ask owner&quot;,IF(n&gt;1,&quot;Check: &quot;&amp;n&amp;&quot; categories before&quot;,&quot;Same as before: &quot;&amp;IFERROR(INDEX(FILTER(D2:D,F2:F=k,E2:E=&quot;OK&quot;),1),&quot;&quot;))))))))}</pre>
+  <ul>
+    <li><strong>Rule: X</strong>: a keyword on the Rules tab matched. Rules beat history.</li>
+    <li><strong>Same as before: X</strong>: lines with the same payee key were categorized as X before, and always as X.</li>
+    <li><strong>Check: n categories before</strong>: the same payee went to different categories (Home Depot was Repairs once and Supplies once). Look at the receipt; do not guess.</li>
+    <li><strong>Ask owner</strong>: no rule and no history. These go on the questions list.</li>
+  </ul>
+  <p>Accept a suggestion by typing the category into column D. The line turns OK, and it becomes history for the next lines: answer one Zelle payment as <em>Contract labor</em> and the other one changes to <em>Same as before: Contract labor</em>.</p>
+
+  <h2>4. Summary</h2>
+  <p>On a tab named <code>Report</code>, put <em>Report date</em> in A1 and the period end in B1 (31 December 2026 here). Labels in A3:A11, formulas in B3:B11:</p>
+  <pre>B3 Uncategorized lines:      =COUNTIF(Txns!E2:E,&quot;Uncategorized&quot;)
+B4 Money in, uncategorized:  =SUMIFS(Txns!C2:C,Txns!E2:E,&quot;Uncategorized&quot;,Txns!C2:C,&quot;&gt;0&quot;)
+B5 Money out, uncategorized: =-SUMIFS(Txns!C2:C,Txns!E2:E,&quot;Uncategorized&quot;,Txns!C2:C,&quot;&lt;0&quot;)
+B6 Rule suggestions:         =COUNTIF(Txns!G2:G,&quot;Rule:*&quot;)
+B7 Same as before:           =COUNTIF(Txns!G2:G,&quot;Same as before:*&quot;)
+B8 Mixed history:            =COUNTIF(Txns!G2:G,&quot;Check:*&quot;)
+B9 Ask the owner:            =COUNTIF(Txns!G2:G,&quot;Ask owner&quot;)
+B10 Oldest uncategorized:     =IF(COUNTIF(Txns!E2:E,&quot;Uncategorized&quot;)=0,&quot;None&quot;,TEXT(MINIFS(Txns!A2:A,Txns!E2:E,&quot;Uncategorized&quot;),&quot;yyyy-mm-dd&quot;)&amp;&quot; (&quot;&amp;(Report!$B$1-MINIFS(Txns!A2:A,Txns!E2:E,&quot;Uncategorized&quot;))&amp;&quot; days)&quot;)
+B11 Problem lines:            =SUMPRODUCT((Txns!E2:E&lt;&gt;&quot;&quot;)*(Txns!E2:E&lt;&gt;&quot;OK&quot;)*(Txns!E2:E&lt;&gt;&quot;Uncategorized&quot;))</pre>
+  <p>With the sample data: 10 uncategorized lines, 1,250.00 in and 1,636.41 out, 2 rule suggestions, 3 same as before, 1 mixed history, 4 lines to ask the owner about, the oldest from 2026-11-05 (56 days), 0 problem lines.</p>
+
+  <h2>5. Questions for the owner</h2>
+  <p>In A13, the Ask owner lines grouped by payee, biggest amount first:</p>
+  <pre>A13 =IF(COUNTIF(Txns!G2:G,&quot;Ask owner&quot;)=0,&quot;Nothing to ask&quot;,LET(u,UNIQUE(FILTER(Txns!F2:F,Txns!G2:G=&quot;Ask owner&quot;)),t,MAP(u,LAMBDA(x,SUMIFS(Txns!C2:C,Txns!F2:F,x,Txns!G2:G,&quot;Ask owner&quot;))),VSTACK({&quot;Payee&quot;,&quot;Lines&quot;,&quot;Total&quot;,&quot;First&quot;,&quot;Last&quot;,&quot;Example&quot;},SORT(HSTACK(u,MAP(u,LAMBDA(x,COUNTIFS(Txns!F2:F,x,Txns!G2:G,&quot;Ask owner&quot;))),t,MAP(u,LAMBDA(x,TEXT(MINIFS(Txns!A2:A,Txns!F2:F,x,Txns!G2:G,&quot;Ask owner&quot;),&quot;yyyy-mm-dd&quot;))),MAP(u,LAMBDA(x,TEXT(MAXIFS(Txns!A2:A,Txns!F2:F,x,Txns!G2:G,&quot;Ask owner&quot;),&quot;yyyy-mm-dd&quot;))),MAP(u,LAMBDA(x,INDEX(FILTER(Txns!B2:B,Txns!F2:F=x,Txns!G2:G=&quot;Ask owner&quot;),1)))),ABS(t),FALSE))))</pre>
+  <table>
+    <tr><th>Payee</th><th>Lines</th><th>Total</th><th>First</th><th>Last</th><th>Example</th></tr>
+    <tr><td>MOBILE DEPOSIT REF</td><td>1</td><td>1,250.00</td><td>2026-12-10</td><td>2026-12-10</td><td>MOBILE DEPOSIT REF 88213</td></tr>
+    <tr><td>ZELLE TO MARIA</td><td>2</td><td>-1,200.00</td><td>2026-12-01</td><td>2026-12-15</td><td>ZELLE TO MARIA LOPEZ</td></tr>
+    <tr><td>AMZN MKTP US</td><td>1</td><td>-64.18</td><td>2026-12-28</td><td>2026-12-28</td><td>AMZN MKTP US*2K4</td></tr>
+  </table>
+  <p>Three questions cover four lines: what was the 1,250.00 mobile deposit on 10 December (a customer payment, a loan, money the owner put in?), who is Maria Lopez and what were the two 600.00 payments for, and what was the 64.18 Amazon order. When an answer is likely to repeat, add it as a rule so next month's list is shorter.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type <em>Contract labor</em> into D for the 1 December Zelle line. The 15 December line reads <em>Same as before: Contract labor</em>; ask-the-owner lines drop to 2 and the Zelle row leaves the questions list.</li>
+    <li>Add the rule <em>AMZN → Office supplies</em>. The Amazon line reads <em>Rule: Office supplies</em>, rule suggestions go to 3 and the questions list has 2 payees.</li>
+    <li>Type the Amazon date as text (<em>28.12.2026</em>) and the Uber amount as <em>31,75x</em>. They read <em>Check date</em> and <em>Check amount</em>, uncategorized lines drop to 8, and problem lines shows 2 so you know the counts are incomplete.</li>
+    <li>Fill every category. Uncategorized lines 0, oldest <em>None</em>, and A13 reads <em>Nothing to ask</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>A rule catches the wrong payee.</strong> A short keyword such as <em>SQ</em> matches every Square purchase and words like <em>SQUARE FEET</em>. Use longer keywords and keep the specific ones higher on the list.</li>
+    <li><strong>Two different payees share a key.</strong> The first three words can be the same for two businesses (<em>PAYPAL INST XFER</em> for many sellers). Change those rows' keys by hand or add a rule with a longer keyword.</li>
+    <li><strong>Transfers between your own accounts.</strong> They are not income or expense. Match them first with <a href="match-transfers-between-accounts-google-sheets.html">a transfer matching sheet</a> so they do not reach the owner as questions.</li>
+    <li><strong>Dates show as numbers like 46366.</strong> Format the column as a date.</li>
+    <li><strong>#REF! in E, F, G or A13.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: set up permanent keyword rules with <a href="auto-categorize-bank-transactions-google-sheets.html">automatic bank transaction categories</a>, fix the raw export first with <a href="clean-up-bank-csv-export-google-sheets.html">a bank CSV clean-up</a>, and close the month with <a href="month-end-close-checklist-google-sheets.html">a month-end close checklist</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="auto-categorize-bank-transactions-google-sheets.html">How to Auto-Categorize Bank Transactions in Google Sheets (Keyword Rules)</a></li><li><a href="clean-up-bank-csv-export-google-sheets.html">How to Clean Up a Bank CSV Export in Google Sheets</a></li><li><a href="month-end-close-checklist-google-sheets.html">How to Build a Month-End Close Checklist in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="clear-uncategorized-transactions-google-sheets.html">Guide: uncategorized transactions</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
