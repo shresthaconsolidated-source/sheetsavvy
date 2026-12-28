@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Do a Three-Way Match (PO, Receipt, Bill) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Check every vendor bill against its purchase order and what was actually received in Google Sheets: Match, Price over PO, Billed more than received or ordered, the amount to hold, the difference to raise with the vendor, and goods received but not billed yet. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/three-way-match-po-receipt-bill-google-sheets.html" />
+  <meta property="og:title" content="How to Do a Three-Way Match (PO, Receipt, Bill) in Google Sheets" />
+  <meta property="og:description" content="Check each vendor bill against the purchase order and what arrived: Match, Price over PO, Billed more than received, amount to hold and goods received but not billed. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to do a three-way match (PO, receipt, bill) in Google Sheets",
+  "description": "Keep purchase order lines on a POs tab, goods received on a Receipts tab and vendor bill lines on a Bills tab. A Check column catches bad dates, unknown POs, items not on the PO, vendor mismatches and duplicate bills; a Result column compares each bill line with the PO price (within a tolerance) and with the quantity received and ordered so far; a Report tab totals what is ready to pay, what is on hold, the difference to raise with vendors, and goods received but not billed yet.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "POs",
+      "text": "POs tab PO/Vendor/Item/Qty ordered/Unit price, one row per PO line."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Receipts",
+      "text": "Receipts tab Date/PO/Item/Qty received, one row per delivery (partial deliveries are separate rows)."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Bills",
+      "text": "Bills tab Bill date/Vendor/Bill no/PO/Item/Qty/Unit price; H is a MAP Check column (Check date, No PO number, PO not found, Item not on PO, Vendor differs from PO, Check qty, Check price, Possible duplicate)."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Match",
+      "text": "I compares each OK line with the PO price times (1 + tolerance in Report!B1), then cumulative billed quantity with received and ordered: Match, Price over PO by X/unit, Billed N more than received, Billed N more than ordered. J is the line amount and K the difference to raise."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Report",
+      "text": "Report B3:B9 show bill lines, billed, ready to pay, lines and amount on hold, difference, and received not billed; A11 lists every PO line with ordered, received, billed, still to receive, received not billed, its value and a status."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is a three-way match?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Before paying a vendor bill you compare three documents: the purchase order (what you agreed to buy and at what price), the receiving record (what actually arrived) and the bill (what the vendor is charging). You pay only when all three agree. It stops you paying for goods that never arrived, paying twice, or paying a higher price than agreed."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What price tolerance should I use?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Many small businesses use 0% to 2%. A small tolerance stops cents of rounding or a small freight surcharge from holding up a bill; anything above it should be checked with the vendor. Put the rate in Report!B1 as a percentage; at 5% the sample toner bill (92.00 against a PO price of 89.00, 3.4% over) becomes a Match."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does received but not billed matter?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Goods that arrived before month end but have no bill yet are still a cost of that month and money you owe. The Value not billed column gives the amount to record as an accrued expense, so the month's profit and your payables are not understated."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to do a three-way match (PO, receipt, bill) in Google Sheets</h1>
+  <p class="muted">Updated 28 December 2026 · 7-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep three lists: purchase order lines, deliveries received, and vendor bill lines, all keyed by PO number and item. For each bill line, compare the billed price with the PO price (allowing a small tolerance) and the quantity billed so far with the quantity received and ordered. Pay only the lines that read <em>Match</em>. With the sample data, 5,644.50 is billed, 1,937.50 is ready to pay, 3,707.00 is on hold, 1,510.50 needs to be raised with vendors, and 400.00 of boxes arrived with no bill yet.</p>
+  </div>
+
+  <h2>1. Purchase orders</h2>
+  <p>On a tab named <code>POs</code>, put <em>PO, Vendor, Item, Qty ordered, Unit price</em> in A1:E1, one row per PO line. Use each PO and item pair only once.</p>
+  <table>
+    <tr><th>PO</th><th>Vendor</th><th>Item</th><th>Qty ordered</th><th>Unit price</th></tr>
+    <tr><td>PO-101</td><td>Northwind Supply</td><td>Copy paper</td><td>40</td><td>32.50</td></tr>
+    <tr><td>PO-101</td><td>Northwind Supply</td><td>Toner</td><td>6</td><td>89.00</td></tr>
+    <tr><td>PO-102</td><td>Bayside Lumber</td><td>2x4 stud</td><td>200</td><td>4.25</td></tr>
+    <tr><td>PO-103</td><td>Clearline Glass</td><td>Display case</td><td>2</td><td>1,450.00</td></tr>
+    <tr><td>PO-104</td><td>Northwind Supply</td><td>Shipping boxes</td><td>500</td><td>0.80</td></tr>
+  </table>
+
+  <h2>2. Receipts</h2>
+  <p>On a tab named <code>Receipts</code>, put <em>Date, PO, Item, Qty received</em> in A1:D1, one row per delivery. A partial delivery is just another row (PO-102 arrived in two loads).</p>
+  <table>
+    <tr><th>Date</th><th>PO</th><th>Item</th><th>Qty received</th></tr>
+    <tr><td>2026-12-02</td><td>PO-101</td><td>Copy paper</td><td>40</td></tr>
+    <tr><td>2026-12-02</td><td>PO-101</td><td>Toner</td><td>6</td></tr>
+    <tr><td>2026-12-05</td><td>PO-102</td><td>2x4 stud</td><td>150</td></tr>
+    <tr><td>2026-12-12</td><td>PO-102</td><td>2x4 stud</td><td>50</td></tr>
+    <tr><td>2026-12-15</td><td>PO-103</td><td>Display case</td><td>1</td></tr>
+    <tr><td>2026-12-18</td><td>PO-104</td><td>Shipping boxes</td><td>500</td></tr>
+  </table>
+
+  <h2>3. Bills and checks</h2>
+  <p>On a tab named <code>Bills</code>, put <em>Bill date, Vendor, Bill no, PO, Item, Qty, Unit price</em> in A1:G1, one row per bill line:</p>
+  <table>
+    <tr><th>Bill date</th><th>Vendor</th><th>Bill no</th><th>PO</th><th>Item</th><th>Qty</th><th>Unit price</th></tr>
+    <tr><td>2026-12-04</td><td>Northwind Supply</td><td>NW-7781</td><td>PO-101</td><td>Copy paper</td><td>40</td><td>32.50</td></tr>
+    <tr><td>2026-12-04</td><td>Northwind Supply</td><td>NW-7781</td><td>PO-101</td><td>Toner</td><td>6</td><td>92.00</td></tr>
+    <tr><td>2026-12-08</td><td>Bayside Lumber</td><td>BL-2210</td><td>PO-102</td><td>2x4 stud</td><td>150</td><td>4.25</td></tr>
+    <tr><td>2026-12-14</td><td>Bayside Lumber</td><td>BL-2245</td><td>PO-102</td><td>2x4 stud</td><td>60</td><td>4.25</td></tr>
+    <tr><td>2026-12-16</td><td>Clearline Glass</td><td>CG-509</td><td>PO-103</td><td>Display case</td><td>2</td><td>1,450.00</td></tr>
+  </table>
+
+  <p>H1 checks each line before it is matched:</p>
+  <pre>H1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,F2:F,G2:G,LAMBDA(d,v,n,p,it,q,u,IF(AND(d=&quot;&quot;,v=&quot;&quot;,p=&quot;&quot;,it=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(d)),&quot;Check date&quot;,IF(p=&quot;&quot;,&quot;No PO number&quot;,IF(COUNTIF(POs!A2:A,p)=0,&quot;PO not found&quot;,IF(COUNTIFS(POs!A2:A,p,POs!C2:C,it)=0,&quot;Item not on PO&quot;,IF(XLOOKUP(p,POs!A2:A,POs!B2:B)&lt;&gt;v,&quot;Vendor differs from PO&quot;,IF(OR(NOT(ISNUMBER(q)),q&lt;=0),&quot;Check qty&quot;,IF(NOT(ISNUMBER(u)),&quot;Check price&quot;,IF(COUNTIFS(B2:B,v,C2:C,n,E2:E,it)&gt;1,&quot;Possible duplicate&quot;,&quot;OK&quot;)))))))))))}</pre>
+  <p><em>Possible duplicate</em> flags both copies when the same vendor, bill number and item appear twice, so neither gets paid until you delete one.</p>
+
+  <h2>4. Match each line</h2>
+  <p>On a tab named <code>Report</code>, put <em>Price tolerance</em> in A1 and 2% in B1. Then in Bills I1:</p>
+  <pre>I1 ={&quot;Result&quot;;MAP(SEQUENCE(ROWS(A2:A)),LAMBDA(i,LET(c,INDEX(H2:H,i),IF(c=&quot;&quot;,&quot;&quot;,IF(c&lt;&gt;&quot;OK&quot;,c,LET(p,INDEX(D2:D,i),it,INDEX(E2:E,i),q,INDEX(F2:F,i),u,INDEX(G2:G,i),po,SUMIFS(POs!E2:E,POs!A2:A,p,POs!C2:C,it),ord,SUMIFS(POs!D2:D,POs!A2:A,p,POs!C2:C,it),rec,SUMIFS(Receipts!D2:D,Receipts!B2:B,p,Receipts!C2:C,it),cum,SUMIFS(INDEX(F2:F,1):INDEX(F2:F,i),INDEX(D2:D,1):INDEX(D2:D,i),p,INDEX(E2:E,1):INDEX(E2:E,i),it,INDEX(H2:H,1):INDEX(H2:H,i),&quot;OK&quot;),IF(u&gt;po*(1+Report!$B$1),&quot;Price over PO by &quot;&amp;TEXT(u-po,&quot;#,##0.00&quot;)&amp;&quot;/unit&quot;,IF(cum&gt;rec,&quot;Billed &quot;&amp;MIN(q,cum-rec)&amp;&quot; more than received&quot;,IF(cum&gt;ord,&quot;Billed &quot;&amp;MIN(q,cum-ord)&amp;&quot; more than ordered&quot;,&quot;Match&quot;)))))))))}</pre>
+  <p>The price test comes first. Quantity is tested on a running total: the billed quantity on this line plus earlier OK lines for the same PO and item, against everything received and ordered. That is how the second Bayside bill is caught: 150 + 60 = 210 billed against 200 received.</p>
+  <p>J1 is the line amount and K1 the money at issue (the price difference times quantity, the over-billed quantity times price, or the whole line for a problem line):</p>
+  <pre>J1 ={&quot;Amount&quot;;MAP(F2:F,G2:G,H2:H,LAMBDA(q,u,c,IF(c=&quot;&quot;,&quot;&quot;,IF(AND(ISNUMBER(q),ISNUMBER(u)),ROUND(q*u,2),&quot;&quot;))))}
+K1 ={&quot;Difference&quot;;MAP(SEQUENCE(ROWS(A2:A)),LAMBDA(i,LET(r,INDEX(I2:I,i),q,INDEX(F2:F,i),u,INDEX(G2:G,i),IF(OR(r=&quot;&quot;,r=&quot;Match&quot;),&quot;&quot;,IF(INDEX(H2:H,i)&lt;&gt;&quot;OK&quot;,INDEX(J2:J,i),LET(p,INDEX(D2:D,i),it,INDEX(E2:E,i),po,SUMIFS(POs!E2:E,POs!A2:A,p,POs!C2:C,it),IF(LEFT(r,5)=&quot;Price&quot;,ROUND((u-po)*q,2),ROUND(VALUE(REGEXEXTRACT(r,&quot;^Billed ([0-9.]+)&quot;))*u,2))))))))}</pre>
+  <table>
+    <tr><th>Bill no</th><th>Item</th><th>Check</th><th>Result</th><th>Amount</th><th>Difference</th></tr>
+    <tr><td>NW-7781</td><td>Copy paper</td><td>OK</td><td>Match</td><td>1,300.00</td><td></td></tr>
+    <tr><td>NW-7781</td><td>Toner</td><td>OK</td><td>Price over PO by 3.00/unit</td><td>552.00</td><td>18.00</td></tr>
+    <tr><td>BL-2210</td><td>2x4 stud</td><td>OK</td><td>Match</td><td>637.50</td><td></td></tr>
+    <tr><td>BL-2245</td><td>2x4 stud</td><td>OK</td><td>Billed 10 more than received</td><td>255.00</td><td>42.50</td></tr>
+    <tr><td>CG-509</td><td>Display case</td><td>OK</td><td>Billed 1 more than received</td><td>2,900.00</td><td>1,450.00</td></tr>
+  </table>
+
+  <h2>5. Summary</h2>
+  <p>Labels in A3:A9, formulas in B3:B9 (B9 adds up the PO status table in step 6):</p>
+  <pre>B3 Bill lines:                       =SUMPRODUCT((Bills!H2:H&lt;&gt;&quot;&quot;)*1)
+B4 Billed total:                     =SUM(Bills!J2:J)
+B5 Ready to pay:                     =SUMIFS(Bills!J2:J,Bills!I2:I,&quot;Match&quot;)
+B6 Lines on hold:                    =SUMPRODUCT((Bills!I2:I&lt;&gt;&quot;&quot;)*(Bills!I2:I&lt;&gt;&quot;Match&quot;))
+B7 Amount on hold:                   =B4-B5
+B8 Difference to raise with vendors: =SUM(Bills!K2:K)
+B9 Received, not billed yet:         =SUM(IFERROR(FILTER(I12:I,ISNUMBER(I12:I)),0))</pre>
+  <p>With the sample data: 5 lines, billed 5,644.50, ready to pay 1,937.50, 3 lines on hold, 3,707.00 on hold, 1,510.50 to raise with vendors (18.00 toner price + 42.50 for 10 extra studs + 1,450.00 for the display case that hasn't arrived), and 400.00 received but not billed.</p>
+
+  <h2>6. Status of every PO line</h2>
+  <p>In A11 (keep A11:J empty below it):</p>
+  <pre>A11 =LET(p,FILTER(POs!A2:A,POs!A2:A&lt;&gt;&quot;&quot;),v,FILTER(POs!B2:B,POs!A2:A&lt;&gt;&quot;&quot;),it,FILTER(POs!C2:C,POs!A2:A&lt;&gt;&quot;&quot;),o,FILTER(POs!D2:D,POs!A2:A&lt;&gt;&quot;&quot;),pr,FILTER(POs!E2:E,POs!A2:A&lt;&gt;&quot;&quot;),r,MAP(p,it,LAMBDA(a,b,SUMIFS(Receipts!D2:D,Receipts!B2:B,a,Receipts!C2:C,b))),bl,MAP(p,it,LAMBDA(a,b,SUMIFS(Bills!F2:F,Bills!D2:D,a,Bills!E2:E,b,Bills!H2:H,&quot;OK&quot;))),ow,MAP(o,r,LAMBDA(x,y,MAX(0,x-y))),rn,MAP(r,bl,LAMBDA(x,y,MAX(0,x-y))),val,MAP(rn,pr,LAMBDA(x,y,ROUND(x*y,2))),st,MAP(o,r,bl,LAMBDA(x,y,z,IF(z&gt;x,&quot;Billed over PO&quot;,IF(z&gt;y,&quot;Billed ahead of goods&quot;,IF(y&gt;z,&quot;Waiting for bill&quot;,IF(y&lt;x,&quot;Waiting for goods&quot;,&quot;Closed&quot;)))))),VSTACK({&quot;PO&quot;,&quot;Vendor&quot;,&quot;Item&quot;,&quot;Ordered&quot;,&quot;Received&quot;,&quot;Billed&quot;,&quot;Still to receive&quot;,&quot;Received not billed&quot;,&quot;Value not billed&quot;,&quot;Status&quot;},HSTACK(p,v,it,o,r,bl,ow,rn,val,st)))</pre>
+  <table>
+    <tr><th>PO</th><th>Vendor</th><th>Item</th><th>Ordered</th><th>Received</th><th>Billed</th><th>Still to receive</th><th>Received not billed</th><th>Value not billed</th><th>Status</th></tr>
+    <tr><td>PO-101</td><td>Northwind Supply</td><td>Copy paper</td><td>40</td><td>40</td><td>40</td><td>0</td><td>0</td><td>0.00</td><td>Closed</td></tr>
+    <tr><td>PO-101</td><td>Northwind Supply</td><td>Toner</td><td>6</td><td>6</td><td>6</td><td>0</td><td>0</td><td>0.00</td><td>Closed</td></tr>
+    <tr><td>PO-102</td><td>Bayside Lumber</td><td>2x4 stud</td><td>200</td><td>200</td><td>210</td><td>0</td><td>0</td><td>0.00</td><td>Billed over PO</td></tr>
+    <tr><td>PO-103</td><td>Clearline Glass</td><td>Display case</td><td>2</td><td>1</td><td>2</td><td>1</td><td>0</td><td>0.00</td><td>Billed ahead of goods</td></tr>
+    <tr><td>PO-104</td><td>Northwind Supply</td><td>Shipping boxes</td><td>500</td><td>500</td><td>0</td><td>0</td><td>500</td><td>400.00</td><td>Waiting for bill</td></tr>
+  </table>
+
+  <p>The <em>Value not billed</em> column is the figure your bookkeeper records as an accrued expense at month end: the boxes are in the stockroom and owed for, even though Northwind hasn't billed them yet. Only lines that pass the Check column count as billed, so a duplicate or a typo can't make a PO look closed.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Set the tolerance to 5%. The toner line (92.00 against 89.00, 3.4% over) becomes a <em>Match</em>; ready to pay rises to 2,489.50.</li>
+    <li>Enter the copy paper line twice. Both copies read <em>Possible duplicate</em>, ready to pay drops to 637.50, and the copy paper PO goes back to <em>Waiting for bill</em> with 1,300.00 not billed.</li>
+    <li>Type <em>2x4 studs</em> on the first Bayside bill. It reads <em>Item not on PO</em>; the second bill (60) is now inside the 200 received and reads <em>Match</em>, and the PO shows 140 received not billed (595.00).</li>
+    <li>Type <em>Clear Line Glass</em> as the vendor on CG-509. It reads <em>Vendor differs from PO</em> and the whole 2,900.00 goes on hold.</li>
+    <li>Type an impossible date (04/31/2026). The line reads <em>Check date</em>.</li>
+    <li>Add Northwind's bill for 500 boxes at 0.80. It reads <em>Match</em>, PO-104 becomes <em>Closed</em>, and received not billed drops to 0.00.</li>
+    <li>Log the second display case as received. CG-509 turns into a <em>Match</em>, PO-103 is <em>Closed</em>, and the difference to raise drops to 60.50.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Item names that don't match.</strong> <em>Toner</em> on the PO and <em>Toner cartridge</em> on the bill will never match. Use a dropdown from the POs item list on the Receipts and Bills tabs, or use the vendor's item code.</li>
+    <li><strong>Freight or a fuel surcharge on the bill.</strong> Add it as its own PO line if you agreed to it; otherwise it reads <em>Item not on PO</em>, which is the right question to ask.</li>
+    <li><strong>Credit notes.</strong> A negative quantity reads <em>Check qty</em>. Enter vendor credits on a separate list and net them when you pay.</li>
+    <li><strong>Bills entered out of order.</strong> The running total follows row order, so sort the Bills tab by bill date to get the over-billed flag on the later bill.</li>
+    <li><strong>#REF! in a formula cell.</strong> Something is typed in the range it spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: keep the approved bills on <a href="bills-to-pay-tracker-google-sheets.html">a bills-to-pay tracker</a>, see what you owe by age with <a href="accounts-payable-aging-report-google-sheets.html">an accounts payable aging report</a>, and record received-not-billed goods with <a href="accrued-expenses-schedule-google-sheets.html">an accrued expenses schedule</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="vendor-statement-reconciliation-google-sheets.html">How to Reconcile a Vendor Statement in Google Sheets</a></li><li><a href="bills-to-pay-tracker-google-sheets.html">How to Track Bills to Pay in Google Sheets (Accounts Payable)</a></li><li><a href="inventory-tracker-google-sheets.html">How to Track Inventory in Google Sheets (with Reorder Flags)</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="vendor-statement-reconciliation-google-sheets.html">Guide: vendor statement reconciliation</a> · <a href="three-way-match-po-receipt-bill-google-sheets.html">Guide: three-way match</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
