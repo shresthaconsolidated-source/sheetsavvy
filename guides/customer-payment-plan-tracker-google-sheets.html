@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Customer Payment Plans (Installments) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Track customer payment plans and installment agreements in Google Sheets: installment amount, paid to date, amount due so far, how far behind each customer is, next due date and a chase list sorted by days late. Row checks catch bad plans, unknown plan numbers and duplicate payments. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/customer-payment-plan-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Customer Payment Plans (Installments) in Google Sheets" />
+  <meta property="og:description" content="Who is behind on their payment plan, by how much and since when: 2 plans behind by 966.67, oldest since 10 Oct. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to track customer payment plans (installments) in Google Sheets",
+  "description": "List each payment plan with first due date, total, number of installments and months between them, log payments against the plan number, set an as-of date, and let formulas check every row, work out what is due so far, how far behind each customer is and since when, and build a chase list.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Plans", "text": "Plans tab Plan no/Customer/First due/Total/Installments/Months between with a G1 MAP Check (No plan number, No customer, Check first due date, Check total, Check installments, Check months between, Duplicate plan), then H1 Installment, I1 Paid, J1 Due so far, K1 Behind, L1 Next due, M1 Status."},
+    {"@type": "HowToStep", "name": "Payments", "text": "Payments tab Date/Plan no/Amount/Ref with an E1 MAP Check (Check date, No plan number, Unknown plan, Check amount, Possible duplicate)."},
+    {"@type": "HowToStep", "name": "Report and chase list", "text": "Report B1 as-of date, B2:B9 plans, total, paid, still owed, behind, plans behind, problem rows and status; A11 LET + FILTER chase list sorted by days late."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How do I track a customer payment plan in a spreadsheet?", "acceptedAnswer": {"@type": "Answer", "text": "Put each plan on one row (customer, first due date, total, number of installments, months between them) and log every payment on a separate tab against the plan number. Formulas then compare what has been paid with what was due by today and show who is behind and since when."}},
+    {"@type": "Question", "name": "What if the total doesn't divide evenly into installments?", "acceptedAnswer": {"@type": "Answer", "text": "Each installment is rounded to the cent and the last one takes the difference. 1,000 over 3 is 333.33, 333.33 and 333.34; once all three are due, the full 1,000 is due."}},
+    {"@type": "Question", "name": "How do I record a payment plan in the books?", "acceptedAnswer": {"@type": "Answer", "text": "The sale is invoiced once for the full amount, so the balance sits in accounts receivable. Each installment is recorded as a customer payment against that invoice. The tracker is for chasing; it doesn't replace the invoice."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track customer payment plans (installments) in Google Sheets</h1>
+  <p class="muted">Updated 30 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> put each payment plan on one row of a <code>Plans</code> tab (customer, first due date, total, number of installments, months between them) and log every payment on a <code>Payments</code> tab against the plan number. Type an as-of date on a <code>Report</code> tab. Formulas check every row, work out the installment, what has been paid, what was due by the as-of date, how far behind each customer is and since when, and list who to chase first. With the sample data, as of 31 December, 2 of 5 plans are behind by 966.67, the oldest unpaid installment from 10 October.</p>
+  </div>
+
+  <h2>1. The plans</h2>
+  <p>On a tab named <code>Plans</code>, put <em>Plan no, Customer, First due, Total, Installments, Months between</em> in A1:F1. Months between is 1 for monthly, 3 for quarterly. Sample (a design studio that lets clients pay in parts):</p>
+  <table>
+    <tr><th>Plan no</th><th>Customer</th><th>First due</th><th>Total</th><th>Installments</th><th>Months between</th></tr>
+    <tr><td>P-101</td><td>Lakeview Dental</td><td>15 Aug 2026</td><td>3,000.00</td><td>6</td><td>1</td></tr>
+    <tr><td>P-102</td><td>Brookside Yoga</td><td>1 Oct 2026</td><td>1,200.00</td><td>4</td><td>1</td></tr>
+    <tr><td>P-103</td><td>Harper Law</td><td>30 Sep 2026</td><td>2,000.00</td><td>2</td><td>3</td></tr>
+    <tr><td>P-104</td><td>Ortiz Studio</td><td>15 Jan 2027</td><td>900.00</td><td>3</td><td>1</td></tr>
+    <tr><td>P-105</td><td>Greenleaf Vet</td><td>10 Sep 2026</td><td>1,000.00</td><td>3</td><td>1</td></tr>
+  </table>
+
+  <h2>2. The payments</h2>
+  <p>On a tab named <code>Payments</code>, put <em>Date, Plan no, Amount, Ref</em> in A1:D1 and log each payment as it lands in the bank. Sample: P-101 paid 500.00 on 15 Aug, 15 Sep, 15 Oct, 14 Nov and 15 Dec; P-102 paid 300.00 on 1 Oct and 3 Nov; P-103 paid 1,000.00 on 30 Sep and 29 Dec; P-105 paid 333.33 on 10 Sep. E1 checks each payment (only OK payments count):</p>
+  <pre>E1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,LAMBDA(a,b,c,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(b=&quot;&quot;,&quot;No plan number&quot;,IF(COUNTIF(Plans!A2:A,b)=0,&quot;Unknown plan&quot;,IF(NOT(ISNUMBER(c)),&quot;Check amount&quot;,IF(c&lt;=0,&quot;Check amount&quot;,IF(COUNTIFS(A2:A,a,B2:B,b,C2:C,c)&gt;1,&quot;Possible duplicate&quot;,&quot;OK&quot;)))))))))}</pre>
+
+  <h2>3. Where each plan stands</h2>
+  <p>Make a tab named <code>Report</code> and type the as-of date (31 Dec 2026) in B1. Then on <code>Plans</code>, G1 checks every row and H1:M1 do the work. Format L as a date.</p>
+  <pre>G1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,F2:F,LAMBDA(a,b,c,d,e,f,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;),&quot;&quot;,IF(a=&quot;&quot;,&quot;No plan number&quot;,IF(b=&quot;&quot;,&quot;No customer&quot;,IF(NOT(ISNUMBER(c)),&quot;Check first due date&quot;,IF(NOT(ISNUMBER(d)),&quot;Check total&quot;,IF(d&lt;=0,&quot;Check total&quot;,IF(NOT(ISNUMBER(e)),&quot;Check installments&quot;,IF(OR(e&lt;1,e&lt;&gt;INT(e)),&quot;Check installments&quot;,IF(NOT(ISNUMBER(f)),&quot;Check months between&quot;,IF(OR(f&lt;1,f&gt;12,f&lt;&gt;INT(f)),&quot;Check months between&quot;,IF(COUNTIF(A2:A,a)&gt;1,&quot;Duplicate plan&quot;,&quot;OK&quot;)))))))))))))}
+H1 ={&quot;Installment&quot;;MAP(D2:D,E2:E,G2:G,LAMBDA(d,e,g,IF(g&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(d/e,2))))}
+I1 ={&quot;Paid&quot;;MAP(A2:A,G2:G,LAMBDA(a,g,IF(g&lt;&gt;&quot;OK&quot;,&quot;&quot;,SUMIFS(Payments!C2:C,Payments!B2:B,a,Payments!E2:E,&quot;OK&quot;,Payments!A2:A,&quot;&lt;=&quot;&amp;Report!B$1))))}
+J1 ={&quot;Due so far&quot;;MAP(C2:C,D2:D,E2:E,F2:F,G2:G,H2:H,LAMBDA(c,d,e,f,g,h,IF(g&lt;&gt;&quot;OK&quot;,&quot;&quot;,LET(n,IF(Report!B$1&lt;c,0,MIN(e,INT(DATEDIF(c,Report!B$1,&quot;M&quot;)/f)+1)),IF(n=e,d,n*h)))))}
+K1 ={&quot;Behind&quot;;MAP(G2:G,I2:I,J2:J,LAMBDA(g,i,j,IF(g&lt;&gt;&quot;OK&quot;,&quot;&quot;,MAX(0,ROUND(j-i,2)))))}
+L1 ={&quot;Next due&quot;;MAP(C2:C,D2:D,E2:E,F2:F,G2:G,H2:H,I2:I,LAMBDA(c,d,e,f,g,h,i,IF(OR(g&lt;&gt;&quot;OK&quot;,i&gt;=d-0.005),&quot;&quot;,TO_DATE(EDATE(c,MIN(e-1,INT((i+0.005)/h))*f)))))}
+M1 ={&quot;Status&quot;;MAP(C2:C,D2:D,G2:G,I2:I,K2:K,L2:L,LAMBDA(c,d,g,i,k,l,IF(g&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(i&gt;d+0.005,&quot;Overpaid by &quot;&amp;TEXT(i-d,&quot;#,##0.00&quot;),IF(i&gt;=d-0.005,&quot;Paid off&quot;,IF(Report!B$1&lt;c,&quot;Not started&quot;,IF(k&gt;0.005,&quot;Behind &quot;&amp;TEXT(k,&quot;#,##0.00&quot;)&amp;&quot; since &quot;&amp;TEXT(l,&quot;d mmm&quot;),&quot;On track&quot;)))))))}</pre>
+  <p>J counts the installments whose due date has arrived (DATEDIF in whole months, divided by Months between) and multiplies by the installment; once every installment is due it uses the full total, so rounding never leaves a cent behind. L is the due date of the oldest installment not yet covered by payments.</p>
+  <table>
+    <tr><th>Plan no</th><th>Installment</th><th>Paid</th><th>Due so far</th><th>Behind</th><th>Next due</th><th>Status</th></tr>
+    <tr><td>P-101</td><td>500.00</td><td>2,500.00</td><td>2,500.00</td><td>0.00</td><td>15 Jan 2027</td><td>On track</td></tr>
+    <tr><td>P-102</td><td>300.00</td><td>600.00</td><td>900.00</td><td>300.00</td><td>1 Dec 2026</td><td>Behind 300.00 since 1 Dec</td></tr>
+    <tr><td>P-103</td><td>1,000.00</td><td>2,000.00</td><td>2,000.00</td><td>0.00</td><td></td><td>Paid off</td></tr>
+    <tr><td>P-104</td><td>300.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>15 Jan 2027</td><td>Not started</td></tr>
+    <tr><td>P-105</td><td>333.33</td><td>333.33</td><td>1,000.00</td><td>666.67</td><td>10 Oct 2026</td><td>Behind 666.67 since 10 Oct</td></tr>
+  </table>
+  <p>Greenleaf Vet paid the first installment and nothing since, so all of the remaining 666.67 is now due. Brookside Yoga missed the 1 December installment.</p>
+
+  <h2>4. The report</h2>
+  <p>On <code>Report</code>, labels in A1:A9, then:</p>
+  <pre>B2 Plans:          =COUNTIF(Plans!G2:G,&quot;OK&quot;)
+B3 Total in plans: =SUMIFS(Plans!D2:D,Plans!G2:G,&quot;OK&quot;)
+B4 Paid:           =SUM(Plans!I2:I)
+B5 Still owed:     =B3-B4
+B6 Behind:         =SUM(Plans!K2:K)
+B7 Plans behind:   =COUNTIF(Plans!M2:M,&quot;Behind*&quot;)
+B8 Problem rows:   =SUMPRODUCT((Plans!G2:G&lt;&gt;&quot;&quot;)*(Plans!G2:G&lt;&gt;&quot;OK&quot;))+SUMPRODUCT((Payments!E2:E&lt;&gt;&quot;&quot;)*(Payments!E2:E&lt;&gt;&quot;OK&quot;))
+B9 Status:         =IF(NOT(ISNUMBER(B1)),&quot;Type the as-of date in B1&quot;,IF(B2=0,&quot;No payment plans yet&quot;,IF(B8&gt;0,&quot;Problem rows to fix: &quot;&amp;B8,IF(B7&gt;0,B7&amp;&quot; plan(s) behind by &quot;&amp;TEXT(B6,&quot;#,##0.00&quot;)&amp;&quot;, oldest since &quot;&amp;TEXT(MINIFS(Plans!L2:L,Plans!M2:M,&quot;Behind*&quot;),&quot;d mmm&quot;),IF(COUNTIF(Plans!M2:M,&quot;Overpaid*&quot;)&gt;0,&quot;Overpaid plan(s): refund or apply the extra&quot;,IF(B5&lt;=0.005,&quot;All plans paid off&quot;,&quot;All plans on track&quot;))))))</pre>
+  <p>With the sample data: 5 plans, 8,100.00 in plans, 5,433.33 paid, 2,666.67 still owed, 966.67 behind on 2 plans, no problem rows, and B9 reads <em>2 plan(s) behind by 966.67, oldest since 10 Oct</em>.</p>
+
+  <h2>5. The chase list</h2>
+  <p>In A11, every plan that is behind, the longest-late first:</p>
+  <pre>A11 =IF(B7=0,&quot;&quot;,LET(m,ARRAYFORMULA(LEFT(Plans!M2:M,6)=&quot;Behind&quot;),p,FILTER(Plans!A2:A,m),c,FILTER(Plans!B2:B,m),k,FILTER(Plans!K2:K,m),l,FILTER(Plans!L2:L,m),dd,MAP(l,LAMBDA(x,TO_PURE_NUMBER(B1-x))),VSTACK({&quot;Plan&quot;,&quot;Customer&quot;,&quot;Behind&quot;,&quot;Unpaid since&quot;,&quot;Days late&quot;},SORT(HSTACK(p,c,k,MAP(l,LAMBDA(x,TO_DATE(x))),dd),5,FALSE),HSTACK(&quot;Total&quot;,&quot;&quot;,SUM(k),&quot;&quot;,&quot;&quot;))))</pre>
+  <table>
+    <tr><th>Plan</th><th>Customer</th><th>Behind</th><th>Unpaid since</th><th>Days late</th></tr>
+    <tr><td>P-105</td><td>Greenleaf Vet</td><td>666.67</td><td>10 Oct 2026</td><td>82</td></tr>
+    <tr><td>P-102</td><td>Brookside Yoga</td><td>300.00</td><td>1 Dec 2026</td><td>30</td></tr>
+    <tr><td>Total</td><td></td><td>966.67</td><td></td><td></td></tr>
+  </table>
+  <p>Call Greenleaf Vet first: nothing has come in for nearly three months. TO_PURE_NUMBER keeps Days late as a number; without it Sheets shows it as a date.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add plans with no plan number, no customer, the first due date typed as <em>soon</em>, a total of -5, 2.5 installments, 0 months between, and P-102 again. They read <em>No plan number</em>, <em>No customer</em>, <em>Check first due date</em>, <em>Check total</em>, <em>Check installments</em>, <em>Check months between</em> and <em>Duplicate plan</em> (on both P-102 rows). Add payments dated <em>later</em>, with no plan number, for plan P-999, for -10, and the 3 Nov P-102 payment again: <em>Check date</em>, <em>No plan number</em>, <em>Unknown plan</em>, <em>Check amount</em> and <em>Possible duplicate</em> (on both). B8 counts 14 and B9 reads <em>Problem rows to fix: 14</em>; P-102 drops out of the totals until the duplicate is fixed.</li>
+    <li>Change B1 to 15 Jan 2027. The 15 January installments for P-101 and P-104 count as due that day, and B9 reads <em>4 plan(s) behind by 2,066.67, oldest since 10 Oct</em>.</li>
+    <li>Clear B1. B9 reads <em>Type the as-of date in B1</em>.</li>
+    <li>Back to 31 Dec 2026, pay off every plan with one more payment each, P-101 by 100.00 too much. P-101 reads <em>Overpaid by 100.00</em> and B9 reads <em>Overpaid plan(s): refund or apply the extra</em>. Fix the amount and B9 reads <em>All plans paid off</em>; plans paid ahead of schedule show Paid off.</li>
+    <li>Clear both tabs. B9 reads <em>No payment plans yet</em> and every total is 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Payment doesn't count.</strong> The plan number on <code>Payments</code> must match <code>Plans</code> exactly (P-102, not P102), and the payment date must be on or before B1.</li>
+    <li><strong>Installment due on the 31st.</strong> EDATE moves it to the last day of shorter months (31 Jan, 28 Feb, 31 Mar).</li>
+    <li><strong>Customer paid two installments at once.</strong> Log it as one payment; the formulas spread it across installments by amount.</li>
+    <li><strong>Plan changed (new schedule).</strong> Keep the old row's payments, set its total to what was paid, and start a new plan for the balance.</li>
+    <li><strong>Next due shows a number like 46310.</strong> Format column L as a date.</li>
+    <li><strong>#REF! in G to M or A11.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: see every open invoice with <a href="accounts-receivable-aging-report-google-sheets.html">an accounts receivable aging report</a>, match payments to invoices with <a href="apply-customer-payments-to-invoices-google-sheets.html">a customer payment matching sheet</a>, and send a balance summary with <a href="customer-statement-of-account-google-sheets.html">a customer statement of account</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="accounts-receivable-aging-report-google-sheets.html">How to Make an Accounts Receivable Aging Report in Google Sheets</a></li><li><a href="late-fee-calculator-overdue-invoices-google-sheets.html">How to Calculate Late Fees on Overdue Invoices in Google Sheets</a></li><li><a href="track-unpaid-invoices-google-sheets.html">How to Track Unpaid Invoices in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="customer-payment-plan-tracker-google-sheets.html">Guide: customer payment plans</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
