@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Vendor Price Increases in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Log the unit price of every item you buy from each invoice in Google Sheets, see the first price, latest price and last change per vendor item, and flag any rise above your limit so you can ask the vendor. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/vendor-price-increase-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Vendor Price Increases in Google Sheets" />
+  <meta property="og:description" content="Unit prices from every invoice, change since the first price and since the last invoice, and a flag for rises above your limit, from one tab. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to track vendor price increases in Google Sheets",
+  "description": "Log the unit price of each item from every vendor invoice on one tab, let formulas check each row and work out the change since the previous invoice, then read a per-item table that flags rises above your limit.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Price log", "text": "Prices tab Date/Vendor/Item/Unit price/Invoice/Memo with a G1 MAP Check (Check date, No vendor, No item, Check price, Same item twice that day) and H1 change since the previous OK price of the same vendor item."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 as-of date, B2 rise limit (for example 5%), B3:B7 items tracked, rises to query, average change since first price, problem rows and status."},
+    {"@type": "HowToStep", "name": "Item table", "text": "A9 LET + UNIQUE + MAP table per vendor item: first price, latest price, change since first, last change, latest date and Ask vendor / Up / Down / No change / One price only, sorted by last change."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How do I spot vendor price increases?", "acceptedAnswer": {"@type": "Answer", "text": "Record the unit price of each item from every invoice, then compare each price with the previous invoice for the same vendor and item. Flag any rise above a limit you choose, such as 5%, and ask the vendor before you pay."}},
+    {"@type": "Question", "name": "Should I compare with the first price or the last one?", "acceptedAnswer": {"@type": "Answer", "text": "Both. The change since the last invoice catches a sudden jump to query now; the change since the first price shows slow creep, several small rises that add up over months."}},
+    {"@type": "Question", "name": "Does a price increase change how the bill is recorded?", "acceptedAnswer": {"@type": "Answer", "text": "No. The bill is recorded at the amount you owe, to the same expense or inventory account as before. The tracker only helps you notice the rise and decide whether to query it, renegotiate or switch vendor."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track vendor price increases in Google Sheets</h1>
+  <p class="muted">Updated 29 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> when a bill arrives, log the unit price of each item you buy, one row per item, with the vendor and the date. A formula compares each price with the previous invoice for the same vendor and item, and a report lists every item with its first price, latest price and last change, marking <em>Ask vendor</em> when the last rise is above your limit. With the sample data and a 5% limit, two rises need a question by 31 December: espresso beans up 10.48% and whole milk up 5.95%.</p>
+  </div>
+
+  <h2>1. The price log</h2>
+  <p>On a tab named <code>Prices</code>, put <em>Date, Vendor, Item, Unit price, Invoice, Memo</em> in A1:F1. Use the same item name every time (a dropdown helps). Sample (a small café):</p>
+  <table>
+    <tr><th>Date</th><th>Vendor</th><th>Item</th><th>Unit price</th><th>Invoice</th><th>Memo</th></tr>
+    <tr><td>5 Oct 2026</td><td>Valley Dairy</td><td>Whole milk 1 gal</td><td>4.20</td><td>VD-1001</td><td></td></tr>
+    <tr><td>5 Oct 2026</td><td>Bean Bros Coffee</td><td>Espresso beans 5 lb</td><td>62.00</td><td>BB-311</td><td></td></tr>
+    <tr><td>2 Nov 2026</td><td>Valley Dairy</td><td>Whole milk 1 gal</td><td>4.20</td><td>VD-1044</td><td></td></tr>
+    <tr><td>2 Nov 2026</td><td>Valley Dairy</td><td>Oat milk 64 oz</td><td>3.10</td><td>VD-1044</td><td></td></tr>
+    <tr><td>2 Nov 2026</td><td>Metro Paper</td><td>12 oz cups (1000)</td><td>78.00</td><td>MP-88</td><td></td></tr>
+    <tr><td>9 Nov 2026</td><td>Bean Bros Coffee</td><td>Espresso beans 5 lb</td><td>62.00</td><td>BB-322</td><td></td></tr>
+    <tr><td>1 Dec 2026</td><td>Valley Dairy</td><td>Whole milk 1 gal</td><td>4.45</td><td>VD-1090</td><td></td></tr>
+    <tr><td>1 Dec 2026</td><td>Valley Dairy</td><td>Oat milk 64 oz</td><td>3.20</td><td>VD-1090</td><td></td></tr>
+    <tr><td>7 Dec 2026</td><td>Bean Bros Coffee</td><td>Espresso beans 5 lb</td><td>68.50</td><td>BB-340</td><td>New price list</td></tr>
+    <tr><td>14 Dec 2026</td><td>Metro Paper</td><td>12 oz cups (1000)</td><td>74.00</td><td>MP-97</td><td>Promo</td></tr>
+    <tr><td>20 Dec 2026</td><td>Green Farm Produce</td><td>Lemons (case)</td><td>38.00</td><td>GF-12</td><td></td></tr>
+    <tr><td>8 Jan 2027</td><td>Valley Dairy</td><td>Whole milk 1 gal</td><td>4.60</td><td>VD-1120</td><td></td></tr>
+  </table>
+  <p>G1 checks every row; only OK rows count anywhere else. The last test catches the same item typed twice for one day, which would otherwise make a change look like zero:</p>
+  <pre>G1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,LAMBDA(a,b,c,d,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(b=&quot;&quot;,&quot;No vendor&quot;,IF(c=&quot;&quot;,&quot;No item&quot;,IF(OR(NOT(ISNUMBER(d)),d&lt;=0),&quot;Check price&quot;,IF(COUNTIFS(A2:A,a,B2:B,b,C2:C,c)&gt;1,&quot;Same item twice that day&quot;,&quot;OK&quot;))))))))}</pre>
+  <p>H1 shows each OK row's change against the previous OK price for the same vendor and item (blank for the first price). Format H as a percentage:</p>
+  <pre>H1 ={&quot;Change&quot;;MAP(A2:A,B2:B,C2:C,D2:D,G2:G,LAMBDA(a,b,c,d,g,IF(g&lt;&gt;&quot;OK&quot;,&quot;&quot;,LET(p,MAXIFS(A2:A,B2:B,b,C2:C,c,G2:G,&quot;OK&quot;,A2:A,&quot;&lt;&quot;&amp;a),IF(p=0,&quot;&quot;,ROUND(d/SUMIFS(D2:D,B2:B,b,C2:C,c,G2:G,&quot;OK&quot;,A2:A,p)-1,4))))))}</pre>
+  <p>With the sample data: whole milk in December reads 5.95% (4.20 to 4.45), espresso beans 10.48% (62.00 to 68.50), cups -5.13% and January's milk 3.37%.</p>
+
+  <h2>2. The report</h2>
+  <p>Make a tab named <code>Report</code>. Labels in A1:A7: <em>As-of date, Flag rises above, Items tracked, Rises to query, Average change since first price, Problem rows, Status</em>. Type the as-of date in B1 (31 Dec 2026 here) and your limit in B2 (5% here). Format B2 and B5 as percentages. Then:</p>
+  <pre>B3 Items tracked:                    =COUNTA(A10:A)
+B4 Rises to query:                   =COUNTIF(H10:H,&quot;Ask vendor&quot;)
+B5 Average change since first price: =IFERROR(ROUND(AVERAGE(E10:E),4),0)
+B6 Problem rows:                     =SUMPRODUCT((Prices!G2:G&lt;&gt;&quot;&quot;)*(Prices!G2:G&lt;&gt;&quot;OK&quot;))
+B7 Status:                           =IF(COUNTIF(Prices!G2:G,&quot;OK&quot;)=0,&quot;No prices yet&quot;,IF(B3=0,&quot;No prices by the as-of date&quot;,IF(B2=&quot;&quot;,&quot;Type a rise limit in B2&quot;,IF(B6&gt;0,&quot;Problem rows to fix: &quot;&amp;B6,IF(B4&gt;0,&quot;Ask vendors about &quot;&amp;B4&amp;&quot; price rise(s)&quot;,&quot;No rises above &quot;&amp;TEXT(B2,&quot;0%&quot;))))))</pre>
+  <p>With the sample data: 5 items tracked, 2 rises to query, an average change of 2.91% since the first price, no problem rows, and B7 reads <em>Ask vendors about 2 price rise(s)</em>. January's milk price is after the as-of date, so it isn't counted yet.</p>
+
+  <h2>3. Every item at a glance</h2>
+  <p>In A9, one row per vendor item, biggest last change first. B3, B4 and B5 read this table, so keep it at A9 and format E:F as percentages:</p>
+  <pre>A9 =IF(COUNTIFS(Prices!G2:G,&quot;OK&quot;,Prices!A2:A,&quot;&lt;=&quot;&amp;B1)=0,&quot;&quot;,LET(k,UNIQUE(FILTER(Prices!B2:C,Prices!G2:G=&quot;OK&quot;,Prices!A2:A&lt;=B1)),v,CHOOSECOLS(k,1),i,CHOOSECOLS(k,2),fp,MAP(v,i,LAMBDA(x,y,SUMIFS(Prices!D2:D,Prices!B2:B,x,Prices!C2:C,y,Prices!G2:G,&quot;OK&quot;,Prices!A2:A,MINIFS(Prices!A2:A,Prices!B2:B,x,Prices!C2:C,y,Prices!G2:G,&quot;OK&quot;)))),ld,MAP(v,i,LAMBDA(x,y,MAXIFS(Prices!A2:A,Prices!B2:B,x,Prices!C2:C,y,Prices!G2:G,&quot;OK&quot;,Prices!A2:A,&quot;&lt;=&quot;&amp;B1))),lp,MAP(v,i,ld,LAMBDA(x,y,l,SUMIFS(Prices!D2:D,Prices!B2:B,x,Prices!C2:C,y,Prices!G2:G,&quot;OK&quot;,Prices!A2:A,l))),pp,MAP(v,i,ld,LAMBDA(x,y,l,LET(p,MAXIFS(Prices!A2:A,Prices!B2:B,x,Prices!C2:C,y,Prices!G2:G,&quot;OK&quot;,Prices!A2:A,&quot;&lt;&quot;&amp;l),IF(p=0,0,SUMIFS(Prices!D2:D,Prices!B2:B,x,Prices!C2:C,y,Prices!G2:G,&quot;OK&quot;,Prices!A2:A,p))))),lc,MAP(lp,pp,LAMBDA(l,p,IF(p=0,0,ROUND(l/p-1,4)))),st,MAP(lp,pp,lc,LAMBDA(l,p,c,IF(p=0,&quot;One price only&quot;,IF(AND(B2&lt;&gt;&quot;&quot;,c&gt;B2),&quot;Ask vendor&quot;,IF(c&gt;0,&quot;Up&quot;,IF(c&lt;0,&quot;Down&quot;,&quot;No change&quot;)))))),VSTACK({&quot;Vendor&quot;,&quot;Item&quot;,&quot;First price&quot;,&quot;Latest price&quot;,&quot;Since first&quot;,&quot;Last change&quot;,&quot;Latest date&quot;,&quot;Status&quot;},SORT(HSTACK(v,i,fp,lp,ROUND(lp/fp-1,4),lc,TEXT(ld,&quot;d mmm yyyy&quot;),st),6,FALSE))))</pre>
+  <table>
+    <tr><th>Vendor</th><th>Item</th><th>First price</th><th>Latest price</th><th>Since first</th><th>Last change</th><th>Latest date</th><th>Status</th></tr>
+    <tr><td>Bean Bros Coffee</td><td>Espresso beans 5 lb</td><td>62.00</td><td>68.50</td><td>10.48%</td><td>10.48%</td><td>7 Dec 2026</td><td>Ask vendor</td></tr>
+    <tr><td>Valley Dairy</td><td>Whole milk 1 gal</td><td>4.20</td><td>4.45</td><td>5.95%</td><td>5.95%</td><td>1 Dec 2026</td><td>Ask vendor</td></tr>
+    <tr><td>Valley Dairy</td><td>Oat milk 64 oz</td><td>3.10</td><td>3.20</td><td>3.23%</td><td>3.23%</td><td>1 Dec 2026</td><td>Up</td></tr>
+    <tr><td>Green Farm Produce</td><td>Lemons (case)</td><td>38.00</td><td>38.00</td><td>0.00%</td><td>0.00%</td><td>20 Dec 2026</td><td>One price only</td></tr>
+    <tr><td>Metro Paper</td><td>12 oz cups (1000)</td><td>78.00</td><td>74.00</td><td>-5.13%</td><td>-5.13%</td><td>14 Dec 2026</td><td>Down</td></tr>
+  </table>
+  <p>Bean Bros sent a new price list in December, so check whether a competing roaster or a bigger order size beats 68.50. Metro Paper's 74.00 is marked <em>Promo</em>, so expect it to go back up. Status uses the last change; <em>Since first</em> shows slow creep that no single invoice would flag.</p>
+
+  <h2>What to do with a flagged rise</h2>
+  <ul>
+    <li><strong>Check the invoice against the quote or price list.</strong> A rise you never agreed to is often a billing error, and the vendor may credit it.</li>
+    <li><strong>Ask for the reason and the date it started.</strong> Write the answer in Memo, so the next flag on that item makes sense.</li>
+    <li><strong>Update your own prices if needed.</strong> A 10% rise on a main ingredient moves your margin; recheck it with <a href="gross-margin-by-product-google-sheets.html">gross margin by product</a>.</li>
+    <li><strong>The bookkeeping doesn't change.</strong> The bill is recorded at what you owe, to the same expense or inventory account as before.</li>
+  </ul>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with the date typed as <em>yesterday</em>, no vendor, no item, a price of 0, and Metro Paper's 14 Dec cups again at 76.00. They read <em>Check date</em>, <em>No vendor</em>, <em>No item</em>, <em>Check price</em> and <em>Same item twice that day</em> (on both cup rows). B6 counts 6 and B7 reads <em>Problem rows to fix: 6</em>; with both 14 Dec rows flagged, the cups fall back to <em>One price only</em> until one is fixed.</li>
+    <li>Change B1 to 15 Jan 2027. January's milk counts: latest price 4.60, 9.52% since first but only 3.37% since December, so it shows <em>Up</em>, and B7 reads <em>Ask vendors about 1 price rise(s)</em>.</li>
+    <li>Set B2 to 15%. Nothing is flagged and B7 reads <em>No rises above 15%</em>. Clear B2 and B7 reads <em>Type a rise limit in B2</em>.</li>
+    <li>Set B1 to 1 Oct 2026, before the first invoice. The table is empty and B7 reads <em>No prices by the as-of date</em>.</li>
+    <li>Clear the <code>Prices</code> tab. B7 reads <em>No prices yet</em> and every count is 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>One item under two names.</strong> <em>Whole milk 1 gal</em> and <em>Whole Milk 1gal</em> become two items, each with <em>One price only</em>. Use a dropdown for Item.</li>
+    <li><strong>Pack size changed.</strong> If the vendor moves from a 5 lb to a 4 lb bag at the same price, that is a rise too. Start a new item name for the new size and compare the price per pound yourself.</li>
+    <li><strong>Prices with delivery or fees mixed in.</strong> Log the unit price before delivery charges, or the change will move with order size.</li>
+    <li><strong>#REF! in G, H or A9.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: see where the money goes in total with <a href="spend-by-vendor-report-google-sheets.html">a spend by vendor report</a>, check bills against orders with <a href="three-way-match-po-receipt-bill-google-sheets.html">a three-way match</a>, and track credits you are owed with <a href="vendor-credits-tracker-google-sheets.html">a vendor credits tracker</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="spend-by-vendor-report-google-sheets.html">How to Make a Spend by Vendor Report in Google Sheets</a></li><li><a href="vendor-credits-tracker-google-sheets.html">How to Track Vendor Credits in Google Sheets</a></li><li><a href="gross-margin-by-product-google-sheets.html">How to Make a Gross Margin by Product Report in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="vendor-price-increase-tracker-google-sheets.html">Guide: vendor price increases</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
