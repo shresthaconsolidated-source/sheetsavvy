@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Vendor Credits in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Log vendor credit memos in Google Sheets, record how much of each credit you have used on bills, see unused credit by vendor, and get flagged when a credit is over 90 days old and should be refunded. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/vendor-credits-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Vendor Credits in Google Sheets" />
+  <meta property="og:description" content="Vendor credit memos, used vs unused, oldest open credit and who to ask for a refund, from one tab. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to track vendor credits in Google Sheets",
+  "description": "Log every vendor credit memo with the amount used and the bill it was applied to, let formulas check each row and work out what is unused, then read unused credit by vendor and which old credits to ask a refund for.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Credit log", "text": "Credits tab Date/Vendor/Credit no/Amount/Used/Bill no/Reason with an H1 MAP Check (Check date, No vendor, No credit number, Check amount, Check used, Used more than credit, No bill number, Duplicate credit), I1 Unused and J1 Action (Fully used, Apply to next bill, Ask for refund after 90 days, After as-of) against Report!B1."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 as-of date, B2:B7 credits received, used, unused, unused over 90 days, problem rows and status."},
+    {"@type": "HowToStep", "name": "Vendor table", "text": "A9 LET + UNIQUE + MAP table per vendor: credits, used, unused, oldest open credit in days and action, sorted by unused amount, with totals."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How do you record a vendor credit in the books?", "acceptedAnswer": {"@type": "Answer", "text": "Debit accounts payable and credit the account the original bill was charged to (for example food cost or supplies). The credit lowers what you owe that vendor until it is applied to a bill or refunded."}},
+    {"@type": "Question", "name": "What is the difference between a vendor credit and a refund?", "acceptedAnswer": {"@type": "Answer", "text": "A vendor credit is money the vendor owes you that you use against future bills; no cash moves. A refund is cash back. When a vendor refunds an open credit, debit bank and credit accounts payable to close the credit."}},
+    {"@type": "Question", "name": "Why does accounts payable show a negative balance for a vendor?", "acceptedAnswer": {"@type": "Answer", "text": "Usually an unused vendor credit: the vendor owes you more than you owe them. Apply the credit to the next bill, or ask for a refund if you no longer buy from them."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track vendor credits in Google Sheets</h1>
+  <p class="muted">Updated 29 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> log each vendor credit memo on one tab with its amount, how much you have used and the bill you used it on. Formulas check every row, work out what is still unused, and tell you what to do with each credit: <em>Fully used</em>, <em>Apply to next bill</em>, or <em>Ask for refund</em> once it has sat unused for more than 90 days. A report gives totals as of any date and a table of unused credit by vendor. With the sample data, 631.90 of credits were received by 31 December, 335.00 has been used, 296.90 is unused, and 140.00 from Metro Linen is old enough to ask for back.</p>
+  </div>
+
+  <h2>1. The credit log</h2>
+  <p>On a tab named <code>Credits</code>, put <em>Date, Vendor, Credit no, Amount, Used, Bill no, Reason</em> in A1:G1. Amount is the full credit; Used is how much you have taken off bills so far (leave it blank when nothing is used), and Bill no is the bill it went against. Sample (a small restaurant):</p>
+  <table>
+    <tr><th>Date</th><th>Vendor</th><th>Credit no</th><th>Amount</th><th>Used</th><th>Bill no</th><th>Reason</th></tr>
+    <tr><td>5 Sep 2026</td><td>Fresh Farms</td><td>CM-101</td><td>85.00</td><td>85.00</td><td>B-2210</td><td>Spoiled produce</td></tr>
+    <tr><td>20 Sep 2026</td><td>Metro Linen</td><td>ML-77</td><td>140.00</td><td></td><td></td><td>Overcharge</td></tr>
+    <tr><td>14 Oct 2026</td><td>Fresh Farms</td><td>CM-118</td><td>62.50</td><td>40.00</td><td>B-2264</td><td>Short delivery</td></tr>
+    <tr><td>2 Nov 2026</td><td>Coastal Seafood</td><td>CS-9</td><td>210.00</td><td>210.00</td><td>B-881</td><td>Wrong item</td></tr>
+    <tr><td>3 Dec 2026</td><td>Coastal Seafood</td><td>CS-14</td><td>96.00</td><td></td><td></td><td>Returned case</td></tr>
+    <tr><td>19 Dec 2026</td><td>Bright Dairy</td><td>BD-503</td><td>38.40</td><td></td><td></td><td>Price error</td></tr>
+    <tr><td>6 Jan 2027</td><td>Metro Linen</td><td>ML-81</td><td>55.00</td><td></td><td></td><td>Damaged linen</td></tr>
+  </table>
+  <p>H1 checks every row; only OK rows count anywhere else. The last test catches the same credit number from the same vendor entered twice:</p>
+  <pre>H1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,F2:F,LAMBDA(a,b,c,d,e,f,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(b=&quot;&quot;,&quot;No vendor&quot;,IF(c=&quot;&quot;,&quot;No credit number&quot;,IF(OR(NOT(ISNUMBER(d)),d&lt;=0),&quot;Check amount&quot;,IF(OR(AND(e&lt;&gt;&quot;&quot;,NOT(ISNUMBER(e))),N(e)&lt;0),&quot;Check used&quot;,IF(N(e)&gt;d,&quot;Used more than credit&quot;,IF(AND(N(e)&gt;0,f=&quot;&quot;),&quot;No bill number&quot;,IF(COUNTIFS(B2:B,b,C2:C,c)&gt;1,&quot;Duplicate credit&quot;,&quot;OK&quot;)))))))))))}</pre>
+  <p>Make a tab named <code>Report</code> and type the as-of date in B1 (31 Dec 2026 here). Then I1 works out what is left on each credit and J1 says what to do with it:</p>
+  <pre>I1 ={&quot;Unused&quot;;MAP(D2:D,E2:E,H2:H,LAMBDA(d,e,h,IF(h&lt;&gt;&quot;OK&quot;,&quot;&quot;,d-N(e))))}
+J1 ={&quot;Action&quot;;MAP(A2:A,H2:H,I2:I,LAMBDA(a,h,u,IF(h&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(a&gt;Report!B$1,&quot;After as-of&quot;,IF(u=0,&quot;Fully used&quot;,IF(Report!B$1-a&gt;90,&quot;Ask for refund&quot;,&quot;Apply to next bill&quot;))))))}</pre>
+  <p>Credits dated after the as-of date show <em>After as-of</em> and are left out of the totals, so Metro Linen's January credit doesn't count yet.</p>
+
+  <h2>2. The report</h2>
+  <p>On <code>Report</code>, labels in A1:A7 (<em>As-of date, Credits received, Used, Unused, Unused over 90 days, Problem rows, Status</em>), then:</p>
+  <pre>B2 Credits received:    =SUMIFS(Credits!D2:D,Credits!H2:H,&quot;OK&quot;,Credits!A2:A,&quot;&lt;=&quot;&amp;B1)
+B3 Used:                =SUMIFS(Credits!E2:E,Credits!H2:H,&quot;OK&quot;,Credits!A2:A,&quot;&lt;=&quot;&amp;B1)
+B4 Unused:              =B2-B3
+B5 Unused over 90 days: =SUMIFS(Credits!I2:I,Credits!J2:J,&quot;Ask for refund&quot;)
+B6 Problem rows:        =SUMPRODUCT((Credits!H2:H&lt;&gt;&quot;&quot;)*(Credits!H2:H&lt;&gt;&quot;OK&quot;))
+B7 Status:              =IF(COUNTIF(Credits!H2:H,&quot;OK&quot;)=0,&quot;No credits yet&quot;,IF(B6&gt;0,&quot;Problem rows to fix: &quot;&amp;B6,IF(B5&gt;0,&quot;Ask for refunds: &quot;&amp;TEXT(B5,&quot;#,##0.00&quot;),IF(B4&gt;0,&quot;Use credits on next bills: &quot;&amp;TEXT(B4,&quot;#,##0.00&quot;),&quot;All credits used&quot;))))</pre>
+  <p>With the sample data: 631.90 received, 335.00 used, 296.90 unused, 140.00 over 90 days, no problem rows, and B7 reads <em>Ask for refunds: 140.00</em>. Use B4 as a check at month end: unused vendor credits should match the debit balances (negative balances) in accounts payable for those vendors.</p>
+
+  <h2>3. Unused credit by vendor</h2>
+  <p>In A9, one row per vendor, biggest unused amount first:</p>
+  <pre>A9 =IF(B2=0,&quot;&quot;,LET(v,UNIQUE(FILTER(Credits!B2:B,Credits!H2:H=&quot;OK&quot;,Credits!A2:A&lt;=B1)),cr,MAP(v,LAMBDA(x,SUMIFS(Credits!D2:D,Credits!B2:B,x,Credits!H2:H,&quot;OK&quot;,Credits!A2:A,&quot;&lt;=&quot;&amp;B1))),us,MAP(v,LAMBDA(x,SUMIFS(Credits!E2:E,Credits!B2:B,x,Credits!H2:H,&quot;OK&quot;,Credits!A2:A,&quot;&lt;=&quot;&amp;B1))),old,MAP(v,LAMBDA(x,IFERROR(B1-MIN(FILTER(Credits!A2:A,Credits!B2:B=x,Credits!H2:H=&quot;OK&quot;,Credits!J2:J&lt;&gt;&quot;Fully used&quot;,Credits!J2:J&lt;&gt;&quot;After as-of&quot;)),&quot;&quot;))),act,MAP(cr,us,old,LAMBDA(c,u,o,IF(c-u=0,&quot;Nothing open&quot;,IF(o&gt;90,&quot;Ask for refund&quot;,&quot;Apply to next bill&quot;)))),VSTACK({&quot;Vendor&quot;,&quot;Credits&quot;,&quot;Used&quot;,&quot;Unused&quot;,&quot;Oldest open (days)&quot;,&quot;Action&quot;},SORT(HSTACK(v,cr,us,cr-us,old,act),4,FALSE),HSTACK(&quot;Total&quot;,B2,B3,B4,&quot;&quot;,&quot;&quot;))))</pre>
+  <table>
+    <tr><th>Vendor</th><th>Credits</th><th>Used</th><th>Unused</th><th>Oldest open (days)</th><th>Action</th></tr>
+    <tr><td>Metro Linen</td><td>140.00</td><td>0.00</td><td>140.00</td><td>102</td><td>Ask for refund</td></tr>
+    <tr><td>Coastal Seafood</td><td>306.00</td><td>210.00</td><td>96.00</td><td>28</td><td>Apply to next bill</td></tr>
+    <tr><td>Bright Dairy</td><td>38.40</td><td>0.00</td><td>38.40</td><td>12</td><td>Apply to next bill</td></tr>
+    <tr><td>Fresh Farms</td><td>147.50</td><td>125.00</td><td>22.50</td><td>78</td><td>Apply to next bill</td></tr>
+    <tr><td>Total</td><td>631.90</td><td>335.00</td><td>296.90</td><td></td><td></td></tr>
+  </table>
+  <p>Before paying a vendor's next bill, look up their row here: Coastal Seafood's next bill should be 96.00 lower. Metro Linen's overcharge credit has sat for 102 days, so email them for a refund instead of waiting for a bill that may not come.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with the date typed as <em>last week</em>, no vendor, no credit number, an amount of -5, <em>some</em> as Used, 15 used on a 10 credit, 5 used with no bill number, and Bright Dairy BD-503 again. They read <em>Check date</em>, <em>No vendor</em>, <em>No credit number</em>, <em>Check amount</em>, <em>Check used</em>, <em>Used more than credit</em>, <em>No bill number</em> and <em>Duplicate credit</em> (on both BD-503 rows); B6 counts 9 and B7 reads <em>Problem rows to fix: 9</em>. Bright Dairy drops out of the totals until the duplicate is fixed, so credits received fall to 593.50.</li>
+    <li>Change B1 to 15 Jan 2027. Metro Linen's January credit joins (686.90 received), Fresh Farms' CM-118 turns 93 days old and moves to <em>Ask for refund</em>, and B7 reads <em>Ask for refunds: 162.50</em>.</li>
+    <li>Back to 31 Dec 2026, mark Metro Linen ML-77 as 140 used on bill B-3001. Metro Linen shows <em>Nothing open</em>, unused falls to 156.90, and B7 reads <em>Use credits on next bills: 156.90</em>.</li>
+    <li>Use up every credit. B4 is 0 and B7 reads <em>All credits used</em>.</li>
+    <li>Clear the <code>Credits</code> tab. B7 reads <em>No credits yet</em> and every total is 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>One credit spread over several bills.</strong> Add the amounts into Used and list the bill numbers in Bill no (for example <em>B-2264, B-2301</em>).</li>
+    <li><strong>Used is today's figure.</strong> The sheet doesn't store when a credit was applied, so a past as-of date still shows today's Used. For a past month-end check, run it at that month end.</li>
+    <li><strong>Vendor refunds the credit in cash.</strong> Enter the refund as Used with <em>Refund</em> in Bill no, and record debit bank, credit accounts payable.</li>
+    <li><strong>Credit posted to the wrong account.</strong> The credit should reverse the account the original bill used. A spoiled-produce credit goes to food cost, not to other income.</li>
+    <li><strong>The vendor table splits one vendor in two.</strong> <em>Fresh Farms</em> and <em>Fresh Farms LLC</em> are different text. Use a dropdown for Vendor.</li>
+    <li><strong>#REF! in H, I, J or A9.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: see what you owe each vendor with <a href="accounts-payable-aging-report-google-sheets.html">an accounts payable aging report</a>, match their statement with <a href="vendor-statement-reconciliation-google-sheets.html">vendor statement reconciliation</a>, and plan payments in <a href="bills-to-pay-tracker-google-sheets.html">a bills to pay tracker</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="vendor-statement-reconciliation-google-sheets.html">How to Reconcile a Vendor Statement in Google Sheets</a></li><li><a href="accounts-payable-aging-report-google-sheets.html">How to Make an Accounts Payable Aging Report in Google Sheets</a></li><li><a href="three-way-match-po-receipt-bill-google-sheets.html">How to Do a Three-Way Match in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="vendor-credits-tracker-google-sheets.html">Guide: vendor credits</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
