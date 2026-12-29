@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Prepare a Year-End Books Package for Your CPA in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Check every bank, card and loan account is reconciled to 31 December in Google Sheets, list what still needs fixing, and know when your year-end books are ready to hand to your CPA. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/year-end-books-package-for-cpa-google-sheets.html" />
+  <meta property="og:title" content="How to Prepare a Year-End Books Package for Your CPA in Google Sheets" />
+  <meta property="og:description" content="List each account's year-end statement and book balance, see which ones are off or missing, and get a Ready status when the books can go to your CPA. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to prepare a year-end books package for your CPA in Google Sheets",
+  "description": "List every bank, credit card, loan and other account with its year-end statement balance and book balance, let formulas flag accounts that are off or dated wrong, and read a Ready status once everything is reconciled and categorized.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Accounts", "text": "Accounts tab Account/Type (Bank, Credit card, Loan, Other)/Balance date/Statement balance/Book balance/Uncleared items/Notes with an H1 MAP Check (No account name, Check type, Check date, Check balance, Check uncleared items, Same account twice), I1 difference and J1 status (Reconciled, Off by, Balance date too early, Balance date after year end)."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 year end, B2 uncategorized transactions, B3:B8 accounts, reconciled, accounts to fix, total differences, problem rows and status."},
+    {"@type": "HowToStep", "name": "Fix list and package", "text": "A10 LET + FILTER lists every account still to fix; once the status reads Ready, export the year-end reports and reconciliations for your CPA."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What should I send my CPA at year end?", "acceptedAnswer": {"@type": "Answer", "text": "A profit and loss statement and balance sheet for the year, a trial balance, the general ledger, a reconciliation for every bank, credit card and loan account at 31 December, a fixed asset list, and the year-end loan statements. Send them once every account is reconciled and nothing is left uncategorized."}},
+    {"@type": "Question", "name": "What does reconciled to year end mean?", "acceptedAnswer": {"@type": "Answer", "text": "The balance in your books on 31 December equals the bank or card balance on 31 December, after allowing for items that hadn't cleared yet, such as a check written but not cashed. Book balance = statement balance + uncleared items."}},
+    {"@type": "Question", "name": "My credit card statement closes on the 20th. Which balance do I use?", "acceptedAnswer": {"@type": "Answer", "text": "Use the balance at the end of 31 December. Most card and bank portals show a running balance by date, or you can take the January statement and remove the January transactions. Type that balance with the date 31 Dec."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to prepare a year-end books package for your CPA in Google Sheets</h1>
+  <p class="muted">Updated 29 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> before you hand the year to your CPA, every bank, card and loan account should match its 31 December balance and nothing should be left uncategorized. List each account with its year-end statement balance and book balance on one tab, and formulas tell you which accounts are off, which have the wrong date, and when the package is ready to send. With the sample data, 3 of 5 accounts are reconciled; PayPal is off by 25.00 and the loan balance is from November.</p>
+  </div>
+
+  <h2>1. List every account</h2>
+  <p>On a tab named <code>Accounts</code>, put <em>Account, Type, Balance date, Statement balance, Book balance, Uncleared items, Notes</em> in A1:G1, then one row per bank account, credit card, loan and payment app (PayPal, Stripe, Square). Type is one of <em>Bank, Credit card, Loan, Other</em>. Enter card and loan balances as positive amounts owed. Uncleared items is the net of anything in your books that the bank hadn't processed by year end: a check written but not cashed is negative, a deposit in transit is positive. Sample (a small design studio):</p>
+  <table>
+    <tr><th>Account</th><th>Type</th><th>Balance date</th><th>Statement balance</th><th>Book balance</th><th>Uncleared items</th><th>Notes</th></tr>
+    <tr><td>Checking</td><td>Bank</td><td>31 Dec 2026</td><td>24,310.55</td><td>23,880.55</td><td>-430.00</td><td>Check 1184 not cashed yet</td></tr>
+    <tr><td>Savings</td><td>Bank</td><td>31 Dec 2026</td><td>10,000.00</td><td>10,000.00</td><td></td><td></td></tr>
+    <tr><td>Business credit card</td><td>Credit card</td><td>31 Dec 2026</td><td>1,962.40</td><td>1,962.40</td><td></td><td>Amount owed</td></tr>
+    <tr><td>PayPal</td><td>Other</td><td>31 Dec 2026</td><td>815.20</td><td>790.20</td><td></td><td></td></tr>
+    <tr><td>Equipment loan</td><td>Loan</td><td>30 Nov 2026</td><td>7,450.00</td><td>7,450.00</td><td></td><td>Lender statement</td></tr>
+  </table>
+  <p>H1 checks every row; only OK rows count anywhere else:</p>
+  <pre>H1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,F2:F,LAMBDA(a,b,c,d,e,f,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;,e=&quot;&quot;,f=&quot;&quot;),&quot;&quot;,IF(a=&quot;&quot;,&quot;No account name&quot;,IF(ISNA(MATCH(b,{&quot;Bank&quot;,&quot;Credit card&quot;,&quot;Loan&quot;,&quot;Other&quot;},0)),&quot;Check type&quot;,IF(NOT(ISNUMBER(c)),&quot;Check date&quot;,IF(OR(NOT(ISNUMBER(d)),NOT(ISNUMBER(e))),&quot;Check balance&quot;,IF(AND(f&lt;&gt;&quot;&quot;,NOT(ISNUMBER(f))),&quot;Check uncleared items&quot;,IF(COUNTIF(A2:A,a)&gt;1,&quot;Same account twice&quot;,&quot;OK&quot;)))))))))}</pre>
+  <p>I1 works out the difference (statement balance plus uncleared items, less book balance):</p>
+  <pre>I1 ={&quot;Difference&quot;;MAP(D2:D,E2:E,F2:F,H2:H,LAMBDA(d,e,f,h,IF(h&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(d+N(f)-e,2))))}</pre>
+  <p>J1 gives each account a status against the year end on the Report tab:</p>
+  <pre>J1 ={&quot;Status&quot;;MAP(C2:C,H2:H,I2:I,LAMBDA(c,h,i,IF(h&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(Report!B1=&quot;&quot;,&quot;Type the year end&quot;,IF(c&lt;Report!B1,&quot;Balance date too early&quot;,IF(c&gt;Report!B1,&quot;Balance date after year end&quot;,IF(i&lt;&gt;0,&quot;Off by &quot;&amp;TEXT(ABS(i),&quot;#,##0.00&quot;),&quot;Reconciled&quot;)))))))}</pre>
+
+  <h2>2. The report</h2>
+  <p>Make a tab named <code>Report</code>. Labels in A1:A8: <em>Year end, Uncategorized transactions, Accounts, Reconciled, Accounts to fix, Total differences, Problem rows, Status</em>. Type the year end in B1 (31 Dec 2026 here) and, in B2, how many transactions are still uncategorized in your books (3 here; in QuickBooks, filter the bank register for Uncategorized). Then:</p>
+  <pre>B3 Accounts:           =COUNTIF(Accounts!H2:H,&quot;OK&quot;)
+B4 Reconciled:         =COUNTIF(Accounts!J2:J,&quot;Reconciled&quot;)
+B5 Accounts to fix:    =B3-B4
+B6 Total differences:  =ROUND(SUMPRODUCT(IFERROR(ABS(Accounts!I2:I),0)),2)
+B7 Problem rows:       =SUMPRODUCT((Accounts!H2:H&lt;&gt;&quot;&quot;)*(Accounts!H2:H&lt;&gt;&quot;OK&quot;))
+B8 Status:             =IF(B3+B7=0,&quot;No accounts yet&quot;,IF(B7&gt;0,&quot;Problem rows to fix: &quot;&amp;B7,IF(B1=&quot;&quot;,&quot;Type the year end in B1&quot;,IF(B5&gt;0,&quot;Accounts to fix: &quot;&amp;B5,IF(N(B2)&gt;0,&quot;Categorize &quot;&amp;B2&amp;&quot; transactions first&quot;,&quot;Ready: send the year-end package to your CPA&quot;)))))</pre>
+  <p>With the sample data: 5 accounts, 3 reconciled, 2 to fix, total differences 25.00, and B8 reads <em>Accounts to fix: 2</em>.</p>
+
+  <h2>3. The fix list</h2>
+  <p>In A10, every account that isn't reconciled yet, with what to do:</p>
+  <pre>A10 =IF(B5=0,&quot;&quot;,LET(f,FILTER(HSTACK(Accounts!A2:A,Accounts!B2:B,Accounts!J2:J),Accounts!H2:H=&quot;OK&quot;,Accounts!J2:J&lt;&gt;&quot;Reconciled&quot;),VSTACK({&quot;Account&quot;,&quot;Type&quot;,&quot;Fix&quot;},f)))</pre>
+  <table>
+    <tr><th>Account</th><th>Type</th><th>Fix</th></tr>
+    <tr><td>PayPal</td><td>Other</td><td>Off by 25.00</td></tr>
+    <tr><td>Equipment loan</td><td>Loan</td><td>Balance date too early</td></tr>
+  </table>
+  <p>Find the 25.00 in PayPal (often a fee or a refund that was never recorded), get the loan balance at 31 December from the lender, and categorize the last 3 transactions. Then B8 reads <em>Ready: send the year-end package to your CPA</em>.</p>
+
+  <h2>4. What goes in the package</h2>
+  <ul>
+    <li>Profit and loss statement for the full year (see <a href="profit-and-loss-statement-google-sheets.html">P&amp;L in Google Sheets</a>).</li>
+    <li>Balance sheet at 31 December (see <a href="balance-sheet-google-sheets.html">balance sheet</a>).</li>
+    <li>Trial balance and general ledger (see <a href="trial-balance-google-sheets.html">trial balance</a> and <a href="general-ledger-google-sheets.html">general ledger</a>).</li>
+    <li>This Accounts tab, plus the year-end statement for each account.</li>
+    <li>Fixed asset list with purchase dates and costs, and the year-end loan statements.</li>
+    <li>A short note on anything unusual: a new loan, a vehicle bought, an owner contribution.</li>
+  </ul>
+  <p>Ask your CPA which format they want before you export. Most accept PDF reports plus the spreadsheet itself.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with no account name, a type typed as <em>Merchant</em>, a statement balance typed as <em>n/a</em>, uncleared items typed as <em>abc</em>, and <em>Savings</em> a second time. They read <em>No account name</em>, <em>Check type</em>, <em>Check balance</em>, <em>Check uncleared items</em> and <em>Same account twice</em> (on both Savings rows). B7 counts 6 and B8 reads <em>Problem rows to fix: 6</em>.</li>
+    <li>Fix the PayPal book balance and the loan date. All 5 accounts read <em>Reconciled</em>, and B8 reads <em>Categorize 3 transactions first</em>. Set B2 to 0 and it reads <em>Ready: send the year-end package to your CPA</em>.</li>
+    <li>Date the savings balance 5 Jan 2027. It reads <em>Balance date after year end</em> and goes back on the fix list.</li>
+    <li>Clear B1. Every account reads <em>Type the year end</em> and B8 reads <em>Type the year end in B1</em>.</li>
+    <li>Clear the <code>Accounts</code> tab. B8 reads <em>No accounts yet</em> and every count is 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Small differences you can't find.</strong> Run <a href="bank-reconciliation-google-sheets.html">a bank reconciliation</a> for December, and look for <a href="find-duplicate-transactions-google-sheets.html">duplicate transactions</a> and <a href="match-transfers-between-accounts-google-sheets.html">transfers recorded twice</a>.</li>
+    <li><strong>Forgotten accounts.</strong> A closed savings account, an old card with a small balance, or a PayPal account used once still belongs on the list.</li>
+    <li><strong>Loan balance includes interest.</strong> Split each payment into principal and interest; see <a href="loan-amortization-schedule-google-sheets.html">loan amortization schedule</a>.</li>
+    <li><strong>#REF! in H, I, J or A10.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>We don't do any tax work. We hand clean, reconciled books to your CPA, who handles all of that.</p>
+  <p>Next steps: check every balance sheet account with <a href="balance-sheet-reconciliation-google-sheets.html">a balance sheet reconciliation</a>, then post the year-end entry with <a href="year-end-closing-entries-retained-earnings-google-sheets.html">closing entries to retained earnings</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="year-end-closing-entries-retained-earnings-google-sheets.html">How to Close the Year to Retained Earnings in Google Sheets</a></li><li><a href="month-end-close-checklist-google-sheets.html">How to Build a Month-End Close Checklist in Google Sheets</a></li><li><a href="bank-reconciliation-google-sheets.html">How to Do a Monthly Bank Reconciliation in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="year-end-books-package-for-cpa-google-sheets.html">Guide: year-end package for your CPA</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
