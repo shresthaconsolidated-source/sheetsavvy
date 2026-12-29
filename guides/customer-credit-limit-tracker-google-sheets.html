@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Customer Credit Limits in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Track customer credit limits in Google Sheets: open balance, overdue amount, available credit and % used per customer, a hold list, and a one-cell check that says whether a new order can ship. Row checks catch bad limits, unknown customers and duplicate invoices. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/customer-credit-limit-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Customer Credit Limits in Google Sheets" />
+  <meta property="og:description" content="Which customers to put on hold before you ship the next order: 1 over limit by 500, 1 with 900 overdue. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to track customer credit limits in Google Sheets",
+  "description": "List each customer with a credit limit and payment terms, log invoices with the amount paid, set an as-of date and a warning level, and let formulas check every row, work out open balance, overdue amount, available credit and % used, list customers to hold, and say whether a new order can ship.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Customers", "text": "Customers tab Customer/Credit limit/Terms (days) with a D1 MAP Check (No customer, Check credit limit, Check terms, Duplicate customer), then E1 Open, F1 Overdue, G1 Available, H1 Used, I1 Status."},
+    {"@type": "HowToStep", "name": "Invoices", "text": "Invoices tab Invoice no/Customer/Date/Amount/Paid with an F1 MAP Check (No invoice number, No customer, Unknown customer, Check date, Check amount, Check paid, Duplicate invoice), then G1 Open, H1 Due, I1 Days overdue."},
+    {"@type": "HowToStep", "name": "Report, hold list and order check", "text": "Report B1 as-of date, B2 warning level, B3:B10 totals and status; A12 LET + FILTER hold list; E4 answers whether an order for the customer in E2 and amount in E3 can ship."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How do I track customer credit limits in a spreadsheet?", "acceptedAnswer": {"@type": "Answer", "text": "Put each customer on one row with a credit limit and payment terms, and log every invoice with the amount paid on a second tab. Formulas add up each customer's open balance, compare it with the limit, flag anything past due and list who to put on hold."}},
+    {"@type": "Question", "name": "Should overdue invoices stop new orders even when the customer is under the limit?", "acceptedAnswer": {"@type": "Answer", "text": "Most suppliers say yes: a customer who is late is a bigger risk than one who is close to the limit but pays on time. The sheet holds both, and the order check asks you to collect first when anything is overdue."}},
+    {"@type": "Question", "name": "How do I set a credit limit for a new customer?", "acceptedAnswer": {"@type": "Answer", "text": "A common start is about one month of expected purchases, raised after a few months of on-time payment. A limit of 0 means cash or card up front only."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track customer credit limits in Google Sheets</h1>
+  <p class="muted">Updated 30 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> put each customer on a <code>Customers</code> tab with a credit limit and payment terms, and log every invoice with the amount paid on an <code>Invoices</code> tab. Type an as-of date and a warning level on a <code>Report</code> tab. Formulas check every row, work out each customer's open balance, overdue amount, available credit and % used, list who to put on hold, and answer one question before you ship: can this customer take this order? With the sample data, as of 31 December, 2 customers go on hold: one over limit by 500.00, one with 900.00 overdue.</p>
+  </div>
+
+  <h2>1. The customers</h2>
+  <p>On a tab named <code>Customers</code>, put <em>Customer, Credit limit, Terms (days)</em> in A1:C1. A limit of 0 means pay up front. Sample (a wholesale bakery selling to cafes):</p>
+  <table>
+    <tr><th>Customer</th><th>Credit limit</th><th>Terms (days)</th></tr>
+    <tr><td>Bean There Cafe</td><td>5,000.00</td><td>30</td></tr>
+    <tr><td>Corner Deli</td><td>2,000.00</td><td>15</td></tr>
+    <tr><td>Morning Glory Diner</td><td>3,000.00</td><td>30</td></tr>
+    <tr><td>Pine St Grocer</td><td>8,000.00</td><td>45</td></tr>
+    <tr><td>Union Coffee</td><td>0.00</td><td>0</td></tr>
+  </table>
+
+  <h2>2. The invoices</h2>
+  <p>On a tab named <code>Invoices</code>, put <em>Invoice no, Customer, Date, Amount, Paid</em> in A1:E1. Update Paid when money comes in (blank means nothing paid yet). Sample:</p>
+  <table>
+    <tr><th>Invoice no</th><th>Customer</th><th>Date</th><th>Amount</th><th>Paid</th></tr>
+    <tr><td>INV-201</td><td>Bean There Cafe</td><td>20 Nov 2026</td><td>2,400.00</td><td>2,400.00</td></tr>
+    <tr><td>INV-202</td><td>Bean There Cafe</td><td>5 Dec 2026</td><td>1,800.00</td><td></td></tr>
+    <tr><td>INV-203</td><td>Bean There Cafe</td><td>19 Dec 2026</td><td>2,200.00</td><td></td></tr>
+    <tr><td>INV-204</td><td>Corner Deli</td><td>25 Nov 2026</td><td>900.00</td><td></td></tr>
+    <tr><td>INV-205</td><td>Corner Deli</td><td>20 Dec 2026</td><td>700.00</td><td></td></tr>
+    <tr><td>INV-206</td><td>Morning Glory Diner</td><td>1 Dec 2026</td><td>1,900.00</td><td>500.00</td></tr>
+    <tr><td>INV-207</td><td>Morning Glory Diner</td><td>22 Dec 2026</td><td>2,100.00</td><td></td></tr>
+    <tr><td>INV-208</td><td>Pine St Grocer</td><td>10 Nov 2026</td><td>3,000.00</td><td>3,000.00</td></tr>
+    <tr><td>INV-209</td><td>Pine St Grocer</td><td>10 Dec 2026</td><td>2,600.00</td><td></td></tr>
+    <tr><td>INV-210</td><td>Union Coffee</td><td>28 Dec 2026</td><td>150.00</td><td>150.00</td></tr>
+  </table>
+  <p>Make a tab named <code>Report</code>, type the as-of date (31 Dec 2026) in B1 and the warning level (80%) in B2. Then F1:I1 on <code>Invoices</code> check each row and work out what is open, when it is due and how late it is. Format H as a date.</p>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,LAMBDA(a,b,c,d,e,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;),&quot;&quot;,IF(a=&quot;&quot;,&quot;No invoice number&quot;,IF(b=&quot;&quot;,&quot;No customer&quot;,IF(COUNTIF(Customers!A2:A,b)=0,&quot;Unknown customer&quot;,IF(NOT(ISNUMBER(c)),&quot;Check date&quot;,IF(NOT(ISNUMBER(d)),&quot;Check amount&quot;,IF(d&lt;=0,&quot;Check amount&quot;,IF(AND(e&lt;&gt;&quot;&quot;,NOT(ISNUMBER(e))),&quot;Check paid&quot;,IF(OR(N(e)&lt;0,N(e)&gt;d),&quot;Check paid&quot;,IF(COUNTIF(A2:A,a)&gt;1,&quot;Duplicate invoice&quot;,&quot;OK&quot;))))))))))))}
+G1 ={&quot;Open&quot;;MAP(C2:C,D2:D,E2:E,F2:F,LAMBDA(c,d,e,f,IF(OR(f&lt;&gt;&quot;OK&quot;,c&gt;Report!B$1),&quot;&quot;,ROUND(d-N(e),2))))}
+H1 ={&quot;Due&quot;;MAP(B2:B,C2:C,F2:F,LAMBDA(b,c,f,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,IFERROR(TO_DATE(c+VLOOKUP(b,Customers!A2:C,3,FALSE)),&quot;&quot;))))}
+I1 ={&quot;Days overdue&quot;;MAP(G2:G,H2:H,LAMBDA(g,h,IF(OR(g=&quot;&quot;,h=&quot;&quot;),&quot;&quot;,IF(g&lt;=0.005,0,MAX(0,TO_PURE_NUMBER(Report!B$1-h))))))}</pre>
+  <p>Invoices dated after B1 don't count yet. An invoice is overdue from the day after its due date: INV-206 is due 31 Dec, so on 31 Dec it is still on time.</p>
+
+  <h2>3. Where each customer stands</h2>
+  <p>Back on <code>Customers</code>, D1 checks every row and E1:I1 do the work. Format H as a percent.</p>
+  <pre>D1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,LAMBDA(a,b,c,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;),&quot;&quot;,IF(a=&quot;&quot;,&quot;No customer&quot;,IF(NOT(ISNUMBER(b)),&quot;Check credit limit&quot;,IF(b&lt;0,&quot;Check credit limit&quot;,IF(NOT(ISNUMBER(c)),&quot;Check terms&quot;,IF(OR(c&lt;0,c&lt;&gt;INT(c)),&quot;Check terms&quot;,IF(COUNTIF(A2:A,a)&gt;1,&quot;Duplicate customer&quot;,&quot;OK&quot;)))))))))}
+E1 ={&quot;Open&quot;;MAP(A2:A,D2:D,LAMBDA(a,d,IF(d&lt;&gt;&quot;OK&quot;,&quot;&quot;,SUMIFS(Invoices!G2:G,Invoices!B2:B,a))))}
+F1 ={&quot;Overdue&quot;;MAP(A2:A,D2:D,LAMBDA(a,d,IF(d&lt;&gt;&quot;OK&quot;,&quot;&quot;,SUMIFS(Invoices!G2:G,Invoices!B2:B,a,Invoices!I2:I,&quot;&gt;0&quot;))))}
+G1 ={&quot;Available&quot;;MAP(B2:B,D2:D,E2:E,LAMBDA(b,d,e,IF(d&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(b-e,2))))}
+H1 ={&quot;Used&quot;;MAP(B2:B,D2:D,E2:E,LAMBDA(b,d,e,IF(d&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(b=0,IF(e&gt;0,1,0),e/b))))}
+I1 ={&quot;Status&quot;;MAP(B2:B,D2:D,F2:F,G2:G,H2:H,LAMBDA(b,d,f,g,h,IF(d&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(g&lt;-0.005,&quot;Over limit by &quot;&amp;TEXT(-g,&quot;#,##0.00&quot;)&amp;IF(f&gt;0.005,&quot;; &quot;&amp;TEXT(f,&quot;#,##0.00&quot;)&amp;&quot; overdue&quot;,&quot;&quot;),IF(f&gt;0.005,&quot;Overdue &quot;&amp;TEXT(f,&quot;#,##0.00&quot;),IF(AND(b&gt;0,h&gt;=Report!B$2),&quot;Near limit&quot;,&quot;OK&quot;))))))}</pre>
+  <table>
+    <tr><th>Customer</th><th>Open</th><th>Overdue</th><th>Available</th><th>Used</th><th>Status</th></tr>
+    <tr><td>Bean There Cafe</td><td>4,000.00</td><td>0.00</td><td>1,000.00</td><td>80%</td><td>Near limit</td></tr>
+    <tr><td>Corner Deli</td><td>1,600.00</td><td>900.00</td><td>400.00</td><td>80%</td><td>Overdue 900.00</td></tr>
+    <tr><td>Morning Glory Diner</td><td>3,500.00</td><td>0.00</td><td>-500.00</td><td>117%</td><td>Over limit by 500.00</td></tr>
+    <tr><td>Pine St Grocer</td><td>2,600.00</td><td>0.00</td><td>5,400.00</td><td>33%</td><td>OK</td></tr>
+    <tr><td>Union Coffee</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0%</td><td>OK</td></tr>
+  </table>
+  <p>Corner Deli is under its limit but INV-204 is 21 days late, which matters more. A customer that is over the limit and late shows both, for example <em>Over limit by 500.00; 1,400.00 overdue</em>.</p>
+
+  <h2>4. The report and hold list</h2>
+  <p>On <code>Report</code>, labels in A1:A10, then:</p>
+  <pre>B3 Customers:    =COUNTIF(Customers!D2:D,&quot;OK&quot;)
+B4 Open:         =SUM(Customers!E2:E)
+B5 Overdue:      =SUM(Customers!F2:F)
+B6 Over limit:   =COUNTIF(Customers!I2:I,&quot;Over limit*&quot;)
+B7 With overdue: =COUNTIFS(Customers!D2:D,&quot;OK&quot;,Customers!F2:F,&quot;&gt;0.005&quot;)
+B8 On hold:      =SUMPRODUCT((Customers!D2:D=&quot;OK&quot;)*(LEFT(Customers!I2:I,4)=&quot;Over&quot;))
+B9 Problem rows: =SUMPRODUCT((Customers!D2:D&lt;&gt;&quot;&quot;)*(Customers!D2:D&lt;&gt;&quot;OK&quot;))+SUMPRODUCT((Invoices!F2:F&lt;&gt;&quot;&quot;)*(Invoices!F2:F&lt;&gt;&quot;OK&quot;))
+B10 Status:       =IF(NOT(ISNUMBER(B1)),&quot;Type the as-of date in B1&quot;,IF(NOT(ISNUMBER(B2)),&quot;Type the warning level in B2 (e.g. 80%)&quot;,IF(B3=0,&quot;No customers yet&quot;,IF(B9&gt;0,&quot;Problem rows to fix: &quot;&amp;B9,IF(B8&gt;0,&quot;Hold &quot;&amp;B8&amp;&quot; customer(s): &quot;&amp;B6&amp;&quot; over limit, &quot;&amp;B7&amp;&quot; with overdue invoices&quot;,IF(COUNTIF(Customers!I2:I,&quot;Near limit&quot;)&gt;0,&quot;All within limits; &quot;&amp;COUNTIF(Customers!I2:I,&quot;Near limit&quot;)&amp;&quot; near limit&quot;,&quot;All customers within limits&quot;))))))</pre>
+  <p>With the sample data: 5 customers, 11,700.00 open, 900.00 overdue, 1 over limit, 1 with overdue invoices, and B10 reads <em>Hold 2 customer(s): 1 over limit, 1 with overdue invoices</em>. In A12, the hold list, most overdue first:</p>
+  <pre>A12 =IF(B8=0,&quot;&quot;,LET(m,ARRAYFORMULA(LEFT(Customers!I2:I,4)=&quot;Over&quot;),VSTACK({&quot;Customer&quot;,&quot;Limit&quot;,&quot;Open&quot;,&quot;Available&quot;,&quot;Overdue&quot;,&quot;Status&quot;},SORT(HSTACK(FILTER(Customers!A2:A,m),FILTER(Customers!B2:B,m),FILTER(Customers!E2:E,m),FILTER(Customers!G2:G,m),FILTER(Customers!F2:F,m),FILTER(Customers!I2:I,m)),5,FALSE,4,TRUE))))</pre>
+  <table>
+    <tr><th>Customer</th><th>Limit</th><th>Open</th><th>Available</th><th>Overdue</th><th>Status</th></tr>
+    <tr><td>Corner Deli</td><td>2,000.00</td><td>1,600.00</td><td>400.00</td><td>900.00</td><td>Overdue 900.00</td></tr>
+    <tr><td>Morning Glory Diner</td><td>3,000.00</td><td>3,500.00</td><td>-500.00</td><td>0.00</td><td>Over limit by 500.00</td></tr>
+  </table>
+
+  <h2>5. Can this order ship?</h2>
+  <p>In D1:D4 type <em>Check an order, Customer, Order amount, Answer</em>. Type the customer in E2 and the order amount in E3, then in E4:</p>
+  <pre>E4 =IF(OR(E2=&quot;&quot;,E3=&quot;&quot;),&quot;Type a customer in E2 and the order amount in E3&quot;,IF(COUNTIFS(Customers!A2:A,E2,Customers!D2:D,&quot;OK&quot;)=0,&quot;Customer not on the Customers tab, or its row has a problem&quot;,IF(NOT(ISNUMBER(E3)),&quot;Check the order amount&quot;,LET(r,MATCH(E2,Customers!A2:A,0),av,INDEX(Customers!G2:G,r),od,INDEX(Customers!F2:F,r),IF(od&gt;0.005,&quot;Hold: &quot;&amp;TEXT(od,&quot;#,##0.00&quot;)&amp;&quot; overdue. Collect first&quot;,IF(E3&gt;av+0.005,&quot;Over limit by &quot;&amp;TEXT(E3-av,&quot;#,##0.00&quot;)&amp;&quot;. Ask for a payment or deposit first&quot;,&quot;OK to ship. Available after: &quot;&amp;TEXT(av-E3,&quot;#,##0.00&quot;)))))))</pre>
+  <ul>
+    <li>Bean There Cafe, 1,500.00: <em>Over limit by 500.00. Ask for a payment or deposit first</em> (only 1,000.00 is available).</li>
+    <li>Pine St Grocer, 2,000.00: <em>OK to ship. Available after: 3,400.00</em>.</li>
+    <li>Corner Deli, 50.00: <em>Hold: 900.00 overdue. Collect first</em>.</li>
+    <li>A name not on the list: <em>Customer not on the Customers tab, or its row has a problem</em>.</li>
+  </ul>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add customers with no name, a limit of <em>lots</em>, a limit of -5, terms of 2.5 days, and Corner Deli again. They read <em>No customer</em>, <em>Check credit limit</em> (twice), <em>Check terms</em> and <em>Duplicate customer</em> (on both Corner Deli rows). Add invoices with no number, no customer, customer <em>Ghost Co</em>, the date typed as <em>soon</em>, an amount of -3, 20 paid on a 10 invoice, Paid typed as <em>half</em>, and INV-209 again. They read <em>No invoice number</em>, <em>No customer</em>, <em>Unknown customer</em>, <em>Check date</em>, <em>Check amount</em>, <em>Check paid</em> (twice) and <em>Duplicate invoice</em> (on both). B9 counts 15 and B10 reads <em>Problem rows to fix: 15</em>.</li>
+    <li>Change B1 to 15 Jan 2027. INV-202, INV-205 and INV-206 are now past due, and B10 reads <em>Hold 3 customer(s): 1 over limit, 3 with overdue invoices</em> (4,800.00 overdue).</li>
+    <li>Clear B1: B10 reads <em>Type the as-of date in B1</em>. Clear B2: <em>Type the warning level in B2 (e.g. 80%)</em>.</li>
+    <li>Mark every invoice paid. Every customer reads OK and B10 reads <em>All customers within limits</em>.</li>
+    <li>Clear both tabs. B10 reads <em>No customers yet</em> and every total is 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>An invoice doesn't count.</strong> The customer name on <code>Invoices</code> must match <code>Customers</code> exactly (spaces included), and the invoice date must be on or before B1.</li>
+    <li><strong>Partial payments.</strong> Type the running total paid in Paid; Open is Amount minus Paid.</li>
+    <li><strong>Credit notes and refunds.</strong> Reduce the invoice's Paid or Amount rather than adding a negative invoice; negative amounts are flagged.</li>
+    <li><strong>Due shows a number like 46391.</strong> Format column H as a date.</li>
+    <li><strong>Used shows 0.8 instead of 80%.</strong> Format column H on <code>Customers</code> as a percent.</li>
+    <li><strong>#REF! in D to I or A12.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: see every open invoice by age with <a href="accounts-receivable-aging-report-google-sheets.html">an accounts receivable aging report</a>, send a balance summary with <a href="customer-statement-of-account-google-sheets.html">a customer statement of account</a>, and spread a large balance over time with <a href="customer-payment-plan-tracker-google-sheets.html">a customer payment plan tracker</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="accounts-receivable-aging-report-google-sheets.html">How to Make an Accounts Receivable Aging Report in Google Sheets</a></li><li><a href="days-sales-outstanding-dso-google-sheets.html">How to Calculate Days Sales Outstanding (DSO) in Google Sheets</a></li><li><a href="track-unpaid-invoices-google-sheets.html">How to Track Unpaid Invoices in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="customer-credit-limit-tracker-google-sheets.html">Guide: customer credit limits</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
