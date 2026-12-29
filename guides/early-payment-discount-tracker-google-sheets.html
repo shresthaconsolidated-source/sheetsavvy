@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Early Payment Discounts (2/10 Net 30) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Track early payment discounts like 2/10 net 30 on vendor bills in Google Sheets: discount deadline, due date, discount amount, what the discount is worth as a yearly rate, which bills to pay early, and discounts taken or missed. Row checks catch bad terms, dates and duplicate bills. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/early-payment-discount-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Early Payment Discounts (2/10 Net 30) in Google Sheets" />
+  <meta property="og:description" content="Which bills to pay early, by when, and what it saves: 59.50 still open on 2 bills, 28.20 already missed. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to track early payment discounts (2/10 net 30) in Google Sheets",
+  "description": "List vendor bills with bill date, amount, discount terms and paid date, set an as-of date, and let formulas check each row, work out the discount deadline, due date, discount and its yearly rate, say which bills to pay early, and total discounts still open, taken and missed.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Bill list", "text": "Bills tab Bill no/Vendor/Bill date/Amount/Discount %/Discount days/Net days/Paid date with an I1 MAP Check (No bill number, No vendor, Check bill date, Check amount, Check discount %, Check terms days, Check paid date, Duplicate bill)."},
+    {"@type": "HowToStep", "name": "Deadlines and actions", "text": "J1 Discount by, K1 Due date, L1 Discount, M1 Yearly rate of the discount, N1 Action: Discount taken, Discount missed, Paid, Pay by date to save the discount, Overdue."},
+    {"@type": "HowToStep", "name": "Report and pay list", "text": "Report B1 as-of date, B2:B9 open bills, discounts still open, cash to take them, discounts taken, discounts missed, overdue, problem rows and status; A11 LET + FILTER pay list sorted by pay-by date with the amount to pay."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What does 2/10 net 30 mean?", "acceptedAnswer": {"@type": "Answer", "text": "It means you can take 2% off the bill if you pay within 10 days of the bill date; otherwise the full amount is due in 30 days. 1/10 net 30 is the same with a 1% discount."}},
+    {"@type": "Question", "name": "Is it worth paying early for a 2% discount?", "acceptedAnswer": {"@type": "Answer", "text": "Usually yes if you have the cash. Paying 20 days early to save 2% works out at about 37% a year (2/98 x 365/20), far more than a savings account or the interest on most credit lines. 1/10 net 30 is about 18% a year. If paying early would leave you short of cash for payroll or rent, keep the cash."}},
+    {"@type": "Question", "name": "How do I record an early payment discount in the books?", "acceptedAnswer": {"@type": "Answer", "text": "Record the bill at the full amount. When you pay, the payment is the amount less the discount and the difference goes to a purchase discounts account (or reduces the expense or cost of goods account), so the bill shows as fully paid."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track early payment discounts (2/10 net 30) in Google Sheets</h1>
+  <p class="muted">Updated 30 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list your vendor bills with bill date, amount, the discount terms (for 2/10 net 30: 2%, 10 days, 30 days) and the date you paid. Type an as-of date on a Report tab. Formulas check every row, work out the discount deadline and due date, what the discount saves and what it's worth as a yearly rate, and tell you which bills to pay early and by when. With the sample data, as of 31 December, paying 2 bills early saves 59.50, the first by 1 January; 28.20 of discounts has already been missed.</p>
+  </div>
+
+  <h2>1. The bill list</h2>
+  <p>On a tab named <code>Bills</code>, put <em>Bill no, Vendor, Bill date, Amount, Discount %, Discount days, Net days, Paid date</em> in A1:H1. Leave Discount % and Discount days blank for bills with no discount. Type the percentage with the % sign (2%, not 2). Sample (a small cafe):</p>
+  <table>
+    <tr><th>Bill no</th><th>Vendor</th><th>Bill date</th><th>Amount</th><th>Discount %</th><th>Discount days</th><th>Net days</th><th>Paid date</th></tr>
+    <tr><td>B-1001</td><td>Metro Paper Supply</td><td>20 Nov 2026</td><td>1,250.00</td><td>2%</td><td>10</td><td>30</td><td>28 Nov 2026</td></tr>
+    <tr><td>B-1004</td><td>Coastal Coffee Roasters</td><td>1 Dec 2026</td><td>860.00</td><td>1%</td><td>10</td><td>30</td><td>18 Dec 2026</td></tr>
+    <tr><td>B-1007</td><td>Sunrise Linen Service</td><td>5 Dec 2026</td><td>420.00</td><td></td><td></td><td>30</td><td>30 Dec 2026</td></tr>
+    <tr><td>B-1010</td><td>Metro Paper Supply</td><td>24 Dec 2026</td><td>2,400.00</td><td>2%</td><td>10</td><td>30</td><td></td></tr>
+    <tr><td>B-1012</td><td>Coastal Coffee Roasters</td><td>22 Dec 2026</td><td>1,150.00</td><td>1%</td><td>10</td><td>30</td><td></td></tr>
+    <tr><td>B-1013</td><td>Harbor Print Co</td><td>15 Nov 2026</td><td>600.00</td><td></td><td></td><td>30</td><td></td></tr>
+    <tr><td>B-1015</td><td>Valley Produce</td><td>18 Dec 2026</td><td>980.00</td><td>2%</td><td>10</td><td>30</td><td></td></tr>
+  </table>
+
+  <h2>2. Deadlines, discount and action on each bill</h2>
+  <p>Make a tab named <code>Report</code> and type the as-of date (31 Dec 2026) in B1. Then on <code>Bills</code>, I1 checks every row (only OK rows count anywhere else) and J1:N1 do the work. Format J and K as dates.</p>
+  <pre>I1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,F2:F,G2:G,H2:H,LAMBDA(a,b,c,d,e,f,g,h,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;),&quot;&quot;,IF(a=&quot;&quot;,&quot;No bill number&quot;,IF(b=&quot;&quot;,&quot;No vendor&quot;,IF(NOT(ISNUMBER(c)),&quot;Check bill date&quot;,IF(OR(NOT(ISNUMBER(d)),d&lt;=0),&quot;Check amount&quot;,IF(OR(AND(e&lt;&gt;&quot;&quot;,NOT(ISNUMBER(e))),N(e)&lt;0,N(e)&gt;0.1),&quot;Check discount %&quot;,IF(OR(NOT(ISNUMBER(g)),N(g)&lt;=0,AND(N(e)&gt;0,OR(NOT(ISNUMBER(f)),N(f)&lt;0,N(f)&gt;=N(g)))),&quot;Check terms days&quot;,IF(AND(h&lt;&gt;&quot;&quot;,OR(NOT(ISNUMBER(h)),N(h)&lt;c)),&quot;Check paid date&quot;,IF(COUNTIFS(A2:A,a,B2:B,b)&gt;1,&quot;Duplicate bill&quot;,&quot;OK&quot;)))))))))))}
+J1 ={&quot;Discount by&quot;;MAP(C2:C,E2:E,F2:F,I2:I,LAMBDA(c,e,f,i,IF(OR(i&lt;&gt;&quot;OK&quot;,N(e)=0),&quot;&quot;,c+f)))}
+K1 ={&quot;Due date&quot;;MAP(C2:C,G2:G,I2:I,LAMBDA(c,g,i,IF(i&lt;&gt;&quot;OK&quot;,&quot;&quot;,c+g)))}
+L1 ={&quot;Discount&quot;;MAP(D2:D,E2:E,I2:I,LAMBDA(d,e,i,IF(i&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(d*N(e),2))))}
+M1 ={&quot;Yearly rate&quot;;MAP(E2:E,F2:F,G2:G,I2:I,LAMBDA(e,f,g,i,IF(OR(i&lt;&gt;&quot;OK&quot;,N(e)=0),&quot;&quot;,TEXT(e/(1-e)*365/(g-f),&quot;0.0%&quot;))))}
+N1 ={&quot;Action&quot;;MAP(E2:E,H2:H,I2:I,J2:J,K2:K,L2:L,LAMBDA(e,h,i,j,k,l,IF(i&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(h&lt;&gt;&quot;&quot;,IF(N(e)=0,&quot;Paid&quot;,IF(h&lt;=j,&quot;Discount taken&quot;,&quot;Discount missed&quot;)),IF(AND(N(e)&gt;0,Report!B$1&lt;=j),&quot;Pay by &quot;&amp;TEXT(j,&quot;d mmm&quot;)&amp;&quot; to save &quot;&amp;TEXT(l,&quot;#,##0.00&quot;),IF(Report!B$1&gt;k,&quot;Overdue&quot;,&quot;Pay by &quot;&amp;TEXT(k,&quot;d mmm&quot;))&amp;IF(N(e)&gt;0,&quot; (discount missed)&quot;,&quot;&quot;))))))}</pre>
+  <p>The yearly rate shows what the discount is worth: 2% for paying 20 days early is 2/98 × 365/20 = 37.2% a year, and 1/10 net 30 is 18.4%. Few businesses earn that on spare cash, so take 2% discounts whenever the cash is there.</p>
+  <table>
+    <tr><th>Bill no</th><th>Discount by</th><th>Due date</th><th>Discount</th><th>Yearly rate</th><th>Action</th></tr>
+    <tr><td>B-1001</td><td>30 Nov 2026</td><td>20 Dec 2026</td><td>25.00</td><td>37.2%</td><td>Discount taken</td></tr>
+    <tr><td>B-1004</td><td>11 Dec 2026</td><td>31 Dec 2026</td><td>8.60</td><td>18.4%</td><td>Discount missed</td></tr>
+    <tr><td>B-1007</td><td></td><td>4 Jan 2027</td><td>0.00</td><td></td><td>Paid</td></tr>
+    <tr><td>B-1010</td><td>3 Jan 2027</td><td>23 Jan 2027</td><td>48.00</td><td>37.2%</td><td>Pay by 3 Jan to save 48.00</td></tr>
+    <tr><td>B-1012</td><td>1 Jan 2027</td><td>21 Jan 2027</td><td>11.50</td><td>18.4%</td><td>Pay by 1 Jan to save 11.50</td></tr>
+    <tr><td>B-1013</td><td></td><td>15 Dec 2026</td><td>0.00</td><td></td><td>Overdue</td></tr>
+    <tr><td>B-1015</td><td>28 Dec 2026</td><td>17 Jan 2027</td><td>19.60</td><td>37.2%</td><td>Pay by 17 Jan (discount missed)</td></tr>
+  </table>
+  <p>B-1004 was paid on 18 December, a week after its discount deadline, so the 8.60 discount was lost. B-1015's deadline passed on 28 December, so it now waits for its normal due date.</p>
+
+  <h2>3. The report</h2>
+  <p>On <code>Report</code>, labels in A1:A9, then:</p>
+  <pre>B2 Open bills:            =SUMIFS(Bills!D2:D,Bills!I2:I,&quot;OK&quot;,Bills!H2:H,&quot;&quot;)
+B3 Discounts still open:  =SUMIFS(Bills!L2:L,Bills!N2:N,&quot;Pay by * to save *&quot;)
+B4 Cash to take them:     =SUMIFS(Bills!D2:D,Bills!N2:N,&quot;Pay by * to save *&quot;)-B3
+B5 Discounts taken:       =SUMIFS(Bills!L2:L,Bills!N2:N,&quot;Discount taken&quot;)
+B6 Discounts missed:      =SUMIFS(Bills!L2:L,Bills!N2:N,&quot;Discount missed&quot;)+SUMIFS(Bills!L2:L,Bills!N2:N,&quot;*(discount missed)&quot;)
+B7 Overdue:               =SUMIFS(Bills!D2:D,Bills!N2:N,&quot;Overdue*&quot;)
+B8 Problem rows:          =SUMPRODUCT((Bills!I2:I&lt;&gt;&quot;&quot;)*(Bills!I2:I&lt;&gt;&quot;OK&quot;))
+B9 Status:                =IF(NOT(ISNUMBER(B1)),&quot;Type the as-of date in B1&quot;,IF(COUNTIF(Bills!I2:I,&quot;OK&quot;)=0,&quot;No bills yet&quot;,IF(B8&gt;0,&quot;Problem rows to fix: &quot;&amp;B8,IF(B3&gt;0,&quot;Save &quot;&amp;TEXT(B3,&quot;#,##0.00&quot;)&amp;&quot;: pay &quot;&amp;COUNTIF(Bills!N2:N,&quot;Pay by * to save *&quot;)&amp;&quot; bill(s) early, first by &quot;&amp;TEXT(MINIFS(Bills!J2:J,Bills!N2:N,&quot;Pay by * to save *&quot;),&quot;d mmm&quot;),IF(B7&gt;0,&quot;Overdue bills: &quot;&amp;TEXT(B7,&quot;#,##0.00&quot;),IF(B2&gt;0,&quot;Nothing to pay early&quot;,&quot;All bills paid&quot;))))))</pre>
+  <p>With the sample data: 5,130.00 of open bills, 59.50 of discounts still open, 3,490.50 of cash needed to take them, 25.00 taken, 28.20 missed (B-1004 and B-1015), 600.00 overdue, no problem rows, and B9 reads <em>Save 59.50: pay 2 bill(s) early, first by 1 Jan</em>.</p>
+
+  <h2>4. The pay list</h2>
+  <p>In A11, every unpaid bill in the order to pay it, with the amount after any discount still open:</p>
+  <pre>A11 =IF(B2=0,&quot;&quot;,LET(m,ARRAYFORMULA((Bills!I2:I=&quot;OK&quot;)*(Bills!H2:H=&quot;&quot;)),n,FILTER(Bills!A2:A,m),v,FILTER(Bills!B2:B,m),ac,FILTER(Bills!N2:N,m),j,FILTER(Bills!J2:J,m),k,FILTER(Bills!K2:K,m),d,FILTER(Bills!D2:D,m),l,FILTER(Bills!L2:L,m),pb,MAP(ac,j,k,LAMBDA(x,y,z,TO_DATE(IF(REGEXMATCH(x,&quot; to save &quot;),y,z)))),amt,MAP(ac,d,l,LAMBDA(x,y,z,IF(REGEXMATCH(x,&quot; to save &quot;),y-z,y))),VSTACK({&quot;Bill no&quot;,&quot;Vendor&quot;,&quot;Pay by&quot;,&quot;Pay&quot;,&quot;Action&quot;},SORT(HSTACK(n,v,pb,amt,ac),3,TRUE),HSTACK(&quot;Total&quot;,&quot;&quot;,&quot;&quot;,SUM(amt),&quot;&quot;))))</pre>
+  <table>
+    <tr><th>Bill no</th><th>Vendor</th><th>Pay by</th><th>Pay</th><th>Action</th></tr>
+    <tr><td>B-1013</td><td>Harbor Print Co</td><td>15 Dec 2026</td><td>600.00</td><td>Overdue</td></tr>
+    <tr><td>B-1012</td><td>Coastal Coffee Roasters</td><td>1 Jan 2027</td><td>1,138.50</td><td>Pay by 1 Jan to save 11.50</td></tr>
+    <tr><td>B-1010</td><td>Metro Paper Supply</td><td>3 Jan 2027</td><td>2,352.00</td><td>Pay by 3 Jan to save 48.00</td></tr>
+    <tr><td>B-1015</td><td>Valley Produce</td><td>17 Jan 2027</td><td>980.00</td><td>Pay by 17 Jan (discount missed)</td></tr>
+    <tr><td>Total</td><td></td><td></td><td>5,070.50</td><td></td></tr>
+  </table>
+  <p>Pay Harbor Print now (two weeks late), then Coastal Coffee and Metro Paper before their discount deadlines. Valley Produce can wait until 17 January.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with no vendor, no bill number, the bill date typed as <em>soon</em>, an amount of -5, a discount typed as 2 instead of 2%, 30 discount days on net 30 terms, a paid date before the bill date, and B-1012 again. They read <em>No vendor</em>, <em>No bill number</em>, <em>Check bill date</em>, <em>Check amount</em>, <em>Check discount %</em>, <em>Check terms days</em>, <em>Check paid date</em> and <em>Duplicate bill</em> (on both B-1012 rows); B8 counts 9 and B9 reads <em>Problem rows to fix: 9</em>. B-1012 drops out of the totals until the duplicate is fixed, so open bills fall to 3,980.00.</li>
+    <li>Change B1 to 2 Jan 2027. B-1012's deadline has passed, missed discounts rise to 39.70 and B9 reads <em>Save 48.00: pay 1 bill(s) early, first by 3 Jan</em>.</li>
+    <li>Change B1 to 20 Jan 2027. No discounts are left, B-1015 is now overdue too, and B9 reads <em>Overdue bills: 1,580.00</em>.</li>
+    <li>Clear B1. B9 reads <em>Type the as-of date in B1</em>.</li>
+    <li>Back to 31 Dec 2026, mark every open bill as paid on 30 Dec. B-1010 and B-1012 count as taken (84.50 taken in all), B-1015 stays missed, and B9 reads <em>All bills paid</em>.</li>
+    <li>Clear the <code>Bills</code> tab. B9 reads <em>No bills yet</em> and every total is 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Discount shows as Check discount %.</strong> 2 means 200%. Type 2% or 0.02.</li>
+    <li><strong>Deadline counted from the wrong date.</strong> Most terms count from the bill (invoice) date, not the day it arrived. If a vendor counts from delivery, put the delivery date in Bill date.</li>
+    <li><strong>Discount taken but the bill still shows a balance.</strong> In your accounting app, record the payment for the amount paid and the discount to a purchase discounts account, so the bill closes at zero.</li>
+    <li><strong>Paid on time but marked missed.</strong> Use the date the payment left your bank or the check was mailed, as your vendor's terms say.</li>
+    <li><strong>Pay by shows a number like 46388.</strong> Format the Pay by column as a date.</li>
+    <li><strong>#REF! in I to N or A11.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: plan the week's payments with <a href="bills-to-pay-tracker-google-sheets.html">a bills to pay tracker</a>, see how old your unpaid bills are with <a href="accounts-payable-aging-report-google-sheets.html">an accounts payable aging report</a>, and check that the cash is there with <a href="13-week-cash-flow-forecast-google-sheets.html">a 13-week cash flow forecast</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="bills-to-pay-tracker-google-sheets.html">How to Track Bills to Pay in Google Sheets</a></li><li><a href="accounts-payable-aging-report-google-sheets.html">How to Make an Accounts Payable Aging Report in Google Sheets</a></li><li><a href="vendor-credits-tracker-google-sheets.html">How to Track Vendor Credits in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="early-payment-discount-tracker-google-sheets.html">Guide: early payment discounts</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
