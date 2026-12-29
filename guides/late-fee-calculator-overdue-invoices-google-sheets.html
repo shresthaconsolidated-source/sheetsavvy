@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Calculate Late Fees on Overdue Invoices in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Work out late fees on overdue invoices in Google Sheets: days late, a grace period, a monthly late fee rate with a minimum fee, what to add to each invoice, and what each customer owes with fees. Row checks catch bad dates, overpayments and duplicate invoices. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/late-fee-calculator-overdue-invoices-google-sheets.html" />
+  <meta property="og:title" content="How to Calculate Late Fees on Overdue Invoices in Google Sheets" />
+  <meta property="og:description" content="Days late, grace period, 1.5% a month with a 25 minimum: 175.00 of late fees on 4 invoices, by customer. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to calculate late fees on overdue invoices in Google Sheets",
+  "description": "List open invoices with due date, amount and amount paid, set an as-of date, grace days, a monthly late fee rate and a minimum fee, and let formulas check each row, work out days late and the fee for each invoice, and total the fees by customer.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Invoice list", "text": "Invoices tab Invoice no/Customer/Due date/Amount/Paid with an F1 MAP Check (No invoice number, No customer, Check due date, Check amount, Check paid, Paid more than amount, Duplicate invoice)."},
+    {"@type": "HowToStep", "name": "Fee per invoice", "text": "G1 Open, H1 Days late against Report!B1, I1 Late fee = open x monthly rate x months late after the grace period (part months round up), never below the minimum fee; J1 Action Paid, Not due, In grace period or Add late fee."},
+    {"@type": "HowToStep", "name": "Report and customer table", "text": "Report B1:B4 settings, B5:B10 open, overdue, late fees to add, invoices to charge, problem rows and status; A12 LET + UNIQUE + MAP table per customer with open, overdue, most days late, late fee and total owed."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What is a normal late fee on an invoice?", "acceptedAnswer": {"@type": "Answer", "text": "Many small businesses charge 1% to 1.5% a month on the overdue amount, or a flat fee such as 25, after a grace period of a few days. You can only charge a late fee the customer agreed to in your terms or on the invoice, and some places cap the rate, so check your contract and local rules before you charge one."}},
+    {"@type": "Question", "name": "How do I record a late fee in the books?", "acceptedAnswer": {"@type": "Answer", "text": "Raise a separate invoice or a line on the next invoice for the fee: debit accounts receivable and credit a late fee income account (often other income). If you later waive it, reverse that entry instead of deleting the invoice."}},
+    {"@type": "Question", "name": "Should I charge late fees on the original amount or the unpaid balance?", "acceptedAnswer": {"@type": "Answer", "text": "On the unpaid balance. If a customer has paid part of an invoice, charge only on what is still open, which is what the Open column does here."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to calculate late fees on overdue invoices in Google Sheets</h1>
+  <p class="muted">Updated 30 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list your invoices with due date, amount and how much has been paid. Type an as-of date, a grace period, a monthly late fee rate and a minimum fee on a Report tab. Formulas check every row, work out how many days each invoice is late, and charge the rate on the unpaid balance for every month (or part month) past the grace period, never less than the minimum. With the sample data, as of 31 December, 6,550.00 is overdue and 175.00 of late fees should go on 4 invoices; Pine Studio owes the most, 3,708.00 with fees.</p>
+  </div>
+  <p>Only charge a late fee your customer agreed to in your terms or on the invoice, and check whether your state or country caps the rate.</p>
+
+  <h2>1. The invoice list</h2>
+  <p>On a tab named <code>Invoices</code>, put <em>Invoice no, Customer, Due date, Amount, Paid</em> in A1:E1. Paid is the total received so far (blank when nothing has come in). Sample (a small design agency):</p>
+  <table>
+    <tr><th>Invoice no</th><th>Customer</th><th>Due date</th><th>Amount</th><th>Paid</th></tr>
+    <tr><td>INV-301</td><td>Harbor Dental</td><td>15 Sep 2026</td><td>2,400.00</td><td>2,400.00</td></tr>
+    <tr><td>INV-305</td><td>Pine Studio</td><td>1 Oct 2026</td><td>1,800.00</td><td></td></tr>
+    <tr><td>INV-309</td><td>Harbor Dental</td><td>31 Oct 2026</td><td>2,400.00</td><td>1,000.00</td></tr>
+    <tr><td>INV-312</td><td>Oak &amp; Ivy Cafe</td><td>20 Nov 2026</td><td>650.00</td><td></td></tr>
+    <tr><td>INV-318</td><td>Pine Studio</td><td>10 Dec 2026</td><td>1,800.00</td><td></td></tr>
+    <tr><td>INV-321</td><td>Lumen Yoga</td><td>22 Dec 2026</td><td>900.00</td><td></td></tr>
+    <tr><td>INV-325</td><td>Oak &amp; Ivy Cafe</td><td>5 Jan 2027</td><td>650.00</td><td></td></tr>
+  </table>
+  <p>F1 checks every row; only OK rows count anywhere else:</p>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,LAMBDA(a,b,c,d,e,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;),&quot;&quot;,IF(a=&quot;&quot;,&quot;No invoice number&quot;,IF(b=&quot;&quot;,&quot;No customer&quot;,IF(NOT(ISNUMBER(c)),&quot;Check due date&quot;,IF(OR(NOT(ISNUMBER(d)),d&lt;=0),&quot;Check amount&quot;,IF(OR(AND(e&lt;&gt;&quot;&quot;,NOT(ISNUMBER(e))),N(e)&lt;0),&quot;Check paid&quot;,IF(N(e)&gt;d,&quot;Paid more than amount&quot;,IF(COUNTIF(A2:A,a)&gt;1,&quot;Duplicate invoice&quot;,&quot;OK&quot;))))))))))}</pre>
+
+  <h2>2. The settings and the fee on each invoice</h2>
+  <p>Make a tab named <code>Report</code> with labels in A1:A4 and values in B1:B4: <em>As-of date</em> 31 Dec 2026, <em>Grace days</em> 10, <em>Monthly late fee rate</em> 1.5%, <em>Minimum fee</em> 25. Back on <code>Invoices</code>:</p>
+  <pre>G1 ={&quot;Open&quot;;MAP(D2:D,E2:E,F2:F,LAMBDA(d,e,f,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,d-N(e))))}
+H1 ={&quot;Days late&quot;;MAP(C2:C,F2:F,G2:G,LAMBDA(c,f,o,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(o=0,0,MAX(0,Report!B$1-c)))))}
+I1 ={&quot;Late fee&quot;;MAP(F2:F,G2:G,H2:H,LAMBDA(f,o,dl,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(OR(o=0,dl&lt;=Report!B$2),0,MAX(Report!B$4,ROUND(o*Report!B$3*ROUNDUP((dl-Report!B$2)/30,0),2))))))}
+J1 ={&quot;Action&quot;;MAP(F2:F,G2:G,H2:H,I2:I,LAMBDA(f,o,dl,fee,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(o=0,&quot;Paid&quot;,IF(dl=0,&quot;Not due&quot;,IF(fee=0,&quot;In grace period&quot;,&quot;Add late fee &quot;&amp;TEXT(fee,&quot;#,##0.00&quot;)))))))}</pre>
+  <p>The fee counts months after the grace period and rounds part months up: INV-305 is 91 days late, 81 days past the grace period, so 3 months × 1.5% × 1,800.00 = 81.00. INV-312 works out at 19.50, so the 25 minimum applies.</p>
+  <table>
+    <tr><th>Invoice no</th><th>Open</th><th>Days late</th><th>Late fee</th><th>Action</th></tr>
+    <tr><td>INV-301</td><td>0.00</td><td>0</td><td>0.00</td><td>Paid</td></tr>
+    <tr><td>INV-305</td><td>1,800.00</td><td>91</td><td>81.00</td><td>Add late fee 81.00</td></tr>
+    <tr><td>INV-309</td><td>1,400.00</td><td>61</td><td>42.00</td><td>Add late fee 42.00</td></tr>
+    <tr><td>INV-312</td><td>650.00</td><td>41</td><td>25.00</td><td>Add late fee 25.00</td></tr>
+    <tr><td>INV-318</td><td>1,800.00</td><td>21</td><td>27.00</td><td>Add late fee 27.00</td></tr>
+    <tr><td>INV-321</td><td>900.00</td><td>9</td><td>0.00</td><td>In grace period</td></tr>
+    <tr><td>INV-325</td><td>650.00</td><td>0</td><td>0.00</td><td>Not due</td></tr>
+  </table>
+
+  <h2>3. The report</h2>
+  <p>On <code>Report</code>, labels in A5:A10, then:</p>
+  <pre>B5 Open invoices:          =SUMIFS(Invoices!G2:G,Invoices!F2:F,&quot;OK&quot;)
+B6 Overdue:                =SUMIFS(Invoices!G2:G,Invoices!H2:H,&quot;&gt;0&quot;)
+B7 Late fees to add:       =SUM(Invoices!I2:I)
+B8 Invoices to charge:     =COUNTIF(Invoices!J2:J,&quot;Add late fee*&quot;)
+B9 Problem rows:           =SUMPRODUCT((Invoices!F2:F&lt;&gt;&quot;&quot;)*(Invoices!F2:F&lt;&gt;&quot;OK&quot;))
+B10 Status:                 =IF(NOT(ISNUMBER(B1)),&quot;Type the as-of date in B1&quot;,IF(OR(NOT(ISNUMBER(B2)),B2&lt;0,NOT(ISNUMBER(B3)),B3&lt;0,NOT(ISNUMBER(B4)),B4&lt;0),&quot;Check the settings in B2:B4&quot;,IF(COUNTIF(Invoices!F2:F,&quot;OK&quot;)=0,&quot;No invoices yet&quot;,IF(B9&gt;0,&quot;Problem rows to fix: &quot;&amp;B9,IF(B8&gt;0,&quot;Add late fees: &quot;&amp;TEXT(B7,&quot;#,##0.00&quot;)&amp;&quot; on &quot;&amp;B8&amp;&quot; invoice(s)&quot;,IF(B6&gt;0,&quot;Overdue but in grace: &quot;&amp;TEXT(B6,&quot;#,##0.00&quot;),&quot;Nothing overdue&quot;))))))</pre>
+  <p>With the sample data: 7,200.00 open, 6,550.00 overdue, 175.00 of late fees on 4 invoices, no problem rows, and B10 reads <em>Add late fees: 175.00 on 4 invoice(s)</em>.</p>
+
+  <h2>4. What each customer owes</h2>
+  <p>In A12, one row per customer with an open balance, biggest total first:</p>
+  <pre>A12 =IF(B5=0,&quot;&quot;,LET(c,UNIQUE(FILTER(Invoices!B2:B,Invoices!F2:F=&quot;OK&quot;,Invoices!G2:G&gt;0)),op,MAP(c,LAMBDA(x,SUMIFS(Invoices!G2:G,Invoices!B2:B,x,Invoices!F2:F,&quot;OK&quot;))),od,MAP(c,LAMBDA(x,SUMIFS(Invoices!G2:G,Invoices!B2:B,x,Invoices!H2:H,&quot;&gt;0&quot;))),mx,MAP(c,LAMBDA(x,MAXIFS(Invoices!H2:H,Invoices!B2:B,x,Invoices!F2:F,&quot;OK&quot;))),fe,MAP(c,LAMBDA(x,SUMIFS(Invoices!I2:I,Invoices!B2:B,x))),VSTACK({&quot;Customer&quot;,&quot;Open&quot;,&quot;Overdue&quot;,&quot;Most days late&quot;,&quot;Late fee&quot;,&quot;Owes with fee&quot;},SORT(HSTACK(c,op,od,mx,fe,op+fe),6,FALSE),HSTACK(&quot;Total&quot;,B5,B6,&quot;&quot;,B7,B5+B7))))</pre>
+  <table>
+    <tr><th>Customer</th><th>Open</th><th>Overdue</th><th>Most days late</th><th>Late fee</th><th>Owes with fee</th></tr>
+    <tr><td>Pine Studio</td><td>3,600.00</td><td>3,600.00</td><td>91</td><td>108.00</td><td>3,708.00</td></tr>
+    <tr><td>Harbor Dental</td><td>1,400.00</td><td>1,400.00</td><td>61</td><td>42.00</td><td>1,442.00</td></tr>
+    <tr><td>Oak &amp; Ivy Cafe</td><td>1,300.00</td><td>650.00</td><td>41</td><td>25.00</td><td>1,325.00</td></tr>
+    <tr><td>Lumen Yoga</td><td>900.00</td><td>900.00</td><td>9</td><td>0.00</td><td>900.00</td></tr>
+    <tr><td>Total</td><td>7,200.00</td><td>6,550.00</td><td></td><td>175.00</td><td>7,375.00</td></tr>
+  </table>
+  <p>Call Pine Studio first: two invoices are late and the oldest is 91 days past due. Lumen Yoga is still inside the grace period, so a friendly reminder is enough for now.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with no customer, no invoice number, the due date typed as <em>soon</em>, an amount of -5, <em>some</em> as Paid, 150 paid on a 100 invoice, and INV-321 again. They read <em>No customer</em>, <em>No invoice number</em>, <em>Check due date</em>, <em>Check amount</em>, <em>Check paid</em>, <em>Paid more than amount</em> and <em>Duplicate invoice</em> (on both INV-321 rows); B9 counts 8 and B10 reads <em>Problem rows to fix: 8</em>. Lumen Yoga drops out of the totals until the duplicate is fixed, so open falls to 6,300.00.</li>
+    <li>Change B1 to 15 Jan 2027. Every invoice except INV-325 is now past the grace period; Pine Studio's INV-305 rises to 108.00 (4 months), Lumen Yoga picks up the 25 minimum, and B10 reads <em>Add late fees: 248.00 on 5 invoice(s)</em>.</li>
+    <li>Back to 31 Dec 2026, set grace days to 60. Only INV-305 (54.00) and INV-309 (25.00) are charged and B10 reads <em>Add late fees: 79.00 on 2 invoice(s)</em>. Clear B2 and it reads <em>Check the settings in B2:B4</em>.</li>
+    <li>Mark every invoice as paid. Every row reads <em>Paid</em> and B10 reads <em>Nothing overdue</em>.</li>
+    <li>Clear the <code>Invoices</code> tab. B10 reads <em>No invoices yet</em> and every total is 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>The fee keeps growing on paper.</strong> The sheet works out the fee as of B1; it doesn't store it. Once you invoice a fee, note it on the invoice row's memo or in your invoicing app so you don't charge the same month twice.</li>
+    <li><strong>Flat fee instead of a rate.</strong> Set the monthly rate in B3 to 0 and the flat amount in B4; every invoice past the grace period gets the flat fee.</li>
+    <li><strong>Fee charged on a paid invoice.</strong> Paid invoices have Open 0 and never get a fee. If one shows a fee, the payment is missing from Paid.</li>
+    <li><strong>Fee booked as a sale.</strong> Keep late fees in their own income account so they don't inflate your sales figures.</li>
+    <li><strong>The customer table splits one customer in two.</strong> <em>Pine Studio</em> and <em>Pine Studio LLC</em> are different text. Use a dropdown for Customer.</li>
+    <li><strong>#REF! in F to J or A12.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: see how late each customer is with <a href="accounts-receivable-aging-report-google-sheets.html">an accounts receivable aging report</a>, send <a href="customer-statement-of-account-google-sheets.html">a customer statement of account</a>, and keep on top of <a href="track-unpaid-invoices-google-sheets.html">unpaid invoices</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="accounts-receivable-aging-report-google-sheets.html">How to Make an Accounts Receivable Aging Report in Google Sheets</a></li><li><a href="track-unpaid-invoices-google-sheets.html">How to Track Unpaid Invoices in Google Sheets</a></li><li><a href="apply-customer-payments-to-invoices-google-sheets.html">How to Apply Customer Payments to Invoices in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="late-fee-calculator-overdue-invoices-google-sheets.html">Guide: late fees</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
