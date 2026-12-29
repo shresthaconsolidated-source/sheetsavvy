@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track a Business Line of Credit in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Log line of credit draws, repayments, interest and fees in Google Sheets, see the balance owed and credit still available on any date, get flagged when you go over the limit, and get a month-by-month table to match the lender statement. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/line-of-credit-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track a Business Line of Credit in Google Sheets" />
+  <meta property="og:description" content="Draws, repayments, interest and fees, balance owed, available credit and a monthly table to tie to the lender statement. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to track a business line of credit in Google Sheets",
+  "description": "Log every draw, repayment, interest charge and fee on one tab, let formulas check each row and keep a running balance, then read the balance owed, available credit and a monthly table to match the lender statement.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Line log", "text": "Line tab Date/Type (Draw, Repayment, Interest, Fee)/Amount/Memo with an E1 MAP Check (Check date, Check type, Check amount, Possible duplicate), F1 signed change, G1 running balance and H1 Over limit / Overpaid flag against Report!B2."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 as-of date, B2 credit limit, B3:B10 drawn, repaid, interest and fees, balance owed, available, percent used, problem rows and status."},
+    {"@type": "HowToStep", "name": "Monthly table", "text": "A12 LET + SEQUENCE + MAP table per month from the first entry to the as-of date: draws, repayments, interest and fees and ending balance, with totals."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How do you record a line of credit draw in the books?", "acceptedAnswer": {"@type": "Answer", "text": "Debit the bank account and credit a line of credit liability account. The draw is borrowed money, not income, so it never goes on the profit and loss statement."}},
+    {"@type": "Question", "name": "How do you record a line of credit payment?", "acceptedAnswer": {"@type": "Answer", "text": "Split the payment: the principal part debits the line of credit liability, the interest part debits interest expense, and the total credits the bank. If the lender adds interest to the balance instead, debit interest expense and credit the line of credit."}},
+    {"@type": "Question", "name": "Why doesn't my line of credit balance match the bank?", "acceptedAnswer": {"@type": "Answer", "text": "Usually a missing interest charge or fee, a whole payment booked as principal when part of it was interest, or a draw recorded as income. Compare each month's ending balance with the lender statement to find the month it went wrong."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track a business line of credit in Google Sheets</h1>
+  <p class="muted">Updated 29 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> log every draw, repayment, interest charge and fee on one tab. Formulas check each row, keep a running balance, and flag any point where you went over the limit. A report gives the balance owed and the credit still available on any date, plus a month-by-month table you can tick against the lender statement. With the sample data, 18,000.00 was drawn by 31 December, 9,000.00 repaid and 516.40 charged in interest and fees, so 9,516.40 is owed and 15,483.60 of the 25,000.00 limit is still available.</p>
+  </div>
+
+  <h2>1. The line of credit log</h2>
+  <p>On a tab named <code>Line</code>, put <em>Date, Type, Amount, Memo</em> in A1:D1. Type is one of <em>Draw, Repayment, Interest, Fee</em> (use a dropdown). Amount is always positive; the formulas decide which way it moves the balance. Enter interest and fees only when the lender adds them to the balance; interest you pay straight from the bank is not part of the balance. Sample (a small design studio with a 25,000 line):</p>
+  <table>
+    <tr><th>Date</th><th>Type</th><th>Amount</th><th>Memo</th></tr>
+    <tr><td>8 Sep 2026</td><td>Draw</td><td>10,000.00</td><td>Cover payroll gap</td></tr>
+    <tr><td>30 Sep 2026</td><td>Interest</td><td>70.00</td><td>Sep interest</td></tr>
+    <tr><td>15 Oct 2026</td><td>Repayment</td><td>4,000.00</td><td></td></tr>
+    <tr><td>31 Oct 2026</td><td>Interest</td><td>52.10</td><td>Oct interest</td></tr>
+    <tr><td>5 Nov 2026</td><td>Draw</td><td>8,000.00</td><td>Equipment deposit</td></tr>
+    <tr><td>30 Nov 2026</td><td>Interest</td><td>75.40</td><td>Nov interest</td></tr>
+    <tr><td>1 Dec 2026</td><td>Fee</td><td>250.00</td><td>Annual fee</td></tr>
+    <tr><td>20 Dec 2026</td><td>Repayment</td><td>5,000.00</td><td></td></tr>
+    <tr><td>31 Dec 2026</td><td>Interest</td><td>68.90</td><td>Dec interest</td></tr>
+    <tr><td>10 Jan 2027</td><td>Draw</td><td>3,000.00</td><td>Slow month</td></tr>
+  </table>
+  <p>E1 checks every row; only OK rows count anywhere else. The last test catches the same date, type and amount entered twice:</p>
+  <pre>E1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,LAMBDA(a,b,c,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(ISNA(MATCH(b,{&quot;Draw&quot;,&quot;Repayment&quot;,&quot;Interest&quot;,&quot;Fee&quot;},0)),&quot;Check type&quot;,IF(OR(NOT(ISNUMBER(c)),c&lt;=0),&quot;Check amount&quot;,IF(COUNTIFS(A2:A,a,B2:B,b,C2:C,c)&gt;1,&quot;Possible duplicate&quot;,&quot;OK&quot;)))))))}</pre>
+  <p>Make a tab named <code>Report</code> with the as-of date in B1 (31 Dec 2026) and the credit limit in B2 (25000). Then F1 turns each row into a plus or minus, G1 keeps the balance after each row (by date, so rows can be in any order), and H1 flags trouble:</p>
+  <pre>F1 ={&quot;Change&quot;;MAP(B2:B,C2:C,E2:E,LAMBDA(b,c,e,IF(e&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(b=&quot;Repayment&quot;,-c,c))))}
+G1 ={&quot;Balance&quot;;MAP(A2:A,E2:E,LAMBDA(a,e,IF(e&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(SUMIFS(F2:F,E2:E,&quot;OK&quot;,A2:A,&quot;&lt;=&quot;&amp;a),2))))}
+H1 ={&quot;Flag&quot;;MAP(G2:G,E2:E,LAMBDA(g,e,IF(e&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(AND(N(Report!B$2)&gt;0,g&gt;Report!B$2),&quot;Over limit&quot;,IF(g&lt;0,&quot;Overpaid&quot;,&quot;&quot;)))))}</pre>
+
+  <h2>2. The report</h2>
+  <p>On <code>Report</code>, labels in A1:A10 (<em>As-of date, Credit limit, Drawn, Repaid, Interest and fees, Balance owed, Available, Used, Problem rows, Status</em>), then:</p>
+  <pre>B3 Drawn:             =SUMIFS(Line!C2:C,Line!B2:B,&quot;Draw&quot;,Line!E2:E,&quot;OK&quot;,Line!A2:A,&quot;&lt;=&quot;&amp;B1)
+B4 Repaid:            =SUMIFS(Line!C2:C,Line!B2:B,&quot;Repayment&quot;,Line!E2:E,&quot;OK&quot;,Line!A2:A,&quot;&lt;=&quot;&amp;B1)
+B5 Interest and fees: =SUMIFS(Line!C2:C,Line!B2:B,&quot;Interest&quot;,Line!E2:E,&quot;OK&quot;,Line!A2:A,&quot;&lt;=&quot;&amp;B1)+SUMIFS(Line!C2:C,Line!B2:B,&quot;Fee&quot;,Line!E2:E,&quot;OK&quot;,Line!A2:A,&quot;&lt;=&quot;&amp;B1)
+B6 Balance owed:      =ROUND(B3-B4+B5,2)
+B7 Available:         =MAX(0,N(B2)-B6)
+B8 Used:              =IF(N(B2)=0,&quot;&quot;,B6/B2)
+B9 Problem rows:      =SUMPRODUCT((Line!E2:E&lt;&gt;&quot;&quot;)*(Line!E2:E&lt;&gt;&quot;OK&quot;))
+B10 Status:           =IF(COUNTIF(Line!E2:E,&quot;OK&quot;)=0,&quot;No entries yet&quot;,IF(B9&gt;0,&quot;Problem rows to fix: &quot;&amp;B9,IF(N(B2)&lt;=0,&quot;Enter the credit limit in B2&quot;,IF(B6&gt;B2,&quot;Over limit by &quot;&amp;TEXT(B6-B2,&quot;#,##0.00&quot;),IF(B6&lt;0,&quot;Overpaid by &quot;&amp;TEXT(-B6,&quot;#,##0.00&quot;),IF(B6=0,&quot;Paid off&quot;,&quot;Balance &quot;&amp;TEXT(B6,&quot;#,##0.00&quot;)&amp;&quot;, available &quot;&amp;TEXT(B7,&quot;#,##0.00&quot;)))))))</pre>
+  <p>Format B8 as a percent. With the sample data: 18,000.00 drawn, 9,000.00 repaid, 516.40 interest and fees, 9,516.40 owed, 15,483.60 available, 38.1% used, and B10 reads <em>Balance 9,516.40, available 15,483.60</em>. The January draw is after the as-of date, so it doesn't count yet.</p>
+
+  <h2>3. Month by month, to match the lender statement</h2>
+  <p>In A12, one row per month from the first entry to the as-of date:</p>
+  <pre>A12 =IF(COUNTIFS(Line!E2:E,&quot;OK&quot;,Line!A2:A,&quot;&lt;=&quot;&amp;B1)=0,&quot;&quot;,LET(s,EOMONTH(MINIFS(Line!A2:A,Line!E2:E,&quot;OK&quot;),-1)+1,n,(YEAR(B1)-YEAR(s))*12+MONTH(B1)-MONTH(s)+1,m,MAP(SEQUENCE(n),LAMBDA(i,EDATE(s,i-1))),en,MAP(m,LAMBDA(x,MIN(EOMONTH(x,0),B1))),f,LAMBDA(t,x,y,SUMIFS(Line!C2:C,Line!B2:B,t,Line!E2:E,&quot;OK&quot;,Line!A2:A,&quot;&gt;=&quot;&amp;x,Line!A2:A,&quot;&lt;=&quot;&amp;y)),dr,MAP(m,en,LAMBDA(x,y,f(&quot;Draw&quot;,x,y))),rp,MAP(m,en,LAMBDA(x,y,f(&quot;Repayment&quot;,x,y))),it,MAP(m,en,LAMBDA(x,y,f(&quot;Interest&quot;,x,y)+f(&quot;Fee&quot;,x,y))),bal,MAP(en,LAMBDA(y,ROUND(SUMIFS(Line!F2:F,Line!E2:E,&quot;OK&quot;,Line!A2:A,&quot;&lt;=&quot;&amp;y),2))),VSTACK({&quot;Month&quot;,&quot;Draws&quot;,&quot;Repayments&quot;,&quot;Interest and fees&quot;,&quot;Ending balance&quot;},HSTACK(MAP(m,LAMBDA(x,TEXT(x,&quot;mmm yyyy&quot;))),dr,rp,it,bal),HSTACK(&quot;Total&quot;,B3,B4,B5,B6))))</pre>
+  <table>
+    <tr><th>Month</th><th>Draws</th><th>Repayments</th><th>Interest and fees</th><th>Ending balance</th></tr>
+    <tr><td>Sep 2026</td><td>10,000.00</td><td>0.00</td><td>70.00</td><td>10,070.00</td></tr>
+    <tr><td>Oct 2026</td><td>0.00</td><td>4,000.00</td><td>52.10</td><td>6,122.10</td></tr>
+    <tr><td>Nov 2026</td><td>8,000.00</td><td>0.00</td><td>75.40</td><td>14,197.50</td></tr>
+    <tr><td>Dec 2026</td><td>0.00</td><td>5,000.00</td><td>318.90</td><td>9,516.40</td></tr>
+    <tr><td>Total</td><td>18,000.00</td><td>9,000.00</td><td>516.40</td><td>9,516.40</td></tr>
+  </table>
+  <p>Each ending balance should equal the balance on that month's lender statement and the line of credit account on your balance sheet. When one month is off, the gap is in that month: a missing fee, a draw entered twice, or a payment that was part interest.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with the date typed as <em>last week</em>, a type of <em>Withdrawal</em>, an amount of -50, and the 31 Dec interest of 68.90 again. They read <em>Check date</em>, <em>Check type</em>, <em>Check amount</em> and <em>Possible duplicate</em> (on both 68.90 rows); B9 counts 5 and B10 reads <em>Problem rows to fix: 5</em>. The duplicated interest drops out until it is fixed, so the balance falls to 9,447.50.</li>
+    <li>Change the limit in B2 to 9000. Every row where the running balance went above 9,000 shows <em>Over limit</em>, available is 0, used is 105.7%, and B10 reads <em>Over limit by 516.40</em>.</li>
+    <li>Clear B2. B10 reads <em>Enter the credit limit in B2</em>.</li>
+    <li>Change B1 to 15 Jan 2027. The January draw joins: 12,516.40 owed, 12,483.60 available, and the monthly table adds a Jan 2027 row.</li>
+    <li>Back to 31 Dec 2026, add a 31 Dec repayment of 9,516.40. The balance is 0 and B10 reads <em>Paid off</em>.</li>
+    <li>Clear the <code>Line</code> tab. B10 reads <em>No entries yet</em> and the monthly table is empty.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>The draw shows up as income.</strong> A draw is a loan, so it goes to the line of credit liability account, never to sales. If your bank feed rule codes deposits from the lender as income, change the rule.</li>
+    <li><strong>The whole payment went against the balance.</strong> If the lender takes 1,000 and 68.90 of it is interest, only 931.10 reduces the balance. Enter it as a Repayment of 931.10 and record 68.90 as interest expense; or, if the lender added the interest to the balance first, enter the Interest row and a Repayment of the full 1,000.</li>
+    <li><strong>Over limit on an old row.</strong> The flag checks against today's limit in B2. If the bank raised or cut the limit, rows from before the change may read wrong; note the old limit in Memo.</li>
+    <li><strong>Two draws of the same amount on the same day.</strong> They show as <em>Possible duplicate</em>. If both are real, enter them as one row with the total.</li>
+    <li><strong>#REF! in E, F, G, H or A12.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: for a term loan with fixed payments use <a href="loan-amortization-schedule-google-sheets.html">a loan amortization schedule</a>, see how long your cash lasts with <a href="cash-runway-burn-rate-google-sheets.html">cash runway and burn rate</a>, and plan the next three months with <a href="13-week-cash-flow-forecast-google-sheets.html">a 13-week cash flow forecast</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="loan-amortization-schedule-google-sheets.html">How to Make a Loan Amortization Schedule in Google Sheets</a></li><li><a href="balance-sheet-reconciliation-google-sheets.html">How to Reconcile Every Balance Sheet Account in Google Sheets</a></li><li><a href="13-week-cash-flow-forecast-google-sheets.html">How to Build a 13-Week Cash Flow Forecast in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="line-of-credit-tracker-google-sheets.html">Guide: line of credit</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
