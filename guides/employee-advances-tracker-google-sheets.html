@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Employee Advances in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Log pay advances and staff loans in Google Sheets with each repayment, see what every employee still owes on any date, flag balances with no repayment for 60 days, and catch duplicates and over-repayments. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/employee-advances-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Employee Advances in Google Sheets" />
+  <meta property="og:description" content="Pay advances and staff loans, repayments, what each employee owes and which balances have gone quiet, from one tab. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to track employee advances in Google Sheets",
+  "description": "Log every pay advance or staff loan and every repayment on one tab, let formulas check each row, then read what each employee owes on any date and which balances have had no activity for too long.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Advances log", "text": "Advances tab Date/Employee/Type (Advance or Repayment)/Amount/Ref/Memo with a G1 MAP Check (Check date, No employee, Check type, Check amount, Possible duplicate, Repays more than owed) and H1 signed change."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 as-of date, B2 overdue after (days), B3:B8 advanced, repaid, owed, overdue, problem rows and status."},
+    {"@type": "HowToStep", "name": "Employee table", "text": "A10 LET + UNIQUE + MAP table per employee: advanced, repaid, owed, last activity, days quiet and Paid back / Owing / Overdue, sorted by amount owed, with totals."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How do you record an employee advance in the books?", "acceptedAnswer": {"@type": "Answer", "text": "Debit an asset account such as Employee advances (or Loans to employees) and credit bank. It is not wages or an expense, because the employee owes the money back."}},
+    {"@type": "Question", "name": "How do you record a repayment taken from payroll?", "acceptedAnswer": {"@type": "Answer", "text": "When the payroll report shows the deduction, the net pay is lower and the difference credits Employee advances. If the employee repays in cash, debit bank and credit Employee advances."}},
+    {"@type": "Question", "name": "Is an employee advance an expense?", "acceptedAnswer": {"@type": "Answer", "text": "No. Until it is repaid it is money the employee owes the business, so it sits on the balance sheet as a current asset. If the business decides to forgive it, ask your accountant how to record that."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track employee advances in Google Sheets</h1>
+  <p class="muted">Updated 29 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> log every pay advance or staff loan and every repayment on one tab, one row each, with the type <em>Advance</em> or <em>Repayment</em>. Formulas check each row, and a report adds up what each employee still owes on any date and marks a balance <em>Overdue</em> once it has had no advance or repayment for more than 60 days. With the sample data, 2,300.00 was advanced by 31 December, 900.00 has been repaid, 1,400.00 is still owed, and Ken Ito's 400.00 is overdue.</p>
+  </div>
+
+  <h2>1. The advances log</h2>
+  <p>On a tab named <code>Advances</code>, put <em>Date, Employee, Type, Amount, Ref, Memo</em> in A1:F1. Type is <em>Advance</em> (money paid to the employee) or <em>Repayment</em> (money back, usually a payroll deduction). Amount is always positive. Sample (a small clinic):</p>
+  <table>
+    <tr><th>Date</th><th>Employee</th><th>Type</th><th>Amount</th><th>Ref</th><th>Memo</th></tr>
+    <tr><td>3 Sep 2026</td><td>Maria Lopez</td><td>Advance</td><td>600.00</td><td>ADV-01</td><td>Car repair</td></tr>
+    <tr><td>30 Sep 2026</td><td>Maria Lopez</td><td>Repayment</td><td>200.00</td><td>PR-0930</td><td>Payroll deduction</td></tr>
+    <tr><td>5 Oct 2026</td><td>Ken Ito</td><td>Advance</td><td>400.00</td><td>ADV-02</td><td>Rent help</td></tr>
+    <tr><td>20 Nov 2026</td><td>Priya Shah</td><td>Advance</td><td>1,000.00</td><td>ADV-03</td><td>Medical bill</td></tr>
+    <tr><td>30 Nov 2026</td><td>Maria Lopez</td><td>Repayment</td><td>200.00</td><td>PR-1130</td><td>Payroll deduction</td></tr>
+    <tr><td>30 Nov 2026</td><td>Priya Shah</td><td>Repayment</td><td>250.00</td><td>PR-1130</td><td>Payroll deduction</td></tr>
+    <tr><td>10 Dec 2026</td><td>Sam Reed</td><td>Advance</td><td>300.00</td><td>ADV-04</td><td>Moving costs</td></tr>
+    <tr><td>31 Dec 2026</td><td>Priya Shah</td><td>Repayment</td><td>250.00</td><td>PR-1231</td><td>Payroll deduction</td></tr>
+    <tr><td>8 Jan 2027</td><td>Sam Reed</td><td>Repayment</td><td>100.00</td><td>PR-0108</td><td>Payroll deduction</td></tr>
+  </table>
+  <p>G1 checks every row; only OK rows count anywhere else. The last two tests catch the same line typed twice and a repayment that takes an employee below zero:</p>
+  <pre>G1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,LAMBDA(a,b,c,d,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(b=&quot;&quot;,&quot;No employee&quot;,IF(AND(c&lt;&gt;&quot;Advance&quot;,c&lt;&gt;&quot;Repayment&quot;),&quot;Check type&quot;,IF(OR(NOT(ISNUMBER(d)),d&lt;=0),&quot;Check amount&quot;,IF(COUNTIFS(A2:A,a,B2:B,b,C2:C,c,D2:D,d)&gt;1,&quot;Possible duplicate&quot;,IF(AND(c=&quot;Repayment&quot;,SUMIFS(D2:D,B2:B,b,C2:C,&quot;Advance&quot;,A2:A,&quot;&lt;=&quot;&amp;a)-SUMIFS(D2:D,B2:B,b,C2:C,&quot;Repayment&quot;,A2:A,&quot;&lt;=&quot;&amp;a)&lt;0),&quot;Repays more than owed&quot;,&quot;OK&quot;)))))))))}</pre>
+  <p>H1 turns each OK row into a change in what the employee owes (plus for advances, minus for repayments), handy if you want a running balance or a SUMIFS by employee elsewhere:</p>
+  <pre>H1 ={&quot;Change&quot;;MAP(C2:C,D2:D,G2:G,LAMBDA(c,d,g,IF(g&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(c=&quot;Advance&quot;,d,-d))))}</pre>
+
+  <h2>2. The report</h2>
+  <p>Make a tab named <code>Report</code>. Labels in A1:A8: <em>As-of date, Overdue after (days), Advanced, Repaid, Owed, Overdue, Problem rows, Status</em>. Type the as-of date in B1 (31 Dec 2026 here) and your limit in B2 (60 here: a balance with no advance or repayment for more than 60 days is overdue). Then:</p>
+  <pre>B3 Advanced:     =SUMIFS(Advances!D2:D,Advances!G2:G,&quot;OK&quot;,Advances!C2:C,&quot;Advance&quot;,Advances!A2:A,&quot;&lt;=&quot;&amp;B1)
+B4 Repaid:       =SUMIFS(Advances!D2:D,Advances!G2:G,&quot;OK&quot;,Advances!C2:C,&quot;Repayment&quot;,Advances!A2:A,&quot;&lt;=&quot;&amp;B1)
+B5 Owed:         =B3-B4
+B6 Overdue:      =IF(B2=&quot;&quot;,0,IFERROR(SUMIFS(D11:D,G11:G,&quot;Overdue&quot;),0))
+B7 Problem rows: =SUMPRODUCT((Advances!G2:G&lt;&gt;&quot;&quot;)*(Advances!G2:G&lt;&gt;&quot;OK&quot;))
+B8 Status:       =IF(COUNTIF(Advances!G2:G,&quot;OK&quot;)=0,&quot;No advances yet&quot;,IF(B2=&quot;&quot;,&quot;Type overdue days in B2&quot;,IF(B7&gt;0,&quot;Problem rows to fix: &quot;&amp;B7,IF(B6&gt;0,&quot;Overdue: &quot;&amp;TEXT(B6,&quot;#,##0.00&quot;),IF(B5&gt;0,&quot;Owed by staff: &quot;&amp;TEXT(B5,&quot;#,##0.00&quot;),&quot;All advances repaid&quot;)))))</pre>
+  <p>With the sample data: 2,300.00 advanced, 900.00 repaid, 1,400.00 owed, 400.00 overdue, no problem rows, and B8 reads <em>Overdue: 400.00</em>. Sam Reed's January repayment is after the as-of date, so it isn't counted yet. At month end, B5 should equal the balance of the Employee advances account on your balance sheet.</p>
+
+  <h2>3. What each employee owes</h2>
+  <p>In A10, one row per employee, biggest balance first. B6 reads the Status column of this table, so keep it at A10:</p>
+  <pre>A10 =IF(B3=0,&quot;&quot;,LET(e,UNIQUE(FILTER(Advances!B2:B,Advances!G2:G=&quot;OK&quot;,Advances!A2:A&lt;=B1)),ad,MAP(e,LAMBDA(x,SUMIFS(Advances!D2:D,Advances!B2:B,x,Advances!G2:G,&quot;OK&quot;,Advances!C2:C,&quot;Advance&quot;,Advances!A2:A,&quot;&lt;=&quot;&amp;B1))),rp,MAP(e,LAMBDA(x,SUMIFS(Advances!D2:D,Advances!B2:B,x,Advances!G2:G,&quot;OK&quot;,Advances!C2:C,&quot;Repayment&quot;,Advances!A2:A,&quot;&lt;=&quot;&amp;B1))),la,MAP(e,LAMBDA(x,MAXIFS(Advances!A2:A,Advances!B2:B,x,Advances!G2:G,&quot;OK&quot;,Advances!A2:A,&quot;&lt;=&quot;&amp;B1))),st,MAP(ad,rp,la,LAMBDA(a,r,l,IF(a-r&lt;=0,&quot;Paid back&quot;,IF(OR(B2=&quot;&quot;,B1-l&lt;=B2),&quot;Owing&quot;,&quot;Overdue&quot;)))),VSTACK({&quot;Employee&quot;,&quot;Advanced&quot;,&quot;Repaid&quot;,&quot;Owed&quot;,&quot;Last activity&quot;,&quot;Days quiet&quot;,&quot;Status&quot;},SORT(HSTACK(e,ad,rp,ad-rp,TEXT(la,&quot;d mmm yyyy&quot;),TO_PURE_NUMBER(B1-la),st),4,FALSE),HSTACK(&quot;Total&quot;,B3,B4,B5,&quot;&quot;,&quot;&quot;,&quot;&quot;))))</pre>
+  <table>
+    <tr><th>Employee</th><th>Advanced</th><th>Repaid</th><th>Owed</th><th>Last activity</th><th>Days quiet</th><th>Status</th></tr>
+    <tr><td>Priya Shah</td><td>1,000.00</td><td>500.00</td><td>500.00</td><td>31 Dec 2026</td><td>0</td><td>Owing</td></tr>
+    <tr><td>Ken Ito</td><td>400.00</td><td>0.00</td><td>400.00</td><td>5 Oct 2026</td><td>87</td><td>Overdue</td></tr>
+    <tr><td>Sam Reed</td><td>300.00</td><td>0.00</td><td>300.00</td><td>10 Dec 2026</td><td>21</td><td>Owing</td></tr>
+    <tr><td>Maria Lopez</td><td>600.00</td><td>400.00</td><td>200.00</td><td>30 Nov 2026</td><td>31</td><td>Owing</td></tr>
+    <tr><td>Total</td><td>2,300.00</td><td>900.00</td><td>1,400.00</td><td></td><td></td><td></td></tr>
+  </table>
+  <p>Ken Ito got 400.00 in October and nothing has come back in 87 days, so his repayments were probably never set up in payroll. Maria Lopez is repaying 200.00 every other month and is on track. TO_PURE_NUMBER keeps Days quiet as a plain number; without it the column shows as a date.</p>
+
+  <h2>Journal entries</h2>
+  <ul>
+    <li><strong>Advance paid:</strong> debit Employee advances (a current asset), credit bank. It is not wages or an expense.</li>
+    <li><strong>Repayment through payroll:</strong> record the payroll from the provider's report as usual; the deduction line credits Employee advances instead of reducing wages.</li>
+    <li><strong>Repayment in cash:</strong> debit bank, credit Employee advances.</li>
+  </ul>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with the date typed as <em>last week</em>, no employee, the type <em>Loan</em>, an amount of -5, a 500.00 repayment from Sam Reed on 10 Dec (he only owes 300.00), and Priya Shah's 31 Dec 250.00 repayment again. They read <em>Check date</em>, <em>No employee</em>, <em>Check type</em>, <em>Check amount</em>, <em>Repays more than owed</em> and <em>Possible duplicate</em> (on both Priya rows). Sam's January repayment also shows <em>Repays more than owed</em> until the 500.00 is fixed. B7 counts 8, B8 reads <em>Problem rows to fix: 8</em>, and Priya's flagged repayment drops out, so repaid falls to 650.00.</li>
+    <li>Change B1 to 15 Jan 2027. Sam's January repayment counts (repaid 1,000.00, owed 1,300.00), Ken is still the only overdue balance, and B8 reads <em>Overdue: 400.00</em>.</li>
+    <li>Clear B2. B6 shows 0, every balance shows <em>Owing</em>, and B8 reads <em>Type overdue days in B2</em>.</li>
+    <li>Add 31 Dec repayments that clear every balance (Ken 400.00, Maria 200.00, Priya 500.00, Sam 200.00) and set B1 to 15 Jan 2027. Every row shows <em>Paid back</em>, B5 is 0 and B8 reads <em>All advances repaid</em>.</li>
+    <li>Clear the <code>Advances</code> tab. B8 reads <em>No advances yet</em> and every total is 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Advances booked as wages.</strong> Then the balance sheet shows nothing owed and the employee's repayments look like negative wages. Move them to Employee advances.</li>
+    <li><strong>One employee split in two.</strong> <em>Ken Ito</em> and <em>Ken  Ito</em> (two spaces) are different text. Use a dropdown for Employee.</li>
+    <li><strong>A real repeat flagged as a duplicate.</strong> Two equal repayments on the same day happen rarely; if one is genuine, change its date to the next day or put both in one row.</li>
+    <li><strong>An employee leaves owing money.</strong> Decide whether it will be repaid or forgiven, write that in Memo, and ask your accountant how to record a forgiven balance.</li>
+    <li><strong>#REF! in G, H or A10.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: track money employees spend for you with <a href="expense-reimbursement-tracker-google-sheets.html">an expense reimbursement tracker</a>, check the Employee advances balance with <a href="balance-sheet-reconciliation-google-sheets.html">a balance sheet reconciliation</a>, and post the entries with <a href="journal-entry-template-google-sheets.html">a journal entry template</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="expense-reimbursement-tracker-google-sheets.html">How to Track Employee Expense Reimbursements in Google Sheets</a></li><li><a href="owner-draws-contributions-google-sheets.html">How to Track Owner's Draws and Contributions in Google Sheets</a></li><li><a href="balance-sheet-reconciliation-google-sheets.html">How to Reconcile Every Balance Sheet Account in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="employee-advances-tracker-google-sheets.html">Guide: employee advances</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
