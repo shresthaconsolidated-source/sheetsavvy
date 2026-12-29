@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Compare This Year vs Last Year (P&amp;L) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Build a year-over-year profit and loss comparison in Google Sheets from one transaction list: this year and last year by category, change and change %, a look-at flag for big moves, profit margin both years, a year-to-date mode that compares the same dates, and checks for bad dates and unknown categories. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/year-over-year-pl-comparison-google-sheets.html" />
+  <meta property="og:title" content="How to Compare This Year vs Last Year (P&amp;L) in Google Sheets" />
+  <meta property="og:description" content="This year vs last year by category from one transaction list, full year or year to date: change, change %, flags and margin. Net profit 67,080 vs 74,520. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to compare this year vs last year (P&L) in Google Sheets",
+  "description": "Keep every transaction on a Transactions tab with a Check column, list categories with their type on a Categories tab, and on a Report tab type the year (and optionally an up-to date for year to date). SUMIFS formulas give this year and the same dates last year for every category, the change and change %, a Look at flag, the three biggest moves, income, expenses, net profit and margin for both years, a problem count, a books check and a status line.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Categories and transactions", "text": "Categories tab: category and Income or Expense. Transactions tab: Date, Description, Category, Amount with an E1 MAP Check (Check date, Amount not a number, No category, Category not in list)."},
+    {"@type": "HowToStep", "name": "Pick the year", "text": "Report B1 year, B2 optional up-to date for year to date, B3 and D3 flag thresholds; D1:E2 work out this year's and last year's dates with DATE and EDATE."},
+    {"@type": "HowToStep", "name": "This year vs last year", "text": "A5:G5 list each category with type, this year, last year, change, change % (New when last year was zero) and a Look at flag when both thresholds are met."},
+    {"@type": "HowToStep", "name": "Summary and checks", "text": "I1:J11 show income, expenses and net profit for both years, profit change, margins, problem lines, a books check and a status line; L1 lists the three biggest moves."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Should I compare the full year or year to date?", "acceptedAnswer": {"@type": "Answer", "text": "Compare the full year once December is closed. During the year, type an up-to date in B2 so both years cover the same dates, for example January 1 to June 30 in each year. Comparing a part year with a full year makes everything look down."}},
+    {"@type": "Question", "name": "Why compare year over year instead of month over month?", "acceptedAnswer": {"@type": "Answer", "text": "Year over year removes seasonality and timing: a quarterly retainer or a yearly renewal lands in both years, so what is left is real change. Month over month is better for spotting a problem quickly; use both."}},
+    {"@type": "Question", "name": "What does New mean in the change % column?", "acceptedAnswer": {"@type": "Answer", "text": "The category was zero last year, so a percentage can't be calculated. The change column still shows the amount and the flag still works on it."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to compare this year vs last year (P&amp;L) in Google Sheets</h1>
+  <p class="muted">Updated 29 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep one transaction list with a category on every line, then <code>SUMIFS</code> each category twice: once from January 1 to the end date this year, once for the same dates last year (<code>EDATE(date, -12)</code>). Subtract for the change, divide by last year for the change %, and flag anything that moved by at least 20% <em>and</em> 500. With the sample data, 2026 net profit is 67,080.00 against 74,520.00 in 2025, down 7,440.00: sales grew 14,100.00, but two lost retainer payments (-12,000.00) and more contractor and ad spend ate it.</p>
+  </div>
+
+  <h2>1. Categories and transactions</h2>
+  <p>On a tab named <code>Categories</code>, list each category in column A and <em>Income</em> or <em>Expense</em> in column B (Sales, Consulting, Rent, Software, Contractors, Advertising, Bank fees in the sample).</p>
+  <p>On a tab named <code>Transactions</code>, put <em>Date, Description, Category, Amount</em> in A1:D1. Income and expenses are both positive; a customer refund is a negative Sales line. The sample has two full years of lines (monthly payouts, rent, software and bank fees, contractors every other month, quarterly retainers in 2025 but only two in 2026, ads from September 2026) plus one line from December 2024 and one from January 2027 that fall outside the report.</p>
+  <table>
+    <tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th></tr>
+    <tr><td>2025-01-01</td><td>Office rent</td><td>Rent</td><td>1,800.00</td></tr>
+    <tr><td>2025-01-03</td><td>Stripe payout</td><td>Sales</td><td>7,100.00</td></tr>
+    <tr><td>2025-03-10</td><td>Retainer - Pine Dental</td><td>Consulting</td><td>6,000.00</td></tr>
+    <tr><td>…</td><td></td><td></td><td></td></tr>
+    <tr><td>2026-12-12</td><td>Designer invoice</td><td>Contractors</td><td>3,100.00</td></tr>
+    <tr><td>2026-12-18</td><td>Meta ads</td><td>Advertising</td><td>900.00</td></tr>
+    <tr><td>2026-12-28</td><td>Refund - order 2231</td><td>Sales</td><td>-300.00</td></tr>
+  </table>
+  <p>E1 checks every line; the report only counts lines that read OK:</p>
+  <pre>E1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,LAMBDA(d,s,c,a,IF(AND(d=&quot;&quot;,c=&quot;&quot;,a=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(d)),&quot;Check date&quot;,IF(NOT(ISNUMBER(a)),&quot;Amount not a number&quot;,IF(c=&quot;&quot;,&quot;No category&quot;,IF(COUNTIF(Categories!A2:A,c)=0,&quot;Category not in list&quot;,&quot;OK&quot;)))))))}</pre>
+
+  <h2>2. Pick the year</h2>
+  <p>On a tab named <code>Report</code>, fill A1:E3 like this (D1:E2 are formulas):</p>
+  <pre>A1 Year                       B1 2026   C1 This year from   D1 =DATE(B1,1,1)     E1 =IF(B2="",DATE(B1,12,31),B2)
+A2 Up to (blank = full year)  B2        C2 Last year from   D2 =EDATE(D1,-12)    E2 =EDATE(E1,-12)
+A3 Flag if change at least    B3 20%    C3 and at least     D3 500</pre>
+  <p>Leave B2 empty for the full year. Type a date in B2 (say 2026-06-30) and both years stop at that day, so a half year is compared with the same half year. <code>EDATE</code> handles February 29 by moving to February 28.</p>
+
+  <h2>3. This year vs last year</h2>
+  <pre>A5 [&#x27;={&quot;Category&quot;;FILTER(Categories!A2:A,Categories!A2:A&lt;&gt;&quot;&quot;)}&#x27;, &#x27;={&quot;Type&quot;;MAP(A6:A,LAMBDA(c,IF(c=&quot;&quot;,&quot;&quot;,XLOOKUP(c,Categories!A2:A,Categories!B2:B))))}&#x27;, &#x27;={TEXT(D1,&quot;mmm d&quot;)&amp;&quot;-&quot;&amp;TEXT(E1,&quot;mmm d yyyy&quot;);MAP(A6:A,LAMBDA(c,IF(c=&quot;&quot;,&quot;&quot;,SUMIFS(Transactions!D2:D,Transactions!C2:C,c,Transactions!A2:A,&quot;&gt;=&quot;&amp;$D$1,Transactions!A2:A,&quot;&lt;=&quot;&amp;$E$1,Transactions!E2:E,&quot;OK&quot;))))}&#x27;, &#x27;={TEXT(D2,&quot;mmm d&quot;)&amp;&quot;-&quot;&amp;TEXT(E2,&quot;mmm d yyyy&quot;);MAP(A6:A,LAMBDA(c,IF(c=&quot;&quot;,&quot;&quot;,SUMIFS(Transactions!D2:D,Transactions!C2:C,c,Transactions!A2:A,&quot;&gt;=&quot;&amp;$D$2,Transactions!A2:A,&quot;&lt;=&quot;&amp;$E$2,Transactions!E2:E,&quot;OK&quot;))))}&#x27;, &#x27;={&quot;Change&quot;;MAP(A6:A,C6:C,D6:D,LAMBDA(c,t,l,IF(c=&quot;&quot;,&quot;&quot;,t-l)))}&#x27;, &#x27;={&quot;Change %&quot;;MAP(A6:A,C6:C,D6:D,LAMBDA(c,t,l,IF(c=&quot;&quot;,&quot;&quot;,IF(l=0,IF(t=0,&quot;&quot;,&quot;New&quot;),ROUND((t-l)/ABS(l),3)))))}&#x27;, &#x27;={&quot;Look at&quot;;MAP(A6:A,B6:B,E6:E,F6:F,LAMBDA(c,ty,ch,p,IF(c=&quot;&quot;,&quot;&quot;,IF(OR(ABS(ch)&lt;$D$3,IF(ISNUMBER(p),ABS(p)&lt;$B$3,FALSE)),&quot;&quot;,IF(ty=&quot;Income&quot;,IF(ch&gt;0,&quot;Income up&quot;,&quot;Income down&quot;),IF(ch&gt;0,&quot;Cost up&quot;,&quot;Cost down&quot;))))))}&#x27;]</pre>
+  <p>The C5 and D5 headers follow the dates, so they read <em>Jan 1-Dec 31 2026</em> and <em>Jan 1-Dec 31 2025</em>. Format F6:F as a percent. A line is flagged only when the change passes <em>both</em> thresholds; the percent test is written <code>IF(ISNUMBER(p), …, FALSE)</code> because <code>AND</code> would give <code>#VALUE!</code> on a <em>New</em> line.</p>
+  <table>
+    <tr><th>Category</th><th>Type</th><th>2026</th><th>2025</th><th>Change</th><th>Change %</th><th>Look at</th></tr>
+    <tr><td>Sales</td><td>Income</td><td>105,900.00</td><td>91,800.00</td><td>14,100.00</td><td>15.4%</td><td></td></tr>
+    <tr><td>Consulting</td><td>Income</td><td>12,000.00</td><td>24,000.00</td><td>-12,000.00</td><td>-50.0%</td><td>Income down</td></tr>
+    <tr><td>Rent</td><td>Expense</td><td>24,000.00</td><td>21,600.00</td><td>2,400.00</td><td>11.1%</td><td></td></tr>
+    <tr><td>Software</td><td>Expense</td><td>4,080.00</td><td>3,600.00</td><td>480.00</td><td>13.3%</td><td></td></tr>
+    <tr><td>Contractors</td><td>Expense</td><td>18,600.00</td><td>15,000.00</td><td>3,600.00</td><td>24.0%</td><td>Cost up</td></tr>
+    <tr><td>Advertising</td><td>Expense</td><td>3,600.00</td><td>600.00</td><td>3,000.00</td><td>500.0%</td><td>Cost up</td></tr>
+    <tr><td>Bank fees</td><td>Expense</td><td>540.00</td><td>480.00</td><td>60.00</td><td>12.5%</td><td></td></tr>
+  </table>
+  <p>Software rose 480.00 (13.3%) and rent 2,400.00 (11.1%): both under 20%, so they stay quiet. Biggest moves (L1):</p>
+  <pre>L1 ={&quot;Biggest moves&quot;,&quot;Change&quot;;ARRAY_CONSTRAIN(SORT(FILTER({A6:A,E6:E},A6:A&lt;&gt;&quot;&quot;),ABS(FILTER(E6:E,A6:A&lt;&gt;&quot;&quot;)),FALSE),3,2)}</pre>
+  <p>gives Sales +14,100.00, Consulting -12,000.00, Contractors +3,600.00.</p>
+
+  <h2>4. Summary and checks</h2>
+  <p>Labels in I1:I11, formulas in J1:J11:</p>
+  <pre>J1  Income this year:               =SUMIFS(C6:C,B6:B,&quot;Income&quot;)
+J2  Income last year:               =SUMIFS(D6:D,B6:B,&quot;Income&quot;)
+J3  Expenses this year:             =SUMIFS(C6:C,B6:B,&quot;Expense&quot;)
+J4  Expenses last year:             =SUMIFS(D6:D,B6:B,&quot;Expense&quot;)
+J5  Net profit this year:           =J1-J3
+J6  Net profit last year:           =J2-J4
+J7  Profit change:                  =J5-J6
+J8  Profit margin this / last year: =IF(OR(J1=0,J2=0),&quot;Need income in both years&quot;,TEXT(J5/J1,&quot;0.0%&quot;)&amp;&quot; / &quot;&amp;TEXT(J6/J2,&quot;0.0%&quot;))
+J9  Problems:                       =SUMPRODUCT((Transactions!E2:E&lt;&gt;&quot;&quot;)*(Transactions!E2:E&lt;&gt;&quot;OK&quot;))
+J10 Books check:                    =LET(t,SUMIFS(Transactions!D2:D,Transactions!A2:A,&quot;&gt;=&quot;&amp;D1,Transactions!A2:A,&quot;&lt;=&quot;&amp;E1),IF(ROUND(t-SUM(C6:C),2)=0,&quot;Agrees&quot;,&quot;Off by &quot;&amp;TEXT(t-SUM(C6:C),&quot;#,##0.00&quot;)))
+J11 Status:                         =IF(NOT(ISNUMBER(B1)),&quot;Type the year in B1&quot;,IF(AND(B2&lt;&gt;&quot;&quot;,OR(NOT(ISNUMBER(B2)),YEAR(B2)&lt;&gt;B1)),&quot;Up to date must be in &quot;&amp;B1,IF(COUNTIFS(Transactions!A2:A,&quot;&gt;=&quot;&amp;D2,Transactions!A2:A,&quot;&lt;=&quot;&amp;E2,Transactions!E2:E,&quot;OK&quot;)=0,&quot;No transactions last year to compare&quot;,IF(J9&gt;0,&quot;Fix &quot;&amp;J9&amp;&quot; problem line(s) first&quot;,&quot;OK&quot;))))</pre>
+  <table>
+    <tr><th></th><th>2026</th><th>2025</th></tr>
+    <tr><td>Income</td><td>117,900.00</td><td>115,800.00</td></tr>
+    <tr><td>Expenses</td><td>50,820.00</td><td>41,280.00</td></tr>
+    <tr><td>Net profit</td><td>67,080.00</td><td>74,520.00</td></tr>
+    <tr><td>Profit margin</td><td>56.9%</td><td>64.4%</td></tr>
+  </table>
+  <p>Profit change -7,440.00, Problems 0, Books check <em>Agrees</em>, Status <em>OK</em>. Income is up 2,100.00 but margin fell 7.5 points: the year was busier, not better. The books check compares the report with every transaction dated in this year's range, including lines the Check column rejected, so a typo can't quietly shrink a category.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type <em>Advertsing</em> on the December 2026 ads line. It reads <em>Category not in list</em>, Advertising falls to 2,700.00, Problems shows 1, the books check reads <em>Off by 900.00</em> and Status says <em>Fix 1 problem line(s) first</em>.</li>
+    <li>Type 2026-06-30 in B2. The columns become <em>Jan 1-Jun 30 2026</em> and <em>Jan 1-Jun 30 2025</em>: net profit 39,690.00 against 35,760.00, up 3,930.00. Consulting is level (two retainers in each half), only Contractors is flagged, and the ads that started in September don't appear yet.</li>
+    <li>Type 2025-06-30 in B2 while B1 is 2026. Status reads <em>Up to date must be in 2026</em>.</li>
+    <li>Set B1 to 2025. Last year only has the December 2024 payout, so every other category shows <em>New</em>.</li>
+    <li>Clear the transactions. Everything is zero, margin reads <em>Need income in both years</em> and Status <em>No transactions last year to compare</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Every line is down a lot.</strong> You are comparing part of this year with all of last year. Put today's date (or the last closed month end) in B2.</li>
+    <li><strong>A category is zero in one year.</strong> It was renamed between years. Pick one name, fix the old lines, and keep a dropdown (data validation from Categories!A2:A) on column C.</li>
+    <li><strong>Last year is empty.</strong> The older transactions live in another file. Paste them into the same Transactions tab; the report only needs both years in one list.</li>
+    <li><strong>#REF! in a column.</strong> Something is typed where a formula spills. Clear it.</li>
+  </ul>
+  <p>Next steps: look at the last month with <a href="month-over-month-pl-comparison-google-sheets.html">a month-over-month comparison</a>, compare against plan with <a href="budget-vs-actual-google-sheets.html">budget vs actual</a>, and close out December with <a href="year-end-books-package-for-cpa-google-sheets.html">a year-end books package for your CPA</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="month-over-month-pl-comparison-google-sheets.html">How to Compare This Month vs Last Month (P&amp;L) in Google Sheets</a></li><li><a href="profit-and-loss-statement-google-sheets.html">How to Make a Profit and Loss Statement in Google Sheets</a></li><li><a href="budget-variance-report-google-sheets.html">How to Make a Budget Variance Report in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="year-over-year-pl-comparison-google-sheets.html">Guide: year vs year P&amp;L</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
