@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Calculate Working Capital, Current Ratio and Quick Ratio in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Calculate working capital, the current ratio, quick ratio and cash ratio in Google Sheets from a list of balance sheet balances. Group each account once, set a target ratio, and get a plain-English status line. Row checks catch unknown groups, bad balances and duplicate accounts. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/working-capital-current-ratio-quick-ratio-google-sheets.html" />
+  <meta property="og:title" content="How to Calculate Working Capital, Current Ratio and Quick Ratio in Google Sheets" />
+  <meta property="og:description" content="From balance sheet balances to working capital 35,000, current ratio 2.10, quick ratio 1.35 and a status line. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to calculate working capital, current ratio and quick ratio in Google Sheets",
+  "description": "List balance sheet accounts with a group and balance on a Balances tab, check each row, then let a Report tab add up cash, receivables, inventory, other current assets and current liabilities and work out working capital, the current ratio, quick ratio and cash ratio against a target, with a status line.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Balances", "text": "Balances tab Account/Group/Balance with a D1 MAP Check (No account, Check group, Check balance, Duplicate account)."},
+    {"@type": "HowToStep", "name": "Totals", "text": "Report B3:B9 SUMIFS by group for cash, receivables, inventory, other current assets, current assets, current liabilities and working capital."},
+    {"@type": "HowToStep", "name": "Ratios and status", "text": "Report B10:B14 current ratio, quick ratio, cash ratio, problem rows and a status line against the target ratio in B2."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What is a good current ratio for a small business?", "acceptedAnswer": {"@type": "Answer", "text": "Between about 1.5 and 2 is a common comfort zone: current assets cover the bills due in the next 12 months with room to spare. Under 1 means more is due than you have in current assets. Very high (over 3) can mean cash or inventory is sitting idle. It varies by industry, so the sheet lets you set your own target."}},
+    {"@type": "Question", "name": "What is the difference between the current ratio and the quick ratio?", "acceptedAnswer": {"@type": "Answer", "text": "The current ratio counts all current assets, including inventory and prepaid expenses. The quick ratio counts only cash and receivables, the money you can get fast. If the current ratio looks fine but the quick ratio is under 1, paying bills depends on selling inventory."}},
+    {"@type": "Question", "name": "Where do the balances come from?", "acceptedAnswer": {"@type": "Answer", "text": "From your balance sheet at a month end, after the bank and credit card accounts are reconciled. Unreconciled balances give ratios you can't rely on."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to calculate working capital, current ratio and quick ratio in Google Sheets</h1>
+  <p class="muted">Updated 30 December 2026 · 4-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list your balance sheet accounts on a <code>Balances</code> tab with a group (Cash, Receivables, Inventory, Other current asset, Current liability, and so on) and the balance. On a <code>Report</code> tab, SUMIFS add up each group. Working capital is current assets minus current liabilities; the current ratio is current assets divided by current liabilities; the quick ratio uses only cash and receivables. With the sample data: working capital 35,000.00, current ratio 2.10, quick ratio 1.35.</p>
+  </div>
+
+  <h2>1. The balances</h2>
+  <p>On a tab named <code>Balances</code>, put <em>Account, Group, Balance</em> in A1:C1. Copy the balances from your balance sheet at a month end. Type every balance as a positive number, liabilities included. Loans go in twice: the part due in the next 12 months as a current liability, the rest as long-term. Sample (a small furniture maker, 31 December 2026):</p>
+  <table>
+    <tr><th>Account</th><th>Group</th><th>Balance</th></tr>
+    <tr><td>Business checking</td><td>Cash</td><td>18,400.00</td></tr>
+    <tr><td>Savings</td><td>Cash</td><td>10,000.00</td></tr>
+    <tr><td>Accounts receivable</td><td>Receivables</td><td>14,600.00</td></tr>
+    <tr><td>Inventory</td><td>Inventory</td><td>22,000.00</td></tr>
+    <tr><td>Prepaid insurance</td><td>Other current asset</td><td>1,800.00</td></tr>
+    <tr><td>Equipment</td><td>Long-term asset</td><td>45,000.00</td></tr>
+    <tr><td>Accounts payable</td><td>Current liability</td><td>9,800.00</td></tr>
+    <tr><td>Credit card</td><td>Current liability</td><td>3,200.00</td></tr>
+    <tr><td>Customer deposits</td><td>Current liability</td><td>6,000.00</td></tr>
+    <tr><td>Line of credit</td><td>Current liability</td><td>8,000.00</td></tr>
+    <tr><td>Loan - due in next 12 months</td><td>Current liability</td><td>4,800.00</td></tr>
+    <tr><td>Loan - due after 12 months</td><td>Long-term liability</td><td>19,200.00</td></tr>
+  </table>
+  <p>Allowed groups: Cash, Receivables, Inventory, Other current asset, Current liability, Long-term asset, Long-term liability, Equity. D1 checks each row:</p>
+  <pre>D1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,LAMBDA(a,b,c,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;),&quot;&quot;,IF(a=&quot;&quot;,&quot;No account&quot;,IF(ISNA(MATCH(b,{&quot;Cash&quot;;&quot;Receivables&quot;;&quot;Inventory&quot;;&quot;Other current asset&quot;;&quot;Current liability&quot;;&quot;Long-term asset&quot;;&quot;Long-term liability&quot;;&quot;Equity&quot;},0)),&quot;Check group&quot;,IF(NOT(ISNUMBER(c)),&quot;Check balance&quot;,IF(COUNTIF(A2:A,a)&gt;1,&quot;Duplicate account&quot;,&quot;OK&quot;)))))))}</pre>
+
+  <h2>2. The report</h2>
+  <p>On a tab named <code>Report</code>, put labels in A1:A14 (As of, Target current ratio, Cash, Receivables, Inventory, Other current assets, Current assets, Current liabilities, Working capital, Current ratio, Quick ratio, Cash ratio, Problem rows, Status). Type the balance date in B1 and your target current ratio (1.5) in B2. Then:</p>
+  <pre>B3  Cash:                 =SUMIFS(Balances!C2:C,Balances!B2:B,&quot;Cash&quot;,Balances!D2:D,&quot;OK&quot;)
+B4  Receivables:          =SUMIFS(Balances!C2:C,Balances!B2:B,&quot;Receivables&quot;,Balances!D2:D,&quot;OK&quot;)
+B5  Inventory:            =SUMIFS(Balances!C2:C,Balances!B2:B,&quot;Inventory&quot;,Balances!D2:D,&quot;OK&quot;)
+B6  Other current assets: =SUMIFS(Balances!C2:C,Balances!B2:B,&quot;Other current asset&quot;,Balances!D2:D,&quot;OK&quot;)
+B7  Current assets:       =SUM(B3:B6)
+B8  Current liabilities:  =SUMIFS(Balances!C2:C,Balances!B2:B,&quot;Current liability&quot;,Balances!D2:D,&quot;OK&quot;)
+B9  Working capital:      =B7-B8
+B10 Current ratio:        =IF(OR(B13&gt;0,B8&lt;=0),&quot;&quot;,ROUND(B7/B8,2))
+B11 Quick ratio:          =IF(OR(B13&gt;0,B8&lt;=0),&quot;&quot;,ROUND((B3+B4)/B8,2))
+B12 Cash ratio:           =IF(OR(B13&gt;0,B8&lt;=0),&quot;&quot;,ROUND(B3/B8,2))
+B13 Problem rows:         =SUMPRODUCT((Balances!D2:D&lt;&gt;&quot;&quot;)*(Balances!D2:D&lt;&gt;&quot;OK&quot;))
+B14 Status:               =IF(NOT(ISNUMBER(B1)),&quot;Type the balance date in B1&quot;,IF(NOT(ISNUMBER(B2)),&quot;Type a target current ratio in B2 (e.g. 1.5)&quot;,IF(B13&gt;0,&quot;Problem rows to fix: &quot;&amp;B13,IF(COUNTIF(Balances!D2:D,&quot;OK&quot;)=0,&quot;Add balances on the Balances tab&quot;,IF(B8&lt;=0,&quot;No current liabilities: nothing due in the next 12 months&quot;,IF(B9&lt;0,&quot;Current liabilities are more than current assets: short by &quot;&amp;TEXT(-B9,&quot;#,##0.00&quot;),IF(B10&lt;B2,&quot;Current ratio &quot;&amp;TEXT(B10,&quot;0.00&quot;)&amp;&quot; is below your target of &quot;&amp;TEXT(B2,&quot;0.00&quot;),IF(B11&lt;1,&quot;Current ratio &quot;&amp;TEXT(B10,&quot;0.00&quot;)&amp;&quot; is OK, but quick ratio &quot;&amp;TEXT(B11,&quot;0.00&quot;)&amp;&quot; is under 1: paying bills depends on selling inventory&quot;,&quot;OK: current ratio &quot;&amp;TEXT(B10,&quot;0.00&quot;)&amp;&quot;, quick ratio &quot;&amp;TEXT(B11,&quot;0.00&quot;)))))))))</pre>
+  <p>Rows that fail the check are left out of the totals, and the ratios stay blank until they are fixed. With the sample data:</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>Cash</td><td>28,400.00</td></tr>
+    <tr><td>Receivables</td><td>14,600.00</td></tr>
+    <tr><td>Inventory</td><td>22,000.00</td></tr>
+    <tr><td>Other current assets</td><td>1,800.00</td></tr>
+    <tr><td>Current assets</td><td>66,800.00</td></tr>
+    <tr><td>Current liabilities</td><td>31,800.00</td></tr>
+    <tr><td>Working capital</td><td>35,000.00</td></tr>
+    <tr><td>Current ratio</td><td>2.10</td></tr>
+    <tr><td>Quick ratio</td><td>1.35</td></tr>
+    <tr><td>Cash ratio</td><td>0.89</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>OK: current ratio 2.10, quick ratio 1.35</td></tr>
+  </table>
+  <p>How to read it: 2.10 means 2.10 of current assets for every 1.00 due in the next 12 months. The quick ratio of 1.35 says the bills are covered even without selling any inventory. The cash ratio of 0.89 says cash alone covers most of them.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add a row with the group typed as <em>cash register</em>, a row with no account name, a balance of <em>lots</em>, and <em>Savings</em> a second time. They read <em>Check group</em>, <em>No account</em>, <em>Check balance</em> and <em>Duplicate account</em> (on both Savings rows). B13 counts 5, B14 reads <em>Problem rows to fix: 5</em> and the ratios go blank.</li>
+    <li>Raise the target in B2 to 2.5: B14 reads <em>Current ratio 2.10 is below your target of 2.50</em>.</li>
+    <li>Move 20,000 of cash into inventory (checking 8,400, savings 0, inventory 42,000): the current ratio stays 2.10, but the quick ratio drops to 0.72 and B14 reads <em>Current ratio 2.10 is OK, but quick ratio 0.72 is under 1: paying bills depends on selling inventory</em>.</li>
+    <li>Raise the line of credit to 48,000: working capital is -5,000.00, current ratio 0.93, and B14 reads <em>Current liabilities are more than current assets: short by 5,000.00</em>.</li>
+    <li>Clear B1: <em>Type the balance date in B1</em>. Clear the <code>Balances</code> tab: <em>Add balances on the Balances tab</em>. Only a bank account and no liabilities: <em>No current liabilities: nothing due in the next 12 months</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>The ratio looks far too good.</strong> The part of a loan due in the next 12 months was left in long-term, or a credit card balance is missing. Check every liability on the balance sheet has a row.</li>
+    <li><strong>A liability shows as negative on your balance sheet export.</strong> Type it as a positive number here; the group already says it is owed.</li>
+    <li><strong>Overdrawn bank account.</strong> Group it as a Current liability with a positive balance instead of a negative Cash balance.</li>
+    <li><strong>Old receivables inflate the quick ratio.</strong> Invoices you will never collect still count. Write them off first (see the bad debts guide below).</li>
+  </ul>
+  <p>Next steps: get the balances right with <a href="balance-sheet-reconciliation-google-sheets.html">a balance sheet reconciliation</a>, see how long cash lasts with <a href="cash-runway-burn-rate-google-sheets.html">a cash runway and burn rate calculator</a>, and clear old invoices with <a href="write-off-bad-debts-google-sheets.html">a bad debt write-off</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="balance-sheet-google-sheets.html">How to Make a Simple Balance Sheet in Google Sheets (with a Balance Check)</a></li><li><a href="13-week-cash-flow-forecast-google-sheets.html">How to Build a 13-Week Cash Flow Forecast in Google Sheets</a></li><li><a href="line-of-credit-tracker-google-sheets.html">How to Track a Business Line of Credit in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="working-capital-current-ratio-quick-ratio-google-sheets.html">Guide: working capital ratios</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
