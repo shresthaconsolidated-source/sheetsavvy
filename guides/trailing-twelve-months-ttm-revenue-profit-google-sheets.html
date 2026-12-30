@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Calculate Trailing Twelve Months (TTM) Revenue and Profit in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Calculate trailing twelve months (TTM) revenue and profit in Google Sheets: a rolling 12-month total for every month, TTM margin, and growth against the previous 12 months. Row checks catch bad months, negative amounts and duplicate months, and a missing month is flagged. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/trailing-twelve-months-ttm-revenue-profit-google-sheets.html" />
+  <meta property="og:title" content="How to Calculate Trailing Twelve Months (TTM) Revenue and Profit in Google Sheets" />
+  <meta property="og:description" content="TTM revenue 317,200, up 26.9% on the previous 12 months, TTM profit 64,300 at a 20.3% margin, with a rolling 12-month line for every month. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to calculate trailing twelve months (TTM) revenue and profit in Google Sheets",
+  "description": "List monthly revenue and expenses on a Months tab, check each row, add a rolling 12-month revenue and profit column, then let a Report tab total the 12 months ending in a chosen month, work out the TTM margin and compare it with the 12 months before, with a status line.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Months", "text": "Months tab Month/Revenue/Expenses with a D1 MAP Check (Check month, Check revenue, Check expenses, Duplicate month), E1 Profit, and F1/G1 rolling TTM revenue and profit that stay blank until 12 months are present."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 last month of the window; B3:B13 COUNTIFS/SUMIFS for the 12-month window and the 12 months before it, TTM profit and margin, revenue and profit growth, problem rows; B14 status that flags missing months."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What does TTM mean?", "acceptedAnswer": {"@type": "Answer", "text": "Trailing twelve months: the total for the most recent 12 complete months, for example January to December 2026, or July 2025 to June 2026. Unlike a calendar year it moves forward every month, so it always shows the latest full year of results."}},
+    {"@type": "Question", "name": "Why use TTM instead of comparing one month with last month?", "acceptedAnswer": {"@type": "Answer", "text": "Single months jump around with seasons, holidays and one-off invoices. A rolling 12-month total contains every season once, so a rise or fall in the TTM line is a real change in the business, not a quiet August."}},
+    {"@type": "Question", "name": "Should the current month be in the TTM total?", "acceptedAnswer": {"@type": "Answer", "text": "Only once the month is closed: bank accounts reconciled and all bills and invoices entered. Set the last month to the most recent closed month, otherwise a half-finished month drags the total down."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to calculate trailing twelve months (TTM) revenue and profit in Google Sheets</h1>
+  <p class="muted">Updated 30 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> put one row per month on a <code>Months</code> tab with revenue and expenses. A rolling column adds up the 12 months ending in each row with SUMIFS between <code>EOMONTH(month,-12)</code> and <code>EOMONTH(month,0)</code>. A <code>Report</code> tab does the same for the month you pick and for the 12 months before it. With the sample data: TTM revenue 317,200, up 26.9% on the previous 12 months, TTM profit 64,300 at a 20.3% margin.</p>
+  </div>
+
+  <h2>1. The monthly numbers</h2>
+  <p>On a tab named <code>Months</code>, put <em>Month, Revenue, Expenses</em> in A1:C1. Type the first day of each month in column A (any date in the month works), and copy revenue and total expenses from each month's profit and loss statement. Sample (a small marketing agency, two years):</p>
+  <table>
+    <tr><th>Month</th><th>Revenue</th><th>Expenses</th><th>Profit (E)</th><th>TTM revenue (F)</th><th>TTM profit (G)</th></tr>
+    <tr><td>Jan 2025</td><td>18,000</td><td>15,900</td><td>2,100</td><td></td><td></td></tr>
+    <tr><td>Feb 2025</td><td>17,500</td><td>15,600</td><td>1,900</td><td></td><td></td></tr>
+    <tr><td>Mar 2025</td><td>19,200</td><td>16,400</td><td>2,800</td><td></td><td></td></tr>
+    <tr><td>Apr 2025</td><td>20,100</td><td>16,800</td><td>3,300</td><td></td><td></td></tr>
+    <tr><td>May 2025</td><td>21,000</td><td>17,300</td><td>3,700</td><td></td><td></td></tr>
+    <tr><td>Jun 2025</td><td>20,500</td><td>17,100</td><td>3,400</td><td></td><td></td></tr>
+    <tr><td>Jul 2025</td><td>19,800</td><td>16,900</td><td>2,900</td><td></td><td></td></tr>
+    <tr><td>Aug 2025</td><td>21,500</td><td>17,600</td><td>3,900</td><td></td><td></td></tr>
+    <tr><td>Sep 2025</td><td>22,800</td><td>18,200</td><td>4,600</td><td></td><td></td></tr>
+    <tr><td>Oct 2025</td><td>23,400</td><td>18,500</td><td>4,900</td><td></td><td></td></tr>
+    <tr><td>Nov 2025</td><td>22,100</td><td>18,000</td><td>4,100</td><td></td><td></td></tr>
+    <tr><td>Dec 2025</td><td>24,000</td><td>19,100</td><td>4,900</td><td>249,900</td><td>42,500</td></tr>
+    <tr><td>Jan 2026</td><td>23,500</td><td>19,400</td><td>4,100</td><td>255,400</td><td>44,500</td></tr>
+    <tr><td>Feb 2026</td><td>22,800</td><td>19,200</td><td>3,600</td><td>260,700</td><td>46,200</td></tr>
+    <tr><td>Mar 2026</td><td>24,900</td><td>20,100</td><td>4,800</td><td>266,400</td><td>48,200</td></tr>
+    <tr><td>Apr 2026</td><td>25,600</td><td>20,500</td><td>5,100</td><td>271,900</td><td>50,000</td></tr>
+    <tr><td>May 2026</td><td>26,800</td><td>21,000</td><td>5,800</td><td>277,700</td><td>52,100</td></tr>
+    <tr><td>Jun 2026</td><td>25,900</td><td>20,800</td><td>5,100</td><td>283,100</td><td>53,800</td></tr>
+    <tr><td>Jul 2026</td><td>24,700</td><td>20,300</td><td>4,400</td><td>288,000</td><td>55,300</td></tr>
+    <tr><td>Aug 2026</td><td>27,200</td><td>21,500</td><td>5,700</td><td>293,700</td><td>57,100</td></tr>
+    <tr><td>Sep 2026</td><td>28,400</td><td>22,100</td><td>6,300</td><td>299,300</td><td>58,800</td></tr>
+    <tr><td>Oct 2026</td><td>29,100</td><td>22,600</td><td>6,500</td><td>305,000</td><td>60,400</td></tr>
+    <tr><td>Nov 2026</td><td>27,800</td><td>22,000</td><td>5,800</td><td>310,700</td><td>62,100</td></tr>
+    <tr><td>Dec 2026</td><td>30,500</td><td>23,400</td><td>7,100</td><td>317,200</td><td>64,300</td></tr>
+  </table>
+  <p>The first 11 months have no TTM figure because there aren't 12 months to add up yet. D1 checks each row, E1 works out profit, and F1 and G1 add up the 12 months ending in that row:</p>
+  <pre>D1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,LAMBDA(mo,rev,exps,IF(AND(mo=&quot;&quot;,rev=&quot;&quot;,exps=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(mo)),&quot;Check month&quot;,IF(OR(NOT(ISNUMBER(rev)),rev&lt;0),&quot;Check revenue&quot;,IF(OR(NOT(ISNUMBER(exps)),exps&lt;0),&quot;Check expenses&quot;,IF(SUMPRODUCT(IFERROR(EOMONTH(A$2:A,0),0)=EOMONTH(mo,0))&gt;1,&quot;Duplicate month&quot;,&quot;OK&quot;)))))))}
+E1 ={&quot;Profit&quot;;MAP(B2:B,C2:C,D2:D,LAMBDA(rev,exps,chk,IF(chk=&quot;OK&quot;,rev-exps,&quot;&quot;)))}
+F1 ={&quot;TTM revenue&quot;;MAP(A2:A,D2:D,LAMBDA(mo,chk,IF(chk&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(COUNTIFS(D2:D,&quot;OK&quot;,A2:A,&quot;&gt;&quot;&amp;EOMONTH(mo,-12),A2:A,&quot;&lt;=&quot;&amp;EOMONTH(mo,0))&lt;12,&quot;&quot;,SUMIFS(B2:B,D2:D,&quot;OK&quot;,A2:A,&quot;&gt;&quot;&amp;EOMONTH(mo,-12),A2:A,&quot;&lt;=&quot;&amp;EOMONTH(mo,0))))))}
+G1 ={&quot;TTM profit&quot;;MAP(A2:A,D2:D,LAMBDA(mo,chk,IF(chk&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(COUNTIFS(D2:D,&quot;OK&quot;,A2:A,&quot;&gt;&quot;&amp;EOMONTH(mo,-12),A2:A,&quot;&lt;=&quot;&amp;EOMONTH(mo,0))&lt;12,&quot;&quot;,SUMIFS(E2:E,D2:D,&quot;OK&quot;,A2:A,&quot;&gt;&quot;&amp;EOMONTH(mo,-12),A2:A,&quot;&lt;=&quot;&amp;EOMONTH(mo,0))))))}</pre>
+  <p>Revenue and expenses must be numbers of zero or more. Two rows in the same calendar month both read <em>Duplicate month</em>, so a month pasted twice can't double the total. Rows that fail the check are left out of every total, and a rolling figure stays blank whenever its 12-month window has fewer than 12 good rows.</p>
+
+  <h2>2. The report</h2>
+  <p>On a tab named <code>Report</code>, put labels in A1:A14 (Last month, Window, Months in window, TTM revenue, TTM expenses, TTM profit, TTM margin, Months in previous window, Previous TTM revenue, Previous TTM profit, Revenue growth, Profit growth, Problem rows, Status). Type the last closed month in B1 (1 Dec 2026). Then:</p>
+  <pre>B2  Window:                    =IF(ISNUMBER(B1),TEXT(EOMONTH(B1,-12)+1,&quot;mmm yyyy&quot;)&amp;&quot; to &quot;&amp;TEXT(B1,&quot;mmm yyyy&quot;),&quot;&quot;)
+B3  Months in window:          =COUNTIFS(Months!D2:D,&quot;OK&quot;,Months!A2:A,&quot;&gt;&quot;&amp;EOMONTH(B1,-12),Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B1,0))
+B4  TTM revenue:               =SUMIFS(Months!B2:B,Months!D2:D,&quot;OK&quot;,Months!A2:A,&quot;&gt;&quot;&amp;EOMONTH(B1,-12),Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B1,0))
+B5  TTM expenses:              =SUMIFS(Months!C2:C,Months!D2:D,&quot;OK&quot;,Months!A2:A,&quot;&gt;&quot;&amp;EOMONTH(B1,-12),Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B1,0))
+B6  TTM profit:                =B4-B5
+B7  TTM margin:                =IF(B4=0,&quot;&quot;,B6/B4)
+B8  Months in previous window: =COUNTIFS(Months!D2:D,&quot;OK&quot;,Months!A2:A,&quot;&gt;&quot;&amp;EOMONTH(B1,-24),Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B1,-12))
+B9  Previous TTM revenue:      =SUMIFS(Months!B2:B,Months!D2:D,&quot;OK&quot;,Months!A2:A,&quot;&gt;&quot;&amp;EOMONTH(B1,-24),Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B1,-12))
+B10 Previous TTM profit:       =SUMIFS(Months!E2:E,Months!D2:D,&quot;OK&quot;,Months!A2:A,&quot;&gt;&quot;&amp;EOMONTH(B1,-24),Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B1,-12))
+B11 Revenue growth:            =IF(OR(B8&lt;12,B9=0),&quot;&quot;,B4/B9-1)
+B12 Profit growth:             =IF(OR(B8&lt;12,B10&lt;=0),&quot;&quot;,B6/B10-1)
+B13 Problem rows:              =SUMPRODUCT((Months!D2:D&lt;&gt;&quot;&quot;)*(Months!D2:D&lt;&gt;&quot;OK&quot;))
+B14 Status:                    =IF(NOT(ISNUMBER(B1)),&quot;Type the last month of the window in B1&quot;,IF(B13&gt;0,&quot;Problem rows to fix: &quot;&amp;B13,IF(B3=0,&quot;No months in this window&quot;,IF(B3&lt;12,&quot;Only &quot;&amp;B3&amp;&quot; of 12 months in the window: add the missing months&quot;,IF(B11=&quot;&quot;,&quot;TTM revenue &quot;&amp;TEXT(B4,&quot;#,##0&quot;)&amp;&quot;, profit &quot;&amp;TEXT(B6,&quot;#,##0&quot;)&amp;&quot;. Add the 12 months before the window to see growth&quot;,&quot;TTM revenue &quot;&amp;TEXT(B4,&quot;#,##0&quot;)&amp;&quot;, &quot;&amp;IF(B11&gt;=0,&quot;up &quot;,&quot;down &quot;)&amp;TEXT(ABS(B11),&quot;0.0%&quot;)&amp;&quot; on the previous 12 months; TTM profit &quot;&amp;TEXT(B6,&quot;#,##0&quot;)&amp;&quot; (&quot;&amp;TEXT(B7,&quot;0.0%&quot;)&amp;&quot; margin)&quot;)))))</pre>
+  <p>Format B7, B11 and B12 as percentages. Profit growth stays blank when the previous 12 months made a loss, because a percentage change from a negative number reads backwards. With the sample data:</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>Window</td><td>Jan 2026 to Dec 2026</td></tr>
+    <tr><td>Months in window</td><td>12</td></tr>
+    <tr><td>TTM revenue</td><td>317,200</td></tr>
+    <tr><td>TTM expenses</td><td>252,900</td></tr>
+    <tr><td>TTM profit</td><td>64,300</td></tr>
+    <tr><td>TTM margin</td><td>20.3%</td></tr>
+    <tr><td>Previous TTM revenue</td><td>249,900</td></tr>
+    <tr><td>Previous TTM profit</td><td>42,500</td></tr>
+    <tr><td>Revenue growth</td><td>26.9%</td></tr>
+    <tr><td>Profit growth</td><td>51.3%</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>TTM revenue 317,200, up 26.9% on the previous 12 months; TTM profit 64,300 (20.3% margin)</td></tr>
+  </table>
+  <p>To chart the trend, select the Month column and the TTM revenue column from row 13 down and insert a line chart. The single months wobble (July is always quiet here), but the TTM line rises every month.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add a month typed as <em>soon</em>, revenue of <em>abc</em>, expenses of -5 and a second March 2026 row. They read <em>Check month</em>, <em>Check revenue</em>, <em>Check expenses</em> and <em>Duplicate month</em> (on both March rows). B13 counts 5 and B14 reads <em>Problem rows to fix: 5</em>.</li>
+    <li>Delete July 2026: B3 drops to 11 and B14 reads <em>Only 11 of 12 months in the window: add the missing months</em>, instead of showing a total that is one month short.</li>
+    <li>Set B1 to 15 Jun 2026: the window becomes Jul 2025 to Jun 2026, TTM revenue 283,100 and profit 53,800. Only 6 months exist before that window, so growth stays blank and B14 reads <em>Add the 12 months before the window to see growth</em>. Setting B1 to Dec 2025 does the same.</li>
+    <li>Cut every 2026 revenue figure by 20%: TTM revenue 253,760, up only 1.5%, and TTM profit 860 at a 0.3% margin. The status line shows the margin collapse straight away.</li>
+    <li>Clear B1: <em>Type the last month of the window in B1</em>. Set B1 to Dec 2030: <em>No months in this window</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>The TTM line drops suddenly.</strong> Often the newest month isn't finished: invoices or bills are still missing. Point B1 at the last closed month.</li>
+    <li><strong>A one-off sale inflates the total.</strong> A big one-time project stays in the TTM figure for 12 months, then drops out and the line falls. Note it next to the month so the drop doesn't surprise anyone.</li>
+    <li><strong>The months don't match the P&amp;L.</strong> Revenue booked in the wrong month moves between windows. Fix it in the books first with <a href="expenses-booked-in-wrong-month-google-sheets.html">the wrong-month check</a>.</li>
+  </ul>
+  <p>Next steps: compare single years with <a href="year-over-year-pl-comparison-google-sheets.html">a year-over-year P&amp;L comparison</a>, look at the latest months in <a href="month-over-month-pl-comparison-google-sheets.html">a month-over-month comparison</a>, and see how long the cash lasts with <a href="cash-runway-burn-rate-google-sheets.html">a cash runway calculation</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="profit-and-loss-statement-google-sheets.html">How to Make a Profit and Loss Statement in Google Sheets</a></li><li><a href="budget-vs-actual-google-sheets.html">How to Make a Budget vs Actual Report in Google Sheets</a></li><li><a href="mrr-churn-tracker-google-sheets.html">How to Track MRR and Churn in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="trailing-twelve-months-ttm-revenue-profit-google-sheets.html">Guide: TTM revenue and profit</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
