@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Calculate Inventory Turnover and Days on Hand by Item in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Work out inventory turnover and days inventory on hand (DIO) for each item in Google Sheets from opening stock, closing stock and cost of sales, flag slow movers and items with no sales, and list the cash tied up in them. Row checks catch bad values and duplicate SKUs. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/inventory-turnover-days-on-hand-google-sheets.html" />
+  <meta property="og:title" content="How to Calculate Inventory Turnover and Days on Hand by Item in Google Sheets" />
+  <meta property="og:description" content="Six items, 81,400 cost of sales on 14,450 average stock: 5.63 turns, 65 days on hand, and 8,700 sitting in slow or unsold stock. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to calculate inventory turnover and days on hand by item in Google Sheets",
+  "description": "List each item with its opening stock value, closing stock value and cost of sales for the period on an Items tab, check each row, then let a Report tab work out turnover, days inventory on hand, slow items and the stock value tied up in slow or unsold items.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Items", "text": "Items tab SKU/Item/Opening value/Closing value/Cost of sales with an F1 MAP Check (Check SKU, Duplicate SKU, Check opening value, Check closing value, Check cost of sales, Empty row) and G1:J1 average stock, turnover, days on hand and a Slow / No sales / Fine flag."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1:B2 period start and end, B3 days in period, B4 slow threshold in days; B5:B13 items checked, cost of sales, average stock, yearly-pace turnover, days on hand, slow items and their closing value, items with no sales and their closing value; B14 problem rows; B15 status; A17 a sorted list of slow and unsold items."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What is inventory turnover?", "acceptedAnswer": {"@type": "Answer", "text": "Cost of sales for a period divided by the average stock value over that period (opening plus closing, divided by two). A turnover of 6 a year means the average shelf of stock sells through about every two months."}},
+    {"@type": "Question", "name": "What is days inventory on hand (DIO)?", "acceptedAnswer": {"@type": "Answer", "text": "Average stock value divided by cost of sales, times the days in the period. It is how many days the stock you carry would last at the current rate of sales. 65 days on hand means about two months of stock."}},
+    {"@type": "Question", "name": "Why use cost of sales and not revenue?", "acceptedAnswer": {"@type": "Answer", "text": "Stock is valued at cost, so dividing it by sales at selling price mixes cost with markup and makes turnover look faster than it is. Use cost of sales (cost of goods sold) for the same period."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to calculate inventory turnover and days on hand by item in Google Sheets</h1>
+  <p class="muted">Updated 30 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> for each item, <strong>average stock = (opening value + closing value) ÷ 2</strong>, <strong>turnover = cost of sales ÷ average stock</strong> and <strong>days on hand = average stock ÷ cost of sales × days in the period</strong>. With the sample data (six items, one year): 81,400 cost of sales on 14,450 average stock is 5.63 turns and 65 days on hand, with 7,800 in two slow items and 900 in an item that did not sell at all.</p>
+  </div>
+
+  <h2>1. The items</h2>
+  <p>On a tab named <code>Items</code>, put <em>SKU, Item, Opening value, Closing value, Cost of sales</em> in A1:E1. Opening and closing values are stock at cost from your counts at the start and end of the period; cost of sales is what those items cost you for the units sold in the period (see <a href="cost-of-goods-sold-from-inventory-counts-google-sheets.html">cost of goods sold from inventory counts</a>). Sample (a small coffee shop, 2026):</p>
+  <table>
+    <tr><th>SKU</th><th>Item</th><th>Opening</th><th>Closing</th><th>Cost of sales</th><th>Check (F)</th><th>Avg stock (G)</th><th>Turnover (H)</th><th>Days on hand (I)</th><th>Flag (J)</th></tr>
+    <tr><td>CB-01</td><td>Coffee beans 1 kg</td><td>4,000</td><td>3,200</td><td>48,000</td><td>OK</td><td>3,600</td><td>13.33</td><td>27.4</td><td>Fine</td></tr>
+    <tr><td>OM-02</td><td>Oat milk cases</td><td>800</td><td>1,000</td><td>15,000</td><td>OK</td><td>900</td><td>16.67</td><td>21.9</td><td>Fine</td></tr>
+    <tr><td>MG-03</td><td>Ceramic mugs</td><td>2,600</td><td>3,000</td><td>2,400</td><td>OK</td><td>2,800</td><td>0.86</td><td>425.8</td><td>Slow</td></tr>
+    <tr><td>GR-04</td><td>Hand grinders</td><td>5,200</td><td>4,800</td><td>9,000</td><td>OK</td><td>5,000</td><td>1.8</td><td>202.8</td><td>Slow</td></tr>
+    <tr><td>TB-05</td><td>Tea blends</td><td>1,500</td><td>1,300</td><td>7,000</td><td>OK</td><td>1,400</td><td>5</td><td>73</td><td>Fine</td></tr>
+    <tr><td>FL-06</td><td>Paper filters</td><td>600</td><td>900</td><td>0</td><td>OK</td><td>750</td><td>0</td><td></td><td>No sales</td></tr>
+  </table>
+  <p>F1 checks each row, and G1:J1 do the per-item maths:</p>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,LAMBDA(sku,item,op,cl,cogs,IF(AND(sku=&quot;&quot;,item=&quot;&quot;,op=&quot;&quot;,cl=&quot;&quot;,cogs=&quot;&quot;),&quot;&quot;,IF(TRIM(sku)=&quot;&quot;,&quot;Check SKU&quot;,IF(SUMPRODUCT(--(TRIM(A$2:A)=TRIM(sku)))&gt;1,&quot;Duplicate SKU&quot;,IF(OR(NOT(ISNUMBER(op)),op&lt;0),&quot;Check opening value&quot;,IF(OR(NOT(ISNUMBER(cl)),cl&lt;0),&quot;Check closing value&quot;,IF(OR(NOT(ISNUMBER(cogs)),cogs&lt;0),&quot;Check cost of sales&quot;,IF(AND(op=0,cl=0,cogs=0),&quot;Empty row: delete it&quot;,&quot;OK&quot;)))))))))}
+G1 ={&quot;Average stock&quot;;MAP(C2:C,D2:D,F2:F,LAMBDA(op,cl,c,IF(c&lt;&gt;&quot;OK&quot;,&quot;&quot;,(op+cl)/2)))}
+H1 ={&quot;Turnover&quot;;MAP(E2:E,G2:G,F2:F,LAMBDA(cogs,avg,c,IF(OR(c&lt;&gt;&quot;OK&quot;,avg=0),&quot;&quot;,ROUND(cogs/avg,2))))}
+I1 ={&quot;Days on hand&quot;;MAP(E2:E,G2:G,F2:F,LAMBDA(cogs,avg,c,IF(OR(c&lt;&gt;&quot;OK&quot;,cogs=0,NOT(ISNUMBER(Report!$B$3))),&quot;&quot;,ROUND(avg/cogs*Report!$B$3,1))))}
+J1 ={&quot;Flag&quot;;MAP(E2:E,D2:D,I2:I,F2:F,LAMBDA(cogs,cl,dio,c,IF(c&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(cogs=0,&quot;No sales&quot;,IF(NOT(ISNUMBER(dio)),&quot;&quot;,IF(AND(ISNUMBER(Report!$B$4),dio&gt;Report!$B$4),&quot;Slow&quot;,&quot;Fine&quot;))))))}</pre>
+  <p>An item with stock but no cost of sales gets no days figure (it would be infinite) and is flagged <em>No sales</em>. Rows that fail the check are left out of every total.</p>
+
+  <h2>2. The report</h2>
+  <p>On a tab named <code>Report</code>, put the labels in A1:A15. Type the period start in B1, the period end in B2, and in B4 the number of days on hand above which an item counts as slow (90 here). Then:</p>
+  <pre>B3  Days in period:                 =IF(AND(ISNUMBER(B1),ISNUMBER(B2),B2&gt;=B1),B2-B1+1,&quot;&quot;)
+B5  Items checked:                  =COUNTIF(Items!F2:F,&quot;OK&quot;)
+B6  Cost of sales:                  =SUMIFS(Items!E2:E,Items!F2:F,&quot;OK&quot;)
+B7  Average stock value:            =SUM(Items!G2:G)
+B8  Turnover (yearly pace):         =IF(OR(B7=0,NOT(ISNUMBER(B3))),&quot;&quot;,ROUND(B6/B7*365/B3,2))
+B9  Days on hand:                   =IF(OR(B6=0,NOT(ISNUMBER(B3))),&quot;&quot;,ROUND(B7/B6*B3,1))
+B10 Slow items:                     =COUNTIF(Items!J2:J,&quot;Slow&quot;)
+B11 Closing value of slow items:    =SUMIFS(Items!D2:D,Items!J2:J,&quot;Slow&quot;)
+B12 Items with no sales:            =COUNTIF(Items!J2:J,&quot;No sales&quot;)
+B13 Closing value of unsold items:  =SUMIFS(Items!D2:D,Items!J2:J,&quot;No sales&quot;)
+B14 Problem rows:                   =SUMPRODUCT((Items!F2:F&lt;&gt;&quot;&quot;)*(Items!F2:F&lt;&gt;&quot;OK&quot;))
+B15 Status:                         =IF(OR(NOT(ISNUMBER(B1)),NOT(ISNUMBER(B2))),&quot;Type the period start and end in B1:B2&quot;,IF(B2&lt;B1,&quot;Period end is before period start&quot;,IF(B14&gt;0,&quot;Problem rows to fix: &quot;&amp;B14,IF(B5=0,&quot;No items yet&quot;,IF(B6=0,&quot;No cost of sales in this period&quot;,IF(AND(B10=0,B12=0),&quot;All items turning: &quot;&amp;TEXT(B8,&quot;0.00&quot;)&amp;&quot; times a year pace, &quot;&amp;TEXT(B9,&quot;0&quot;)&amp;&quot; days on hand&quot;,&quot;Overall &quot;&amp;TEXT(B9,&quot;0&quot;)&amp;&quot; days on hand. &quot;&amp;IF(B10&gt;0,B10&amp;&quot; slow item(s) holding &quot;&amp;TEXT(B11,&quot;#,##0.00&quot;),&quot;&quot;)&amp;IF(AND(B10&gt;0,B12&gt;0),&quot;, &quot;,&quot;&quot;)&amp;IF(B12&gt;0,B12&amp;&quot; item(s) with no sales holding &quot;&amp;TEXT(B13,&quot;#,##0.00&quot;),&quot;&quot;)))))))
+
+A17 =IF(COUNTIF(Items!J2:J,&quot;Slow&quot;)+COUNTIF(Items!J2:J,&quot;No sales&quot;)=0,&quot;No slow or unsold items&quot;,VSTACK({&quot;Item&quot;,&quot;Days on hand&quot;,&quot;Closing value&quot;,&quot;Flag&quot;},SORT(FILTER({Items!B2:B,Items!I2:I,Items!D2:D,Items!J2:J},(Items!J2:J=&quot;Slow&quot;)+(Items!J2:J=&quot;No sales&quot;)),4,FALSE,2,FALSE)))</pre>
+  <p>Turnover in B8 is scaled to a yearly pace, so a quarter's figure compares with a full year's. With the sample data:</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>Days in period</td><td>365</td></tr>
+    <tr><td>Items checked</td><td>6</td></tr>
+    <tr><td>Cost of sales</td><td>81,400.00</td></tr>
+    <tr><td>Average stock value</td><td>14,450.00</td></tr>
+    <tr><td>Turnover (yearly pace)</td><td>5.63</td></tr>
+    <tr><td>Days on hand</td><td>64.8</td></tr>
+    <tr><td>Slow items</td><td>2</td></tr>
+    <tr><td>Closing value of slow items</td><td>7,800.00</td></tr>
+    <tr><td>Items with no sales</td><td>1</td></tr>
+    <tr><td>Closing value of unsold items</td><td>900.00</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>Overall 65 days on hand. 2 slow item(s) holding 7,800.00, 1 item(s) with no sales holding 900.00</td></tr>
+  </table>
+  <p>A17 lists the items to act on, unsold first, then slowest: paper filters (900, no sales), ceramic mugs (425.8 days, 3,000), hand grinders (202.8 days, 4,800). The mugs hold more than a year of stock: stop reordering, bundle or mark them down. Beans and oat milk turn every three to four weeks, which is what you want for perishables.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add a row with no SKU, a second <em>CB-01</em> row, an opening value of <em>lots</em>, a closing value of -3, a cost of sales of <em>?</em> and a row of zeros. They read <em>Check SKU</em>, <em>Duplicate SKU</em> (on both CB-01 rows), <em>Check opening value</em>, <em>Check closing value</em>, <em>Check cost of sales</em> and <em>Empty row: delete it</em>. B14 counts 7 and B15 reads <em>Problem rows to fix: 7</em>.</li>
+    <li>Raise B4 to 250 days: only the mugs stay slow (3,000). Clear B4: no item is flagged slow, unsold items still are.</li>
+    <li>Change B1 to 1 Jul 2026 with the same figures: 184 days, so days on hand fall to 32.7 and the yearly-pace turnover rises to 11.17.</li>
+    <li>A period end before the start reads <em>Period end is before period start</em>; a blank date asks for both. Give every item healthy sales: <em>All items turning: 9.55 times a year pace, 38 days on hand</em> and A17 reads <em>No slow or unsold items</em>. No items: <em>No items yet</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Turnover looks too fast.</strong> Check that cost of sales is at cost, not selling price, and covers the same dates as the two counts.</li>
+    <li><strong>Seasonal stock.</strong> Opening and closing counts both taken in a quiet month understate the average. Average monthly counts if you have them.</li>
+    <li><strong>Stock written off.</strong> Damaged or expired stock removed from the count is not a sale. Record write-offs separately so they don't inflate cost of sales.</li>
+  </ul>
+  <p>Next steps: set reorder levels with <a href="reorder-point-safety-stock-google-sheets.html">reorder points and safety stock</a>, and see how long cash is tied up overall with <a href="cash-conversion-cycle-google-sheets.html">the cash conversion cycle</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="inventory-tracker-google-sheets.html">How to Track Inventory in Google Sheets (with Reorder Flags)</a></li><li><a href="gross-margin-by-product-google-sheets.html">How to Make a Gross Margin by Product Report in Google Sheets</a></li><li><a href="cost-of-goods-sold-from-inventory-counts-google-sheets.html">How to Calculate Cost of Goods Sold from Inventory Counts in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="inventory-turnover-days-on-hand-google-sheets.html">Guide: inventory turnover</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
