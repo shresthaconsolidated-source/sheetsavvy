@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Forecast When Customers Will Pay (AR Collection Forecast) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Forecast when each open invoice will actually be paid in Google Sheets, using each customer&#x27;s own payment history: expected pay date, cash expected per week, overdue amount, average days late and the slowest payer. Row checks catch duplicates and bad dates. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/ar-collection-forecast-google-sheets.html" />
+  <meta property="og:title" content="How to Forecast When Customers Will Pay (AR Collection Forecast) in Google Sheets" />
+  <meta property="og:description" content="Due dates say when customers should pay. Their history says when they will. Turn open invoices into a week-by-week cash forecast. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to forecast when customers will pay in Google Sheets",
+  "description": "List invoices with customer, issue date, due date, amount and paid date. A check column marks each row Open, Paid or the problem; a days-late column measures how late each paid invoice was; each open invoice gets an expected pay date of its due date plus that customer's average days late (or a default for new customers), never earlier than today; a Report tab totals open, overdue and expected cash and lays it out week by week.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Invoices", "text": "Invoices tab Invoice/Customer/Issued/Due/Amount/Paid with a G1 MAP Check (Check invoice, Duplicate invoice, Check customer, Check issued date, Check due date, Due before issued, Check amount, Check paid date, Paid before issued, Open, Paid), H1 days late, I1 expected pay date and J1 forecast week."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 as-of date, B2 days late to assume for new customers, B3 weeks to show; B4:B11 open invoices, open amount, overdue, expected in 7 and 30 days, average days late, customers with no history, slowest payer; B12 problem rows; B13 status."},
+    {"@type": "HowToStep", "name": "Weekly forecast", "text": "A15 builds a table of expected cash and invoice count per week from the as-of date, plus a Later row."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Why not just use the due date?", "acceptedAnswer": {"@type": "Answer", "text": "Most customers pay on a habit, not on the due date. One pays three days early, another three weeks late, every time. Using each customer's average days late from paid invoices gives a cash forecast you can plan payroll and bills around."}},
+    {"@type": "Question", "name": "What about new customers with no payment history?", "acceptedAnswer": {"@type": "Answer", "text": "They use the default in Report B2, for example 10 days late. The report counts how many open customers are on the default so you know how much of the forecast is a guess."}},
+    {"@type": "Question", "name": "What happens when an invoice is already later than expected?", "acceptedAnswer": {"@type": "Answer", "text": "Its expected date never falls before the as-of date, so it lands in week 1. A pile of old invoices in week 1 is the sign to chase them rather than wait."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to forecast when customers will pay in Google Sheets</h1>
+  <p class="muted">Updated 30 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> due dates tell you when customers should pay; their history tells you when they will. List your invoices with the date each one was paid, measure how many days late each customer usually pays, and give every open invoice an expected date of <em>due date + that customer's average days late</em> (a default for new customers, never earlier than today). Then total the open amounts by week. Below, 9,850.00 open turns into 1,200.00 this week, 1,400.00 next week, 4,250.00 in week 4 and 3,000.00 later.</p>
+  </div>
+
+  <h2>1. The invoices</h2>
+  <p>On a tab named <code>Invoices</code>, put <em>Invoice, Customer, Issued, Due, Amount, Paid</em> in A1:F1. Paid is the date the money arrived; leave it blank while the invoice is open. Keep at least the last few months of paid invoices, because they are the history the forecast learns from. Type each customer's name the same way every time.</p>
+  <p>Four helper columns, one formula each in row 1:</p>
+  <pre>G1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,F2:F,LAMBDA(inv,cust,issued,due,amt,paid,IF(AND(inv=&quot;&quot;,cust=&quot;&quot;,issued=&quot;&quot;,due=&quot;&quot;,amt=&quot;&quot;,paid=&quot;&quot;),&quot;&quot;,IF(TRIM(inv&amp;&quot;&quot;)=&quot;&quot;,&quot;Check invoice&quot;,IF(COUNTIF(A$2:A,inv)&gt;1,&quot;Duplicate invoice&quot;,IF(TRIM(cust&amp;&quot;&quot;)=&quot;&quot;,&quot;Check customer&quot;,IF(NOT(ISNUMBER(issued)),&quot;Check issued date&quot;,IF(NOT(ISNUMBER(due)),&quot;Check due date&quot;,IF(due&lt;issued,&quot;Due before issued&quot;,IF(OR(NOT(ISNUMBER(amt)),amt&lt;=0),&quot;Check amount&quot;,IF(paid=&quot;&quot;,&quot;Open&quot;,IF(NOT(ISNUMBER(paid)),&quot;Check paid date&quot;,IF(paid&lt;issued,&quot;Paid before issued&quot;,&quot;Paid&quot;)))))))))))))}
+H1 ={&quot;Days late&quot;;MAP(D2:D,F2:F,G2:G,LAMBDA(due,paid,chk,IF(chk=&quot;Paid&quot;,paid-due,&quot;&quot;)))}
+I1 ={&quot;Expected pay&quot;;MAP(B2:B,D2:D,G2:G,LAMBDA(cust,due,chk,IF(OR(chk&lt;&gt;&quot;Open&quot;,NOT(ISNUMBER(Report!$B$1))),&quot;&quot;,LET(history,COUNTIFS(B$2:B,cust,G$2:G,&quot;Paid&quot;),late,IF(history=0,N(Report!$B$2),AVERAGEIFS(H$2:H,B$2:B,cust,G$2:G,&quot;Paid&quot;)),MAX(Report!$B$1,due+ROUND(late,0))))))}
+J1 ={&quot;Week&quot;;MAP(I2:I,LAMBDA(expected,IF(expected=&quot;&quot;,&quot;&quot;,INT((expected-Report!$B$1)/7)+1)))}</pre>
+  <p>Format column I as a date. G gives each row <em>Open</em>, <em>Paid</em> or the problem to fix. H is days late for paid invoices (negative means early). I takes the customer's average days late from their paid rows, rounds it, adds it to the due date and never goes earlier than the as-of date in <code>Report!B1</code>. J is the forecast week: week 1 is the as-of date and the six days after it.</p>
+  <table>
+    <tr><th>Invoice</th><th>Customer</th><th>Issued</th><th>Due</th><th>Amount</th><th>Paid</th><th>Check</th><th>Days late</th><th>Expected pay</th><th>Week</th></tr>
+    <tr><td>INV-1001</td><td>Harbor Dental</td><td>1 Oct 2026</td><td>31 Oct 2026</td><td>1,200.00</td><td>4 Nov 2026</td><td>Paid</td><td>4</td><td></td><td></td></tr>
+    <tr><td>INV-1002</td><td>Oak &amp; Pine Studio</td><td>5 Oct 2026</td><td>4 Nov 2026</td><td>2,500.00</td><td>26 Nov 2026</td><td>Paid</td><td>22</td><td></td><td></td></tr>
+    <tr><td>INV-1003</td><td>Lumen Cafe</td><td>10 Oct 2026</td><td>9 Nov 2026</td><td>800.00</td><td>7 Nov 2026</td><td>Paid</td><td>-2</td><td></td><td></td></tr>
+    <tr><td>INV-1004</td><td>Harbor Dental</td><td>1 Nov 2026</td><td>1 Dec 2026</td><td>1,200.00</td><td>7 Dec 2026</td><td>Paid</td><td>6</td><td></td><td></td></tr>
+    <tr><td>INV-1005</td><td>Oak &amp; Pine Studio</td><td>5 Nov 2026</td><td>5 Dec 2026</td><td>2,500.00</td><td>23 Dec 2026</td><td>Paid</td><td>18</td><td></td><td></td></tr>
+    <tr><td>INV-1006</td><td>Lumen Cafe</td><td>10 Nov 2026</td><td>10 Dec 2026</td><td>800.00</td><td>8 Dec 2026</td><td>Paid</td><td>-2</td><td></td><td></td></tr>
+    <tr><td>INV-1007</td><td>Harbor Dental</td><td>1 Dec 2026</td><td>31 Dec 2026</td><td>1,200.00</td><td></td><td>Open</td><td></td><td>5 Jan 2027</td><td>1</td></tr>
+    <tr><td>INV-1008</td><td>Oak &amp; Pine Studio</td><td>5 Dec 2026</td><td>4 Jan 2027</td><td>2,500.00</td><td></td><td>Open</td><td></td><td>24 Jan 2027</td><td>4</td></tr>
+    <tr><td>INV-1009</td><td>Lumen Cafe</td><td>10 Dec 2026</td><td>9 Jan 2027</td><td>800.00</td><td></td><td>Open</td><td></td><td>7 Jan 2027</td><td>2</td></tr>
+    <tr><td>INV-1010</td><td>Riverbend Physio</td><td>15 Dec 2026</td><td>14 Jan 2027</td><td>1,750.00</td><td></td><td>Open</td><td></td><td>24 Jan 2027</td><td>4</td></tr>
+    <tr><td>INV-1011</td><td>Oak &amp; Pine Studio</td><td>20 Nov 2026</td><td>20 Dec 2026</td><td>600.00</td><td></td><td>Open</td><td></td><td>9 Jan 2027</td><td>2</td></tr>
+    <tr><td>INV-1012</td><td>Riverbend Physio</td><td>28 Dec 2026</td><td>26 Feb 2027</td><td>3,000.00</td><td></td><td>Open</td><td></td><td>8 Mar 2027</td><td>10</td></tr>
+  </table>
+  <p>Harbor Dental pays 4 and 6 days late (average 5), so INV-1007 due 31 Dec is expected 5 Jan. Oak &amp; Pine Studio averages 20 days late, so INV-1011, already 10 days overdue, is expected 9 Jan. Lumen Cafe pays 2 days early. Riverbend Physio has no paid invoices yet and uses the 10-day default.</p>
+
+  <h2>2. The report</h2>
+  <p>On a tab named <code>Report</code>, type the labels in column A and the settings in B1:B3: <em>As of</em> (today's date), <em>Days late to assume (new customers)</em> and <em>Weeks to show</em>. Here B1 is 30 Dec 2026, B2 is 10 and B3 is 6.</p>
+  <pre>B4 =COUNTIF(Invoices!G2:G,&quot;Open&quot;)
+B5 =SUMIFS(Invoices!E2:E,Invoices!G2:G,&quot;Open&quot;)
+B6 =IF(NOT(ISNUMBER(B1)),&quot;&quot;,SUMIFS(Invoices!E2:E,Invoices!G2:G,&quot;Open&quot;,Invoices!D2:D,&quot;&lt;&quot;&amp;B1))
+B7 =SUMIFS(Invoices!E2:E,Invoices!G2:G,&quot;Open&quot;,Invoices!J2:J,1)
+B8 =IF(NOT(ISNUMBER(B1)),&quot;&quot;,SUMIFS(Invoices!E2:E,Invoices!G2:G,&quot;Open&quot;,Invoices!I2:I,&quot;&lt;&quot;&amp;B1+30))
+B9 =IFERROR(ROUND(AVERAGEIFS(Invoices!H2:H,Invoices!G2:G,&quot;Paid&quot;),1),&quot;No paid invoices yet&quot;)
+B10 =IF(B4=0,0,IFERROR(LET(open,UNIQUE(FILTER(Invoices!B2:B,Invoices!G2:G=&quot;Open&quot;)),SUM(MAP(open,LAMBDA(name,IF(COUNTIFS(Invoices!B2:B,name,Invoices!G2:G,&quot;Paid&quot;)=0,1,0))))),0))
+B11 =IFERROR(LET(names,UNIQUE(FILTER(Invoices!B2:B,Invoices!G2:G=&quot;Paid&quot;)),late,MAP(names,LAMBDA(name,AVERAGEIFS(Invoices!H2:H,Invoices!B2:B,name,Invoices!G2:G,&quot;Paid&quot;))),INDEX(SORT(names,late,FALSE),1)&amp;&quot; (&quot;&amp;TEXT(MAX(late),&quot;0.0&quot;)&amp;&quot; days late on average)&quot;),&quot;No paid invoices yet&quot;)
+B12 =SUMPRODUCT((Invoices!G2:G&lt;&gt;&quot;&quot;)*(Invoices!G2:G&lt;&gt;&quot;Open&quot;)*(Invoices!G2:G&lt;&gt;&quot;Paid&quot;))
+B13 =IF(NOT(ISNUMBER(B1)),&quot;Type today&#x27;s date in B1&quot;,IF(NOT(ISNUMBER(B2)),&quot;Type the days late to assume for new customers in B2 (0 if unsure)&quot;,IF(OR(NOT(ISNUMBER(B3)),B3&lt;1,B3&gt;52,B3&lt;&gt;INT(B3)),&quot;Weeks to show in B3 must be a whole number from 1 to 52&quot;,IF(B12&gt;0,&quot;Problem rows to fix: &quot;&amp;B12&amp;&quot; (see Invoices column G)&quot;,IF(B4=0,&quot;No open invoices&quot;,TEXT(B5,&quot;#,##0.00&quot;)&amp;&quot; open, &quot;&amp;TEXT(B6,&quot;#,##0.00&quot;)&amp;&quot; overdue; &quot;&amp;TEXT(B7,&quot;#,##0.00&quot;)&amp;&quot; expected in the next 7 days and &quot;&amp;TEXT(B8,&quot;#,##0.00&quot;)&amp;&quot; in the next 30&quot;)))))</pre>
+  <table>
+    <tr><th>Line</th><th>Result</th></tr>
+    <tr><td>Open invoices</td><td>6</td></tr>
+    <tr><td>Open amount</td><td>9,850.00</td></tr>
+    <tr><td>Overdue now</td><td>600.00</td></tr>
+    <tr><td>Expected in the next 7 days</td><td>1,200.00</td></tr>
+    <tr><td>Expected in the next 30 days</td><td>6,850.00</td></tr>
+    <tr><td>Average days late (paid invoices)</td><td>7.7</td></tr>
+    <tr><td>Open customers with no payment history</td><td>1</td></tr>
+    <tr><td>Slowest payer</td><td>Oak &amp; Pine Studio (20.0 days late on average)</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>9,850.00 open, 600.00 overdue; 1,200.00 expected in the next 7 days and 6,850.00 in the next 30</td></tr>
+  </table>
+
+  <h2>3. Cash expected per week</h2>
+  <p>One formula in A15 builds the whole table, with a <em>Later</em> row for anything past the last week shown:</p>
+  <pre>A15 =IF(OR(NOT(ISNUMBER(B1)),NOT(ISNUMBER(B3)),B3&lt;1,B3&gt;52),&quot;&quot;,ARRAYFORMULA(LET(w,SEQUENCE(INT(B3)),start,B1+7*(w-1),amt,MAP(w,LAMBDA(k,SUMIFS(Invoices!E2:E,Invoices!G2:G,&quot;Open&quot;,Invoices!J2:J,k))),cnt,MAP(w,LAMBDA(k,COUNTIFS(Invoices!G2:G,&quot;Open&quot;,Invoices!J2:J,k))),VSTACK({&quot;Week&quot;,&quot;From&quot;,&quot;To&quot;,&quot;Expected&quot;,&quot;Invoices&quot;},HSTACK(&quot;Week &quot;&amp;w,TEXT(start,&quot;d mmm yyyy&quot;),TEXT(start+6,&quot;d mmm yyyy&quot;),amt,cnt),{&quot;Later&quot;,&quot;after &quot;&amp;TEXT(B1+7*INT(B3)-1,&quot;d mmm yyyy&quot;),&quot;&quot;,SUMIFS(Invoices!E2:E,Invoices!G2:G,&quot;Open&quot;,Invoices!J2:J,&quot;&gt;&quot;&amp;INT(B3)),COUNTIFS(Invoices!G2:G,&quot;Open&quot;,Invoices!J2:J,&quot;&gt;&quot;&amp;INT(B3))}))))</pre>
+  <table>
+    <tr><th>Week</th><th>From</th><th>To</th><th>Expected</th><th>Invoices</th></tr>
+    <tr><td>Week 1</td><td>30 Dec 2026</td><td>5 Jan 2027</td><td>1,200.00</td><td>1</td></tr>
+    <tr><td>Week 2</td><td>6 Jan 2027</td><td>12 Jan 2027</td><td>1,400.00</td><td>2</td></tr>
+    <tr><td>Week 3</td><td>13 Jan 2027</td><td>19 Jan 2027</td><td>0.00</td><td>0</td></tr>
+    <tr><td>Week 4</td><td>20 Jan 2027</td><td>26 Jan 2027</td><td>4,250.00</td><td>2</td></tr>
+    <tr><td>Week 5</td><td>27 Jan 2027</td><td>2 Feb 2027</td><td>0.00</td><td>0</td></tr>
+    <tr><td>Week 6</td><td>3 Feb 2027</td><td>9 Feb 2027</td><td>0.00</td><td>0</td></tr>
+    <tr><td>Later</td><td>after 9 Feb 2027</td><td></td><td>3,000.00</td><td>1</td></tr>
+  </table>
+  <p>Put these numbers into the receipts line of your cash forecast instead of the due-date totals. Nothing is expected in week 3, which is good to know before payroll lands.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Blank invoice number, a duplicate invoice number (both rows are flagged and dropped from history), blank customer, an issue or due date that isn't a date, a due date before the issue date, a zero or text amount, a paid cell that isn't a date and a paid date before the issue date. Ten bad rows gave <em>Problem rows to fix: 10</em>.</li>
+    <li>Blank as-of date, blank default days late, and weeks to show that isn't a whole number from 1 to 52 each give their own status message.</li>
+    <li>Moving the as-of date to 20 Jan 2027 puts the five invoices whose expected dates have passed into week 1 (6,850.00) and shows them as overdue.</li>
+    <li>With no paid history at all, every invoice uses the default and the report says so (<em>No paid invoices yet</em>); with no invoices the status reads <em>No open invoices</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Part payments.</strong> This sheet treats an invoice as open or paid. Split a part-paid invoice into two rows (paid part and open balance) or see <a href="apply-customer-payments-to-invoices-google-sheets.html">how to apply customer payments to invoices</a>.</li>
+    <li><strong>One very late invoice skews a customer.</strong> A single 90-day dispute can make a good payer look slow. Keep the disputed invoice out of the history (leave Paid blank until settled and mark it in a note column) or look at the days late column before trusting the average.</li>
+    <li><strong>Old invoices that will never be paid.</strong> If a customer is gone, the invoice isn't cash coming in. Take it out and see <a href="write-off-bad-debts-google-sheets.html">how to write off bad debts</a>.</li>
+  </ul>
+  <p>Next steps: see who owes what by age with <a href="accounts-receivable-aging-report-google-sheets.html">an accounts receivable aging report</a>, track how fast you collect overall with <a href="days-sales-outstanding-dso-google-sheets.html">days sales outstanding (DSO)</a>, and feed the weekly numbers into <a href="13-week-cash-flow-forecast-google-sheets.html">a 13-week cash flow forecast</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="track-unpaid-invoices-google-sheets.html">How to Track Unpaid Invoices in Google Sheets</a></li><li><a href="accounts-receivable-aging-report-google-sheets.html">How to Make an Accounts Receivable Aging Report in Google Sheets</a></li><li><a href="13-week-cash-flow-forecast-google-sheets.html">How to Build a 13-Week Cash Flow Forecast in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="ar-collection-forecast-google-sheets.html">Guide: forecast when customers will pay</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
