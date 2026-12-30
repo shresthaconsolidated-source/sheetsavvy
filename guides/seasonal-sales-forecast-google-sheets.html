@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Seasonal Sales Forecast in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Forecast the next 12 months of sales month by month in Google Sheets from your own sales history: a seasonal index per calendar month, a growth % you choose, and the busiest and quietest months. Row checks catch bad months, duplicate months, bad amounts and gaps. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/seasonal-sales-forecast-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Seasonal Sales Forecast in Google Sheets" />
+  <meta property="og:description" content="Two years of monthly sales, 76,100 in the last 12 months, 5% growth: 79,905 next year, with December at 1.9x an average month and February at 0.65x. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to make a seasonal sales forecast in Google Sheets",
+  "description": "List monthly sales on a Sales tab, check each row, then let a Report tab work out a seasonal index for each calendar month and forecast the next 12 months from the last 12 months of sales and a growth % you choose.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Sales", "text": "Sales tab Month/Sales with a C1 MAP Check (Check month, Duplicate month, Check sales), D1 the calendar month number and E1 whether the row is in the last 12 months."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 growth %; B2:B11 months of history, latest month, last 12 months sales, months in last 12, calendar months with no history, next 12 months forecast, change %, busiest and quietest month, problem rows; B12 status; A16 seasonal index and forecast for each of the next 12 months."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What is a seasonal index?", "acceptedAnswer": {"@type": "Answer", "text": "A calendar month's average sales divided by the average of all twelve monthly averages. 1.903 for December means December sells about 1.9 times an average month; 0.654 for February means about two thirds of one."}},
+    {"@type": "Question", "name": "How is each forecast month worked out?", "acceptedAnswer": {"@type": "Answer", "text": "Last 12 months of sales divided by 12, times one plus the growth %, times that month's seasonal index. 76,100 / 12 x 1.05 x 1.903 = 12,673.84 for December."}},
+    {"@type": "Question", "name": "How much history do I need?", "acceptedAnswer": {"@type": "Answer", "text": "At least 12 months with no gap in the last 12. Two or three years give steadier indexes because one odd month counts for less."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a seasonal sales forecast in Google Sheets</h1>
+  <p class="muted">Updated 30 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> work out a <strong>seasonal index</strong> for each calendar month (that month's average sales ÷ the average of all twelve), then <strong>forecast month = last 12 months ÷ 12 × (1 + growth %) × index</strong>. With the sample data (a gift shop, January 2025 to December 2026, 76,100 in the last 12 months) and 5% growth: 79,905 next year, December 12,674, February 4,352.</p>
+  </div>
+
+  <h2>1. The sales history</h2>
+  <p>On a tab named <code>Sales</code>, put <em>Month, Sales</em> in A1:B1, one row per month (type the first day of the month, e.g. 1 Jan 2025). Sample:</p>
+  <table>
+    <tr><th>Month</th><th>Sales</th><th>Check (C)</th><th>Month no (D)</th><th>In last 12 (E)</th></tr>
+    <tr><td>1 Jan 2025</td><td>4,200</td><td>OK</td><td>1</td><td>No</td></tr>
+    <tr><td>1 Feb 2025</td><td>3,900</td><td>OK</td><td>2</td><td>No</td></tr>
+    <tr><td>1 Mar 2025</td><td>4,600</td><td>OK</td><td>3</td><td>No</td></tr>
+    <tr><td>1 Apr 2025</td><td>5,100</td><td>OK</td><td>4</td><td>No</td></tr>
+    <tr><td>1 May 2025</td><td>5,600</td><td>OK</td><td>5</td><td>No</td></tr>
+    <tr><td>1 Jun 2025</td><td>5,900</td><td>OK</td><td>6</td><td>No</td></tr>
+    <tr><td>1 Jul 2025</td><td>6,100</td><td>OK</td><td>7</td><td>No</td></tr>
+    <tr><td>1 Aug 2025</td><td>5,800</td><td>OK</td><td>8</td><td>No</td></tr>
+    <tr><td>1 Sep 2025</td><td>5,200</td><td>OK</td><td>9</td><td>No</td></tr>
+    <tr><td>1 Oct 2025</td><td>5,400</td><td>OK</td><td>10</td><td>No</td></tr>
+    <tr><td>1 Nov 2025</td><td>7,800</td><td>OK</td><td>11</td><td>No</td></tr>
+    <tr><td>1 Dec 2025</td><td>11,200</td><td>OK</td><td>12</td><td>No</td></tr>
+    <tr><td>1 Jan 2026</td><td>4,500</td><td>OK</td><td>1</td><td>Yes</td></tr>
+    <tr><td>1 Feb 2026</td><td>4,100</td><td>OK</td><td>2</td><td>Yes</td></tr>
+    <tr><td>1 Mar 2026</td><td>4,900</td><td>OK</td><td>3</td><td>Yes</td></tr>
+    <tr><td>1 Apr 2026</td><td>5,500</td><td>OK</td><td>4</td><td>Yes</td></tr>
+    <tr><td>1 May 2026</td><td>6,000</td><td>OK</td><td>5</td><td>Yes</td></tr>
+    <tr><td>1 Jun 2026</td><td>6,400</td><td>OK</td><td>6</td><td>Yes</td></tr>
+    <tr><td>1 Jul 2026</td><td>6,500</td><td>OK</td><td>7</td><td>Yes</td></tr>
+    <tr><td>1 Aug 2026</td><td>6,200</td><td>OK</td><td>8</td><td>Yes</td></tr>
+    <tr><td>1 Sep 2026</td><td>5,600</td><td>OK</td><td>9</td><td>Yes</td></tr>
+    <tr><td>1 Oct 2026</td><td>5,900</td><td>OK</td><td>10</td><td>Yes</td></tr>
+    <tr><td>1 Nov 2026</td><td>8,400</td><td>OK</td><td>11</td><td>Yes</td></tr>
+    <tr><td>1 Dec 2026</td><td>12,100</td><td>OK</td><td>12</td><td>Yes</td></tr>
+  </table>
+  <p>C1 checks each row, D1 gives the calendar month for good rows and E1 marks the 12 months up to the latest one (Report!B3):</p>
+  <pre>C1 ={&quot;Check&quot;;MAP(A2:A,B2:B,LAMBDA(m,s,IF(AND(m=&quot;&quot;,s=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(m)),&quot;Check month&quot;,IF(SUMPRODUCT(--(TEXT(A$2:A,&quot;yyyy-mm&quot;)=TEXT(m,&quot;yyyy-mm&quot;)))&gt;1,&quot;Duplicate month&quot;,IF(OR(NOT(ISNUMBER(s)),s&lt;0),&quot;Check sales&quot;,&quot;OK&quot;))))))}
+D1 ={&quot;Month no&quot;;MAP(A2:A,C2:C,LAMBDA(m,k,IF(k&lt;&gt;&quot;OK&quot;,&quot;&quot;,MONTH(m))))}
+E1 ={&quot;In last 12&quot;;MAP(A2:A,C2:C,LAMBDA(m,k,IF(OR(k&lt;&gt;&quot;OK&quot;,NOT(ISNUMBER(Report!$B$3))),&quot;&quot;,IF(EOMONTH(m,0)&gt;EOMONTH(Report!$B$3,-12),&quot;Yes&quot;,&quot;No&quot;))))}</pre>
+
+  <h2>2. The report</h2>
+  <p>On a tab named <code>Report</code>, put the labels in A1:A12 and type your growth % for next year in B1 (5; 0 for flat, -10 for a 10% drop). Format B3 as a date. Then:</p>
+  <pre>B2  Months of history:                =COUNTIF(Sales!C2:C,&quot;OK&quot;)
+B3  Latest month:                     =IF(B2=0,&quot;&quot;,EOMONTH(MAXIFS(Sales!A2:A,Sales!C2:C,&quot;OK&quot;),-1)+1)
+B4  Last 12 months sales:             =SUMIFS(Sales!B2:B,Sales!E2:E,&quot;Yes&quot;)
+B5  Months in last 12:                =COUNTIF(Sales!E2:E,&quot;Yes&quot;)
+B6  Calendar months with no history:  =IF(B2=0,12,12-COUNTUNIQUE(FILTER(Sales!D2:D,Sales!D2:D&lt;&gt;&quot;&quot;)))
+B7  Next 12 months forecast:          =IF(ISNUMBER(C17),SUM(C17:C28),&quot;&quot;)
+B8  Change on last 12 (%):            =IF(OR(B7=&quot;&quot;,B4=0),&quot;&quot;,ROUND((B7/B4-1)*100,1))
+B9  Busiest month:                    =IF(ISNUMBER(C17),INDEX(A17:A28,MATCH(MAX(C17:C28),C17:C28,0)),&quot;&quot;)
+B10 Quietest month:                   =IF(ISNUMBER(C17),INDEX(A17:A28,MATCH(MIN(C17:C28),C17:C28,0)),&quot;&quot;)
+B11 Problem rows:                     =SUMPRODUCT((Sales!C2:C&lt;&gt;&quot;&quot;)*(Sales!C2:C&lt;&gt;&quot;OK&quot;))
+B12 Status:                           =IF(OR(NOT(ISNUMBER(B1)),B1&lt;=-100),&quot;Type next year&#x27;s growth % in B1 (0 for none)&quot;,IF(B11&gt;0,&quot;Problem rows to fix: &quot;&amp;B11,IF(B2&lt;12,&quot;Need at least 12 months of sales; you have &quot;&amp;B2,IF(B6&gt;0,&quot;No history yet for &quot;&amp;B6&amp;&quot; calendar month(s)&quot;,IF(B5&lt;12,&quot;The last 12 months have gaps: &quot;&amp;B5&amp;&quot; of 12 entered&quot;,&quot;Next 12 months: &quot;&amp;TEXT(B7,&quot;#,##0&quot;)&amp;&quot; (&quot;&amp;IF(B8&gt;=0,&quot;+&quot;,&quot;&quot;)&amp;B8&amp;&quot;% on the last 12). Busiest &quot;&amp;B9&amp;&quot;, quietest &quot;&amp;B10)))))
+
+A16 =IF(OR(NOT(ISNUMBER(B1)),B1&lt;=-100,B11&gt;0,B2&lt;12,B6&gt;0,B5&lt;12),&quot;Fix the status line (B12) first&quot;,LET(d,MAP(SEQUENCE(12),LAMBDA(i,EDATE(B3,i))),av,MAP(d,LAMBDA(x,AVERAGEIFS(Sales!B2:B,Sales!D2:D,MONTH(x)))),m,AVERAGE(av),ix,MAP(av,LAMBDA(a,ROUND(a/m,3))),f,MAP(av,LAMBDA(a,ROUND(B4/12*(1+B1/100)*a/m,2))),VSTACK({&quot;Month&quot;,&quot;Seasonal index&quot;,&quot;Forecast&quot;},HSTACK(MAP(d,LAMBDA(x,TEXT(x,&quot;mmm yyyy&quot;))),ix,f))))</pre>
+  <p>With the sample data:</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>Next year's growth (%)</td><td>5</td></tr>
+    <tr><td>Months of history</td><td>24</td></tr>
+    <tr><td>Latest month</td><td>1 Dec 2026</td></tr>
+    <tr><td>Last 12 months sales</td><td>76,100</td></tr>
+    <tr><td>Months in last 12</td><td>12</td></tr>
+    <tr><td>Calendar months with no history</td><td>0</td></tr>
+    <tr><td>Next 12 months forecast</td><td>79,905</td></tr>
+    <tr><td>Change on last 12 (%)</td><td>5</td></tr>
+    <tr><td>Busiest month</td><td>Dec 2027</td></tr>
+    <tr><td>Quietest month</td><td>Feb 2027</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>Next 12 months: 79,905 (+5% on the last 12). Busiest Dec 2027, quietest Feb 2027</td></tr>
+  </table>
+  <p>A16 lists the next 12 months:</p>
+  <table>
+    <tr><th>Month</th><th>Seasonal index</th><th>Forecast</th></tr>
+    <tr><td>Jan 2027</td><td>0.711</td><td>4,732.29</td></tr>
+    <tr><td>Feb 2027</td><td>0.654</td><td>4,351.53</td></tr>
+    <tr><td>Mar 2027</td><td>0.776</td><td>5,167.44</td></tr>
+    <tr><td>Apr 2027</td><td>0.866</td><td>5,765.78</td></tr>
+    <tr><td>May 2027</td><td>0.948</td><td>6,309.72</td></tr>
+    <tr><td>Jun 2027</td><td>1.005</td><td>6,690.48</td></tr>
+    <tr><td>Jul 2027</td><td>1.029</td><td>6,853.66</td></tr>
+    <tr><td>Aug 2027</td><td>0.980</td><td>6,527.30</td></tr>
+    <tr><td>Sep 2027</td><td>0.882</td><td>5,874.57</td></tr>
+    <tr><td>Oct 2027</td><td>0.923</td><td>6,146.54</td></tr>
+    <tr><td>Nov 2027</td><td>1.323</td><td>8,811.85</td></tr>
+    <tr><td>Dec 2027</td><td>1.903</td><td>12,673.84</td></tr>
+  </table>
+  <p>November and December bring 27% of the year. Order stock and book extra help for those two months, and plan cash for January to March, when sales run 20-35% under an average month.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with the month <em>soon</em>, a second March 2026 (15 Mar 2026), the sales <em>lots</em> and -50. They read <em>Check month</em>, <em>Duplicate month</em> (on both March 2026 rows), <em>Check sales</em> twice. B11 counts 5, B12 reads <em>Problem rows to fix: 5</em> and the forecast waits.</li>
+    <li>Growth 0 gives 76,100 (the last 12 again, reshaped by the indexes); -10 gives 68,490. A blank B1 asks for the growth %.</li>
+    <li>Add January 2027 (4,800): the window rolls, the forecast now runs February 2027 to January 2028 and the January index moves to 0.734.</li>
+    <li>Delete July 2026: <em>The last 12 months have gaps: 11 of 12 entered</em>. Only 11 months of history: <em>Need at least 12 months of sales; you have 11</em>. Exactly 12 months works (79,905, with indexes from one year).</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>One-off months.</strong> A big one-time order or a month closed for repairs bends that month's index. Enter a normal figure for it, or keep more years so it counts for less.</li>
+    <li><strong>Strong growth.</strong> If sales grew fast through the history, early years pull the indexes of their months down a little. Two recent years is usually enough.</li>
+    <li><strong>Monthly sales from the books.</strong> Take sales from the profit and loss statement for each month, so refunds and discounts are already netted.</li>
+  </ul>
+  <p>Next steps: check the forecast against actual sales each month with <a href="budget-vs-actual-google-sheets.html">budget vs actual</a>, and turn it into cash with <a href="13-week-cash-flow-forecast-google-sheets.html">a 13-week cash flow forecast</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="trailing-twelve-months-ttm-revenue-profit-google-sheets.html">How to Calculate Trailing Twelve Months (TTM) Revenue and Profit in Google Sheets</a></li><li><a href="year-over-year-pl-comparison-google-sheets.html">How to Make a Year-over-Year P&amp;L Comparison in Google Sheets</a></li><li><a href="budget-vs-actual-google-sheets.html">Budget vs Actual in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="seasonal-sales-forecast-google-sheets.html">Guide: seasonal sales forecast</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
