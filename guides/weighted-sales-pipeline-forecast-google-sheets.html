@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Weighted Sales Pipeline Forecast in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Forecast sales from open deals in Google Sheets: a win % for each stage, weighted pipeline (amount x win %), win rate, deals past their close date and a month-by-month table of expected closes. Row checks catch missing deals, duplicates, bad amounts, unknown stages and bad dates. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/weighted-sales-pipeline-forecast-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Weighted Sales Pipeline Forecast in Google Sheets" />
+  <meta property="og:description" content="Eight open deals worth 73,600 are really worth about 22,500 once each is weighted by its stage. A tested Google Sheets pipeline forecast with close months and stale-deal flags." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to make a weighted sales pipeline forecast in Google Sheets",
+  "description": "List open and closed deals on a Deals tab, give each stage a win % on a Stages tab, then let a Report tab work out the weighted pipeline, win rate, deals past their close date and expected closes by month.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Stages", "text": "Stages tab Stage/Win %: Lead 10, Qualified 25, Proposal 50, Negotiation 75, Won 100, Lost 0."},
+    {"@type": "HowToStep", "name": "Deals", "text": "Deals tab Deal/Customer/Amount/Stage/Expected close with an F1 MAP Check (Check deal, Duplicate deal, Check customer, Check amount, Check stage, Check stage win %, Check close date), G1 win %, H1 weighted amount and I1 status (Open, Past close date, Won, Lost)."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 as-of date, B2 months to show; B3:B12 open deals, open pipeline, weighted pipeline, won, lost, win rate, deals and amount past close date, biggest open deal, problem rows; B13 status; A15 deals, pipeline and weighted amount by close month."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What is a weighted pipeline?", "acceptedAnswer": {"@type": "Answer", "text": "The sum of each open deal's amount times the chance it closes. An 8,000 proposal at 50% counts 4,000; a 24,000 lead at 10% counts 2,400. It is a better sales forecast than the raw total of open deals."}},
+    {"@type": "Question", "name": "Where do the stage win % come from?", "acceptedAnswer": {"@type": "Answer", "text": "Start with round guesses (10, 25, 50, 75), then replace them with your own history: of the deals that reached Proposal last year, what share by amount were won."}},
+    {"@type": "Question", "name": "What does past close date mean?", "acceptedAnswer": {"@type": "Answer", "text": "An open deal whose expected close date is before the as-of date. Either it slipped (move the date) or it is dead (mark it Lost). Stale deals inflate the forecast."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a weighted sales pipeline forecast in Google Sheets</h1>
+  <p class="muted">Updated 31 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> give each sales stage a win % and count every open deal at <strong>amount × win %</strong>. The sum is the <strong>weighted pipeline</strong>. With the sample data (a design studio with 8 open deals worth 73,600) the weighted pipeline is 22,500, January 2027 should bring about 7,750, and one 4,500 deal is already past its close date.</p>
+  </div>
+
+  <h2>1. Stage win %</h2>
+  <p>On a tab named <code>Stages</code>, put <em>Stage, Win %</em> in A1:B1 and one row per stage:</p>
+  <table>
+    <tr><th>Stage</th><th>Win %</th></tr>
+    <tr><td>Lead</td><td>10</td></tr>
+    <tr><td>Qualified</td><td>25</td></tr>
+    <tr><td>Proposal</td><td>50</td></tr>
+    <tr><td>Negotiation</td><td>75</td></tr>
+    <tr><td>Won</td><td>100</td></tr>
+    <tr><td>Lost</td><td>0</td></tr>
+  </table>
+
+  <h2>2. The deals</h2>
+  <p>On a tab named <code>Deals</code>, put <em>Deal, Customer, Amount, Stage, Expected close</em> in A1:E1, one row per deal, and keep won and lost deals on the list. Sample:</p>
+  <table>
+    <tr><th>Deal</th><th>Customer</th><th>Amount</th><th>Stage</th><th>Expected close</th><th>Check (F)</th><th>Win % (G)</th><th>Weighted (H)</th><th>Status (I)</th></tr>
+    <tr><td>Website redesign</td><td>Harbor Dental</td><td>8,000</td><td>Proposal</td><td>15 Jan 2027</td><td>OK</td><td>50</td><td>4,000</td><td>Open</td></tr>
+    <tr><td>Brand refresh</td><td>Oak &amp; Pine</td><td>5,000</td><td>Negotiation</td><td>20 Jan 2027</td><td>OK</td><td>75</td><td>3,750</td><td>Open</td></tr>
+    <tr><td>SEO retainer</td><td>Bluebird Bakery</td><td>3,600</td><td>Qualified</td><td>10 Feb 2027</td><td>OK</td><td>25</td><td>900</td><td>Open</td></tr>
+    <tr><td>App MVP</td><td>Northside Gym</td><td>24,000</td><td>Lead</td><td>15 Mar 2027</td><td>OK</td><td>10</td><td>2,400</td><td>Open</td></tr>
+    <tr><td>Photo shoot</td><td>Maple Cafe</td><td>1,500</td><td>Won</td><td>5 Dec 2026</td><td>OK</td><td>100</td><td>1,500</td><td>Won</td></tr>
+    <tr><td>Packaging design</td><td>Sunny Farms</td><td>6,000</td><td>Lost</td><td>12 Dec 2026</td><td>OK</td><td>0</td><td>0</td><td>Lost</td></tr>
+    <tr><td>Ad campaign</td><td>Riverside Law</td><td>4,500</td><td>Proposal</td><td>20 Dec 2026</td><td>OK</td><td>50</td><td>2,250</td><td>Past close date</td></tr>
+    <tr><td>Catalog design</td><td>Green Leaf Co</td><td>7,000</td><td>Negotiation</td><td>28 Feb 2027</td><td>OK</td><td>75</td><td>5,250</td><td>Open</td></tr>
+    <tr><td>Logo</td><td>Peak Climbing</td><td>2,000</td><td>Won</td><td>18 Dec 2026</td><td>OK</td><td>100</td><td>2,000</td><td>Won</td></tr>
+    <tr><td>Online shop</td><td>Copper Kettle</td><td>12,000</td><td>Qualified</td><td>30 Apr 2027</td><td>OK</td><td>25</td><td>3,000</td><td>Open</td></tr>
+    <tr><td>Annual report</td><td>City Arts Trust</td><td>9,500</td><td>Lead</td><td>15 Aug 2027</td><td>OK</td><td>10</td><td>950</td><td>Open</td></tr>
+  </table>
+  <p>F1 checks each row, G1 looks up the win %, H1 weights the amount and I1 sorts the deal into Open, Past close date (open but the close date is before Report!B1), Won or Lost:</p>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,LAMBDA(d,c,a,s,e,IF(AND(d=&quot;&quot;,c=&quot;&quot;,a=&quot;&quot;,s=&quot;&quot;,e=&quot;&quot;),&quot;&quot;,IF(TRIM(d)=&quot;&quot;,&quot;Check deal&quot;,IF(SUMPRODUCT(--(TRIM(A$2:A)=TRIM(d)))&gt;1,&quot;Duplicate deal&quot;,IF(TRIM(c)=&quot;&quot;,&quot;Check customer&quot;,IF(OR(NOT(ISNUMBER(a)),a&lt;=0),&quot;Check amount&quot;,IF(ISNA(MATCH(TRIM(s),Stages!A$2:A,0)),&quot;Check stage&quot;,IF(NOT(AND(ISNUMBER(VLOOKUP(TRIM(s),Stages!A$2:B,2,FALSE)),VLOOKUP(TRIM(s),Stages!A$2:B,2,FALSE)&gt;=0,VLOOKUP(TRIM(s),Stages!A$2:B,2,FALSE)&lt;=100)),&quot;Check stage win %&quot;,IF(NOT(ISNUMBER(e)),&quot;Check close date&quot;,&quot;OK&quot;))))))))))}
+G1 ={&quot;Win %&quot;;MAP(D2:D,F2:F,LAMBDA(s,k,IF(k&lt;&gt;&quot;OK&quot;,&quot;&quot;,VLOOKUP(TRIM(s),Stages!A$2:B,2,FALSE))))}
+H1 ={&quot;Weighted&quot;;MAP(C2:C,F2:F,G2:G,LAMBDA(a,k,p,IF(k&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(a*p/100,2))))}
+I1 ={&quot;Status&quot;;MAP(E2:E,F2:F,G2:G,LAMBDA(e,k,p,IF(k&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(p=100,&quot;Won&quot;,IF(p=0,&quot;Lost&quot;,IF(AND(ISNUMBER(Report!$B$1),e&lt;Report!$B$1),&quot;Past close date&quot;,&quot;Open&quot;))))))}</pre>
+
+  <h2>3. The report</h2>
+  <p>On a tab named <code>Report</code>, put the labels in A1:A13, type today's date in B1 and the number of months to show in B2 (6). Then:</p>
+  <pre>B3  Open deals:                 =SUMPRODUCT(--((Deals!I2:I=&quot;Open&quot;)+(Deals!I2:I=&quot;Past close date&quot;)))
+B4  Open pipeline:              =SUMPRODUCT(((Deals!I2:I=&quot;Open&quot;)+(Deals!I2:I=&quot;Past close date&quot;))*N(+Deals!C2:C))
+B5  Weighted pipeline:          =SUMIFS(Deals!H2:H,Deals!I2:I,&quot;Open&quot;)+SUMIFS(Deals!H2:H,Deals!I2:I,&quot;Past close date&quot;)
+B6  Won:                        =SUMIFS(Deals!C2:C,Deals!I2:I,&quot;Won&quot;)
+B7  Lost:                       =SUMIFS(Deals!C2:C,Deals!I2:I,&quot;Lost&quot;)
+B8  Win rate by amount (%):     =IF(B6+B7=0,&quot;&quot;,ROUND(B6/(B6+B7)*100,1))
+B9  Deals past close date:      =COUNTIF(Deals!I2:I,&quot;Past close date&quot;)
+B10 Amount past close date:     =SUMIFS(Deals!C2:C,Deals!I2:I,&quot;Past close date&quot;)
+B11 Biggest open deal:          =IF(B3=0,&quot;&quot;,LET(t,SORT(FILTER({Deals!A2:A,Deals!C2:C},((Deals!I2:I=&quot;Open&quot;)+(Deals!I2:I=&quot;Past close date&quot;))),2,FALSE),INDEX(t,1,1)&amp;&quot; (&quot;&amp;TEXT(INDEX(t,1,2),&quot;#,##0&quot;)&amp;&quot;)&quot;))
+B12 Problem rows:               =SUMPRODUCT((Deals!F2:F&lt;&gt;&quot;&quot;)*(Deals!F2:F&lt;&gt;&quot;OK&quot;))
+B13 Status:                     =IF(NOT(ISNUMBER(B1)),&quot;Type today&#x27;s date in B1&quot;,IF(OR(NOT(ISNUMBER(B2)),B2&lt;1,B2&gt;24,B2&lt;&gt;INT(B2)),&quot;Type months to show in B2 (1 to 24)&quot;,IF(B12&gt;0,&quot;Problem rows to fix: &quot;&amp;B12,IF(B3=0,&quot;No open deals&quot;,IF(B9&gt;0,&quot;Weighted pipeline &quot;&amp;TEXT(B5,&quot;#,##0&quot;)&amp;&quot; of &quot;&amp;TEXT(B4,&quot;#,##0&quot;)&amp;&quot; open. &quot;&amp;B9&amp;&quot; deal(s) past close date (&quot;&amp;TEXT(B10,&quot;#,##0&quot;)&amp;&quot;): update the date or stage&quot;,&quot;Weighted pipeline &quot;&amp;TEXT(B5,&quot;#,##0&quot;)&amp;&quot; of &quot;&amp;TEXT(B4,&quot;#,##0&quot;)&amp;&quot; open across &quot;&amp;B3&amp;&quot; deals&quot;)))))
+
+A15 =IF(OR(NOT(ISNUMBER(B1)),NOT(ISNUMBER(B2)),B2&lt;1,B2&gt;24,B2&lt;&gt;INT(B2),B12&gt;0,B3=0),&quot;Fix the status line (B13) first&quot;,LET(first,EOMONTH(B1,-1)+1,mlist,MAP(SEQUENCE(B2),LAMBDA(i,EDATE(first,i-1))),later,EDATE(first,B2),VSTACK({&quot;Close month&quot;,&quot;Deals&quot;,&quot;Pipeline&quot;,&quot;Weighted&quot;},HSTACK(&quot;Past close date&quot;,B9,B10,SUMIFS(Deals!H2:H,Deals!I2:I,&quot;Past close date&quot;)),HSTACK(MAP(mlist,LAMBDA(x,TEXT(x,&quot;mmm yyyy&quot;))),MAP(mlist,LAMBDA(x,COUNTIFS(Deals!I2:I,&quot;Open&quot;,Deals!E2:E,&quot;&gt;=&quot;&amp;x,Deals!E2:E,&quot;&lt;&quot;&amp;EDATE(x,1)))),MAP(mlist,LAMBDA(x,SUMIFS(Deals!C2:C,Deals!I2:I,&quot;Open&quot;,Deals!E2:E,&quot;&gt;=&quot;&amp;x,Deals!E2:E,&quot;&lt;&quot;&amp;EDATE(x,1)))),MAP(mlist,LAMBDA(x,SUMIFS(Deals!H2:H,Deals!I2:I,&quot;Open&quot;,Deals!E2:E,&quot;&gt;=&quot;&amp;x,Deals!E2:E,&quot;&lt;&quot;&amp;EDATE(x,1))))),HSTACK(&quot;Later&quot;,COUNTIFS(Deals!I2:I,&quot;Open&quot;,Deals!E2:E,&quot;&gt;=&quot;&amp;later),SUMIFS(Deals!C2:C,Deals!I2:I,&quot;Open&quot;,Deals!E2:E,&quot;&gt;=&quot;&amp;later),SUMIFS(Deals!H2:H,Deals!I2:I,&quot;Open&quot;,Deals!E2:E,&quot;&gt;=&quot;&amp;later)),HSTACK(&quot;Total&quot;,B3,B4,B5))))</pre>
+  <p>With the sample data:</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>As-of date</td><td>31 Dec 2026</td></tr>
+    <tr><td>Months to show</td><td>6</td></tr>
+    <tr><td>Open deals</td><td>8</td></tr>
+    <tr><td>Open pipeline</td><td>73,600</td></tr>
+    <tr><td>Weighted pipeline</td><td>22,500</td></tr>
+    <tr><td>Won</td><td>3,500</td></tr>
+    <tr><td>Lost</td><td>6,000</td></tr>
+    <tr><td>Win rate by amount (%)</td><td>36.8</td></tr>
+    <tr><td>Deals past close date</td><td>1</td></tr>
+    <tr><td>Amount past close date</td><td>4,500</td></tr>
+    <tr><td>Biggest open deal</td><td>App MVP (24,000)</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>Weighted pipeline 22,500 of 73,600 open. 1 deal(s) past close date (4,500): update the date or stage</td></tr>
+  </table>
+  <p>A15 spreads the open deals over their close months:</p>
+  <table>
+    <tr><th>Close month</th><th>Deals</th><th>Pipeline</th><th>Weighted</th></tr>
+    <tr><td>Past close date</td><td>1</td><td>4,500</td><td>2,250</td></tr>
+    <tr><td>Dec 2026</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td>Jan 2027</td><td>2</td><td>13,000</td><td>7,750</td></tr>
+    <tr><td>Feb 2027</td><td>2</td><td>10,600</td><td>6,150</td></tr>
+    <tr><td>Mar 2027</td><td>1</td><td>24,000</td><td>2,400</td></tr>
+    <tr><td>Apr 2027</td><td>1</td><td>12,000</td><td>3,000</td></tr>
+    <tr><td>May 2027</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td>Later</td><td>1</td><td>9,500</td><td>950</td></tr>
+    <tr><td>Total</td><td>8</td><td>73,600</td><td>22,500</td></tr>
+  </table>
+  <p>The raw pipeline says 73,600; the weighted one says 22,500. A third of the raw total is one 24,000 app that is still a lead. Plan hiring and cash on the weighted figure, and chase the Riverside Law proposal, which should have closed on 20 December.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with no deal name, a second <em>Logo</em>, no customer, the amount -5, the stage <em>Maybe</em> and the close date <em>soon</em>. They read <em>Check deal</em>, <em>Duplicate deal</em> (on both Logo rows), <em>Check customer</em>, <em>Check amount</em>, <em>Check stage</em>, <em>Check close date</em>. B12 counts 7, B13 reads <em>Problem rows to fix: 7</em> and the monthly table waits.</li>
+    <li>A stage typed as <em>  proposal </em> still matches (lookups ignore case and extra spaces). A win % typed as text on the Stages tab gives <em>Check stage win %</em> on every deal in that stage.</li>
+    <li>Change B1 to 1 Feb 2027: three deals (17,500) are now past their close date and the table starts at February. B2 = 12 shows every month to August 2027, with nothing left for Later. A blank B1 asks for the date; B2 of 0 or 2.5 asks for 1 to 24 months.</li>
+    <li>Move the Riverside Law date to 20 Jan 2027: the status drops the warning. Clear every deal: <em>No open deals</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Deals that never die.</strong> Mark a deal Lost when the customer goes quiet for a month. Old deals at 50% make every forecast too high.</li>
+    <li><strong>Win % from hope.</strong> Check the stage win % once a quarter against what actually closed, by amount, and change the Stages tab.</li>
+    <li><strong>Forecast vs booked sales.</strong> A won deal is a sale when you invoice it, not when it is signed. Compare the forecast with invoiced sales in the books each month.</li>
+  </ul>
+  <p>Next steps: turn the expected closes into cash with <a href="13-week-cash-flow-forecast-google-sheets.html">a 13-week cash flow forecast</a>, and keep contacts and next steps in a <a href="client-crm-google-sheets.html">simple client CRM</a> (this guide adds close months and stale-deal flags on top of its weighted pipeline).</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="quote-tracker-google-sheets.html">How to Track Quotes and Proposals in Google Sheets (Win Rate + Follow-ups)</a></li><li><a href="seasonal-sales-forecast-google-sheets.html">How to Make a Seasonal Sales Forecast in Google Sheets</a></li><li><a href="client-crm-google-sheets.html">How to Make a Simple Client CRM in Google Sheets (with a Weighted Pipeline)</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="weighted-sales-pipeline-forecast-google-sheets.html">Guide: weighted sales pipeline</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
