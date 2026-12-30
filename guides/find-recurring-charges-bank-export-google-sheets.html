@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Find Recurring Charges in a Bank Export with Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Find every recurring charge hiding in a bank export with Google Sheets: group charges by payee, count the months they appear in, spot monthly, weekly, quarterly or yearly patterns, flag price rises and subscriptions that stopped, and total the monthly cost. Row checks and tested formulas." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/find-recurring-charges-bank-export-google-sheets.html" />
+  <meta property="og:title" content="How to Find Recurring Charges in a Bank Export with Google Sheets" />
+  <meta property="og:description" content="Five months of bank export, 38 rows: a tested Google Sheets check finds six recurring payees, a quiet 8.3% Adobe price rise, a Canva plan that stopped in October, and 2,354.39 a month of active recurring cost." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to find recurring charges in a bank export with Google Sheets",
+  "description": "Paste a bank export on a Bank tab, let formulas build a payee key and month for every charge, then list each payee charged in several different months with how often, the latest amount, the yearly cost and a status (steady, price up, amount varies, stopped).",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Bank export", "text": "Bank tab Date/Description/Amount/Payee (optional), with an E1 MAP Check (Check date, Check description, Check amount, Money in (ignored)), F1 payee key (the typed payee, or the first two words of the description without digits and symbols) and G1 month."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 minimum months, B2 amount tolerance %; B3:B10 money-out rows, payees, recurring payees, active, stopped or varies, active monthly cost, price rises, problem rows; B11 status; A13 list of recurring payees with charges, months, typical and latest amount, last charge, frequency, yearly cost and status."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Why count months instead of charges?", "acceptedAnswer": {"@type": "Answer", "text": "A shop you visit four times in one week has four charges but is not a subscription. Counting the different months a payee appears in (3 or more by default) keeps one busy week from looking like a recurring bill."}},
+    {"@type": "Question", "name": "Why do some payees not group together?", "acceptedAnswer": {"@type": "Answer", "text": "The payee key is the first two words of the description with digits and symbols removed, so ADOBE *CREATIVE CLD 85590 and ADOBE *CREATIVE CLD 85591 both become ADOBE CREATIVE. When a bank words the same payee differently, type one name in the Payee column for those rows and the typed name wins."}},
+    {"@type": "Question", "name": "How is a stopped subscription detected?", "acceptedAnswer": {"@type": "Answer", "text": "If the time since a payee's last charge (up to the last date in the export) is more than 1.5 times its usual gap between charges, it is flagged Stopped? with the last charge date. Check whether you cancelled it or whether the card on file expired."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to find recurring charges in a bank export with Google Sheets</h1>
+  <p class="muted">Updated 31 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> give every charge a <strong>payee key</strong> (the first two words of the description without digits) and a <strong>month</strong>, then list each payee that shows up in <strong>3 or more different months</strong>. For each one, work out how often it is charged, the latest amount, the yearly cost and whether it is steady, went up, varies or stopped. With the sample data (five months of a design studio's bank export) the check finds six recurring payees, an Adobe price rise of 8.3%, a Canva plan that stopped in October and 2,354.39 a month of active recurring cost.</p>
+  </div>
+
+  <h2>1. The bank export</h2>
+  <p>On a tab named <code>Bank</code>, paste the export with <em>Date, Description, Amount, Payee (optional)</em> in A1:D1, money out as negative amounts. Leave D empty unless two descriptions belong to the same payee. The first 12 of 38 sample rows (E:G are formulas):</p>
+  <table>
+    <tr><th>Date</th><th>Description</th><th>Amount</th><th>Payee (D)</th><th>Check (E)</th><th>Payee key (F)</th><th>Month (G)</th></tr>
+    <tr><td>1 Aug 2026</td><td>RENT ELM ST PROPERTIES</td><td>-2,100.00</td><td></td><td>OK</td><td>RENT ELM</td><td>2026-08</td></tr>
+    <tr><td>3 Aug 2026</td><td>ADOBE *CREATIVE CLD 85590</td><td>-59.99</td><td></td><td>OK</td><td>ADOBE CREATIVE</td><td>2026-08</td></tr>
+    <tr><td>5 Aug 2026</td><td>GOOGLE*WORKSPACE 6604</td><td>-14.40</td><td></td><td>OK</td><td>GOOGLE WORKSPACE</td><td>2026-08</td></tr>
+    <tr><td>8 Aug 2026</td><td>Card sales deposit</td><td>1,800.00</td><td></td><td>Money in (ignored)</td><td></td><td></td></tr>
+    <tr><td>11 Aug 2026</td><td>CANVA* 081182</td><td>-12.99</td><td></td><td>OK</td><td>CANVA</td><td>2026-08</td></tr>
+    <tr><td>14 Aug 2026</td><td>NORTHSHORE INSURANCE CO</td><td>-175.00</td><td></td><td>OK</td><td>NORTHSHORE INSURANCE</td><td>2026-08</td></tr>
+    <tr><td>17 Aug 2026</td><td>OFFICE DEPOT #2231</td><td>-42.10</td><td></td><td>OK</td><td>OFFICE DEPOT</td><td>2026-08</td></tr>
+    <tr><td>20 Aug 2026</td><td>Card sales deposit</td><td>1,650.00</td><td></td><td>Money in (ignored)</td><td></td><td></td></tr>
+    <tr><td>1 Sep 2026</td><td>RENT ELM ST PROPERTIES</td><td>-2,100.00</td><td></td><td>OK</td><td>RENT ELM</td><td>2026-09</td></tr>
+    <tr><td>3 Sep 2026</td><td>ADOBE *CREATIVE CLD 85591</td><td>-59.99</td><td></td><td>OK</td><td>ADOBE CREATIVE</td><td>2026-09</td></tr>
+    <tr><td>5 Sep 2026</td><td>GOOGLE*WORKSPACE 6604</td><td>-14.40</td><td></td><td>OK</td><td>GOOGLE WORKSPACE</td><td>2026-09</td></tr>
+    <tr><td>8 Sep 2026</td><td>Card sales deposit</td><td>1,850.00</td><td></td><td>Money in (ignored)</td><td></td><td></td></tr>
+  </table>
+  <p>E1 checks each row and sets money in aside, F1 builds the payee key (a name typed in D wins) and G1 the month:</p>
+  <pre>E1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,LAMBDA(dt,ds,am,IF(AND(dt=&quot;&quot;,ds=&quot;&quot;,am=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(dt)),&quot;Check date&quot;,IF(TRIM(ds)=&quot;&quot;,&quot;Check description&quot;,IF(NOT(ISNUMBER(am)),&quot;Check amount&quot;,IF(am&gt;=0,&quot;Money in (ignored)&quot;,&quot;OK&quot;)))))))}
+F1 ={&quot;Payee key&quot;;MAP(B2:B,D2:D,E2:E,LAMBDA(ds,ov,k,IF(k&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(TRIM(ov)&lt;&gt;&quot;&quot;,UPPER(TRIM(ov)),LET(cl,TRIM(REGEXREPLACE(UPPER(ds),&quot;[^A-Z ]+&quot;,&quot; &quot;)),IFERROR(REGEXEXTRACT(cl,&quot;^\S+ \S+&quot;),cl))))))}
+G1 ={&quot;Month&quot;;MAP(A2:A,E2:E,LAMBDA(dt,k,IF(k&lt;&gt;&quot;OK&quot;,&quot;&quot;,TEXT(dt,&quot;yyyy-mm&quot;))))}</pre>
+
+  <h2>2. The report</h2>
+  <p>On a tab named <code>Report</code>, put the labels in A1:A11. Type <strong>3</strong> in B1 (a payee must appear in at least 3 different months) and <strong>5</strong> in B2 (amounts within 5% of the typical charge count as the same price). Then the summary, which reads the list below it:</p>
+  <pre>B3  Money-out rows:              =COUNTIF(Bank!E2:E,&quot;OK&quot;)
+B4  Payees:                      =IF(B3=0,0,COUNTUNIQUE(FILTER(Bank!F2:F,Bank!E2:E=&quot;OK&quot;)))
+B5  Recurring payees:            =COUNTA(IFERROR(FILTER(I14:I200,I14:I200&lt;&gt;&quot;&quot;,I14:I200&lt;&gt;&quot;Status&quot;)))
+B6  Active (steady or price up): =SUMPRODUCT((LEFT(I14:I200,6)=&quot;Steady&quot;)+(LEFT(I14:I200,8)=&quot;Price up&quot;))
+B7  Stopped or varies:           =B5-B6
+B8  Active monthly cost:         =ROUND(SUMPRODUCT(N(+H14:H200),(LEFT(I14:I200,6)=&quot;Steady&quot;)+(LEFT(I14:I200,8)=&quot;Price up&quot;))/12,2)
+B9  Price rises:                 =COUNTIF(I14:I200,&quot;Price up*&quot;)
+B10 Problem rows:                =SUMPRODUCT((Bank!E2:E&lt;&gt;&quot;&quot;)*(Bank!E2:E&lt;&gt;&quot;OK&quot;)*(Bank!E2:E&lt;&gt;&quot;Money in (ignored)&quot;))
+B11 Status:                      =IF(OR(NOT(ISNUMBER(B1)),B1&lt;2),&quot;Type the minimum number of months in B1 (3 is a good start)&quot;,IF(NOT(ISNUMBER(B2)),&quot;Type the amount tolerance % in B2 (5 is a good start)&quot;,IF(B10&gt;0,&quot;Problem rows to fix: &quot;&amp;B10,IF(B3=0,&quot;No money-out rows&quot;,IF(B5=0,&quot;No recurring charges found&quot;,B5&amp;&quot; recurring payee(s): &quot;&amp;B6&amp;&quot; active, about &quot;&amp;TEXT(B8,&quot;#,##0.00&quot;)&amp;&quot; a month. &quot;&amp;IF(B9&gt;0,B9&amp;&quot; price rise(s). &quot;,&quot;&quot;)&amp;IF(B7&gt;0,B7&amp;&quot; look stopped or need a look.&quot;,&quot;&quot;))))))</pre>
+  <p>And the list in A13. Each per-payee column is its own <code>MAP</code> over the payee keys, so every value is worked out for one payee at a time:</p>
+  <pre>A13 =IF(OR(NOT(ISNUMBER(B1)),B1&lt;2,NOT(ISNUMBER(B2)),B10&gt;0),&quot;Fix the status line (B11) first&quot;,IF(B3=0,&quot;No money-out rows&quot;,LET(endd,MAX(FILTER(Bank!A2:A,Bank!E2:E=&quot;OK&quot;)),tol,N(B2)/100,keys,FILTER(Bank!F2:F,Bank!E2:E=&quot;OK&quot;),allp,UNIQUE(keys),mons,MAP(allp,LAMBDA(x,COUNTUNIQUE(FILTER(Bank!G2:G,Bank!E2:E=&quot;OK&quot;,Bank!F2:F=x)))),payees,IFERROR(FILTER(allp,mons&gt;=B1),&quot;&quot;),IF(INDEX(payees,1)=&quot;&quot;,&quot;No payee charged in &quot;&amp;B1&amp;&quot;+ different months&quot;,LET(cnt,MAP(payees,LAMBDA(x,LET(d,FILTER(Bank!A2:A,Bank!E2:E=&quot;OK&quot;,Bank!F2:F=x),a,ARRAYFORMULA(-FILTER(Bank!C2:C,Bank!E2:E=&quot;OK&quot;,Bank!F2:F=x)),ROWS(d)))),mo,FILTER(mons,mons&gt;=B1),typ,MAP(payees,LAMBDA(x,LET(d,FILTER(Bank!A2:A,Bank!E2:E=&quot;OK&quot;,Bank!F2:F=x),a,ARRAYFORMULA(-FILTER(Bank!C2:C,Bank!E2:E=&quot;OK&quot;,Bank!F2:F=x)),MEDIAN(a)))),lat,MAP(payees,LAMBDA(x,LET(d,FILTER(Bank!A2:A,Bank!E2:E=&quot;OK&quot;,Bank!F2:F=x),a,ARRAYFORMULA(-FILTER(Bank!C2:C,Bank!E2:E=&quot;OK&quot;,Bank!F2:F=x)),-SUMIFS(Bank!C2:C,Bank!E2:E,&quot;OK&quot;,Bank!F2:F,x,Bank!A2:A,MAX(d))))),lastd,MAP(payees,LAMBDA(x,LET(d,FILTER(Bank!A2:A,Bank!E2:E=&quot;OK&quot;,Bank!F2:F=x),a,ARRAYFORMULA(-FILTER(Bank!C2:C,Bank!E2:E=&quot;OK&quot;,Bank!F2:F=x)),MAX(d)))),every,MAP(payees,LAMBDA(x,LET(d,FILTER(Bank!A2:A,Bank!E2:E=&quot;OK&quot;,Bank!F2:F=x),a,ARRAYFORMULA(-FILTER(Bank!C2:C,Bank!E2:E=&quot;OK&quot;,Bank!F2:F=x)),IF(ROWS(d)&lt;2,&quot;&quot;,LET(g,(MAX(d)-MIN(d))/(ROWS(d)-1),IF(AND(g&gt;=5,g&lt;=9),&quot;Weekly&quot;,IF(AND(g&gt;=25,g&lt;=35),&quot;Monthly&quot;,IF(AND(g&gt;=80,g&lt;=100),&quot;Quarterly&quot;,IF(AND(g&gt;=350,g&lt;=380),&quot;Yearly&quot;,&quot;Every &quot;&amp;ROUND(g)&amp;&quot; days&quot;))))))))),stat,MAP(payees,LAMBDA(x,LET(d,FILTER(Bank!A2:A,Bank!E2:E=&quot;OK&quot;,Bank!F2:F=x),a,ARRAYFORMULA(-FILTER(Bank!C2:C,Bank!E2:E=&quot;OK&quot;,Bank!F2:F=x)),IF(ROWS(d)&lt;2,&quot;One-off&quot;,IF(endd-MAX(d)&gt;1.5*(MAX(d)-MIN(d))/(ROWS(d)-1),&quot;Stopped? Last charge &quot;&amp;TEXT(MAX(d),&quot;d mmm&quot;),IF(-SUMIFS(Bank!C2:C,Bank!E2:E,&quot;OK&quot;,Bank!F2:F,x,Bank!A2:A,MAX(d))&gt;MEDIAN(a)*(1+tol),&quot;Price up &quot;&amp;TEXT(-SUMIFS(Bank!C2:C,Bank!E2:E,&quot;OK&quot;,Bank!F2:F,x,Bank!A2:A,MAX(d))/MEDIAN(a)-1,&quot;0.0%&quot;),IF((MAXIFS(Bank!C2:C,Bank!E2:E,&quot;OK&quot;,Bank!F2:F,x)-MINIFS(Bank!C2:C,Bank!E2:E,&quot;OK&quot;,Bank!F2:F,x))&gt;MEDIAN(a)*tol,&quot;Amount varies&quot;,&quot;Steady&quot;))))))),yearly,MAP(payees,LAMBDA(x,LET(d,FILTER(Bank!A2:A,Bank!E2:E=&quot;OK&quot;,Bank!F2:F=x),a,ARRAYFORMULA(-FILTER(Bank!C2:C,Bank!E2:E=&quot;OK&quot;,Bank!F2:F=x)),ROUND(-SUMIFS(Bank!C2:C,Bank!E2:E,&quot;OK&quot;,Bank!F2:F,x,Bank!A2:A,MAX(d))*IF(ROWS(d)&lt;2,0,LET(g,(MAX(d)-MIN(d))/(ROWS(d)-1),IF(AND(g&gt;=5,g&lt;=9),52,IF(AND(g&gt;=25,g&lt;=35),12,IF(AND(g&gt;=80,g&lt;=100),4,IF(AND(g&gt;=350,g&lt;=380),1,365/g)))))),2)))),VSTACK({&quot;Payee&quot;,&quot;Charges&quot;,&quot;Months&quot;,&quot;Typical&quot;,&quot;Latest&quot;,&quot;Last charge&quot;,&quot;Every&quot;,&quot;Yearly cost&quot;,&quot;Status&quot;},SORT(HSTACK(payees,cnt,mo,typ,lat,TEXT(lastd,&quot;d mmm yyyy&quot;),every,yearly,stat),8,FALSE)))))))</pre>
+  <p>With the sample data:</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>Minimum months</td><td>3</td></tr>
+    <tr><td>Amount tolerance %</td><td>5</td></tr>
+    <tr><td>Money-out rows</td><td>28</td></tr>
+    <tr><td>Payees</td><td>8</td></tr>
+    <tr><td>Recurring payees</td><td>6</td></tr>
+    <tr><td>Active (steady or price up)</td><td>4</td></tr>
+    <tr><td>Stopped or varies</td><td>2</td></tr>
+    <tr><td>Active monthly cost</td><td>2,354.39</td></tr>
+    <tr><td>Price rises</td><td>1</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>6 recurring payee(s): 4 active, about 2,354.39 a month. 1 price rise(s). 2 look stopped or need a look.</td></tr>
+  </table>
+  <table>
+    <tr><th>Payee</th><th>Charges</th><th>Months</th><th>Typical</th><th>Latest</th><th>Last charge</th><th>Every</th><th>Yearly cost</th><th>Status</th></tr>
+    <tr><td>RENT ELM</td><td>5</td><td>5</td><td>2,100.00</td><td>2,100.00</td><td>1 Dec 2026</td><td>Monthly</td><td>25,200.00</td><td>Steady</td></tr>
+    <tr><td>NORTHSHORE INSURANCE</td><td>5</td><td>5</td><td>175.00</td><td>175.00</td><td>14 Dec 2026</td><td>Monthly</td><td>2,100.00</td><td>Steady</td></tr>
+    <tr><td>ADOBE CREATIVE</td><td>5</td><td>5</td><td>59.99</td><td>64.99</td><td>3 Dec 2026</td><td>Monthly</td><td>779.88</td><td>Price up 8.3%</td></tr>
+    <tr><td>GOOGLE WORKSPACE</td><td>5</td><td>5</td><td>14.40</td><td>14.40</td><td>5 Dec 2026</td><td>Monthly</td><td>172.80</td><td>Steady</td></tr>
+    <tr><td>OFFICE DEPOT</td><td>3</td><td>3</td><td>42.10</td><td>27.30</td><td>12 Dec 2026</td><td>Every 59 days</td><td>170.33</td><td>Amount varies</td></tr>
+    <tr><td>CANVA</td><td>3</td><td>3</td><td>12.99</td><td>12.99</td><td>11 Oct 2026</td><td>Monthly</td><td>155.88</td><td>Stopped? Last charge 11 Oct</td></tr>
+  </table>
+  <ul>
+    <li><strong>Adobe</strong> charged 59.99 for four months and 64.99 in December. The list flags it <em>Price up 8.3%</em> and the yearly cost uses the new price: 779.88.</li>
+    <li><strong>Canva</strong> was last charged on 11 Oct, more than 1.5 monthly gaps before the end of the export (14 Dec). Either it was cancelled or the card on file failed; check before the account closes.</li>
+    <li><strong>Office Depot</strong> appears in three months but the amounts run from 27.30 to 118.45, so it reads <em>Amount varies</em>: regular supply runs, not a subscription. It stays out of the active monthly cost.</li>
+    <li>The Best Buy laptop and the holiday catering are one-offs (one month each), so they never reach the list.</li>
+  </ul>
+  <p>The active monthly cost adds the yearly cost of the steady and price-up rows and divides by 12: (25,200 + 2,100 + 779.88 + 172.80) / 12 = 2,354.39.</p>
+
+  <h2>Two formula traps (both hit while testing)</h2>
+  <ul>
+    <li><strong>A minus sign in front of FILTER inside MAP returns only the first value.</strong> <code>-FILTER(...)</code> without ARRAYFORMULA gave the first charge, not the list, so the "typical" amount was simply the first one. Wrap it: <code>ARRAYFORMULA(-FILTER(...))</code>.</li>
+    <li><strong>INDEX and MATCH on a computed array inside MAP</strong> returned #REF! for payees with more than one charge. The latest amount uses <code>SUMIFS</code> on the sheet ranges with the payee and its latest date instead, which also adds two charges on the same day together.</li>
+  </ul>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with the date <em>soon</em>, a blank description and the amount <em>ten</em>. They read <em>Check date</em>, <em>Check description</em> and <em>Check amount</em>; B11 reads <em>Problem rows to fix: 3</em> and the list waits. Deposits read <em>Money in (ignored)</em> and are not problems.</li>
+    <li>Type <em>OFFICE DEPOT</em> in the Payee column next to the Best Buy charge: Office Depot becomes 4 charges in 4 months, every 39 days, and the typical amount moves to the median, 80.28.</li>
+    <li>B2 at 10: Adobe's 8.3% rise is inside the tolerance and reads <em>Steady</em>. B1 at 6: <em>No payee charged in 6+ different months</em> (the export only covers five). Blank B1 or B2: the status asks for them.</li>
+    <li>Clear the export: <em>No money-out rows</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Payment processors in the description.</strong> Charges like <em>PAYPAL *SPOTIFY</em> and <em>SQ *CORNER CAFE</em> group under PAYPAL SPOTIFY and SQ CORNER, which is fine. If a processor name eats both words (<em>PAYPAL INST XFER</em>), type the real payee in column D.</li>
+    <li><strong>Short exports.</strong> Three months of history can only show monthly charges. Annual renewals need at least 13 months of export with B1 at 2.</li>
+    <li><strong>Card charges paid from the bank.</strong> If subscriptions sit on a credit card, run the card export through the same sheet; the bank only shows the card payment.</li>
+  </ul>
+  <p>Next steps: keep the active list in <a href="subscription-tracker-google-sheets.html">a subscription tracker</a> with renewal dates and owners, watch supplier prices with <a href="vendor-price-increase-tracker-google-sheets.html">the vendor price increase tracker</a>, and see total spend per payee in <a href="spend-by-vendor-report-google-sheets.html">the spend by vendor report</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="subscription-tracker-google-sheets.html">How to Track Business Subscriptions in Google Sheets</a></li><li><a href="spend-by-vendor-report-google-sheets.html">How to Make a Spend by Vendor Report in Google Sheets</a></li><li><a href="auto-categorize-bank-transactions-google-sheets.html">How to Auto-Categorize Bank Transactions in Google Sheets (Keyword Rules)</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="find-recurring-charges-bank-export-google-sheets.html">Guide: recurring charges</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
