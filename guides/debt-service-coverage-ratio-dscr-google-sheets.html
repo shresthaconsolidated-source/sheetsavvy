@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Calculate the Debt Service Coverage Ratio (DSCR) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Calculate the debt service coverage ratio (DSCR) in Google Sheets from monthly net profit, depreciation, interest and principal. Pick a period, set the ratio your lender requires, and see the headroom, the most you could pay each month, the weakest month and a status line. Row checks catch bad months and duplicates. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/debt-service-coverage-ratio-dscr-google-sheets.html" />
+  <meta property="og:title" content="How to Calculate the Debt Service Coverage Ratio (DSCR) in Google Sheets" />
+  <meta property="og:description" content="From six months of profit and loan payments to DSCR 1.90, headroom 11,750 and the weakest month. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to calculate the debt service coverage ratio (DSCR) in Google Sheets",
+  "description": "List each month's net profit, depreciation, interest and principal on a Months tab, check each row, then let a Report tab add up a chosen period and work out cash available for debt, debt service, the DSCR, headroom at the required ratio, the most you could pay each month and the weakest month, with a status line.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Months", "text": "Months tab Month/Net profit/Depreciation/Interest/Principal with an F1 MAP Check (Check month, Check net profit, Check amounts, Duplicate month) and G1:I1 MAP cash available, debt service and monthly DSCR."},
+    {"@type": "HowToStep", "name": "Period totals", "text": "Report B1:B3 first month, last month and required DSCR; B4:B10 COUNTIFS and SUMIFS for the period."},
+    {"@type": "HowToStep", "name": "DSCR and status", "text": "Report B11:B16 DSCR, headroom, max monthly debt service, lowest month, problem rows and a status line including missing months."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What is a good DSCR for a small business?", "acceptedAnswer": {"@type": "Answer", "text": "Many lenders ask for at least 1.25: 1.25 of cash available for every 1.00 of loan payments. Under 1.00 means the business does not earn enough to make its loan payments. Check your loan agreement for the exact number and how your lender works it out, then type it in B3."}},
+    {"@type": "Question", "name": "Why add back depreciation and interest?", "acceptedAnswer": {"@type": "Answer", "text": "Depreciation is an expense on the profit and loss statement but no cash leaves the business. Interest is added back because it is part of the loan payment you are testing against; counting it on both sides would make the ratio look worse than it is."}},
+    {"@type": "Question", "name": "Should I use one month or a longer period?", "acceptedAnswer": {"@type": "Answer", "text": "Lenders usually test 12 months, or the last full year. One month swings too much. The sheet shows the period ratio and the weakest single month, so a slow month is visible without deciding the answer on its own."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to calculate the debt service coverage ratio (DSCR) in Google Sheets</h1>
+  <p class="muted">Updated 30 December 2026 · 4-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list each month's net profit, depreciation, interest and principal on a <code>Months</code> tab. Cash available for debt is net profit plus depreciation plus interest; debt service is interest plus principal. On a <code>Report</code> tab, SUMIFS add up the months you pick, and the DSCR is cash available divided by debt service. With the sample data (July to December 2026): cash available 34,250.00, debt service 18,000.00, DSCR 1.90 against a required 1.25.</p>
+  </div>
+
+  <h2>1. The months</h2>
+  <p>On a tab named <code>Months</code>, put <em>Month, Net profit, Depreciation, Interest, Principal</em> in A1:E1. Type each month as its first day. Take net profit and depreciation from the monthly profit and loss statement, and interest and principal from the loan statements (add up all loans and equipment finance). A loss is a negative net profit; type 0 for anything you don't have. Sample (a small print shop with one equipment loan):</p>
+  <table>
+    <tr><th>Month</th><th>Net profit</th><th>Depreciation</th><th>Interest</th><th>Principal</th></tr>
+    <tr><td>1 Jul 2026</td><td>4,200.00</td><td>800.00</td><td>600.00</td><td>2,400.00</td></tr>
+    <tr><td>1 Aug 2026</td><td>3,100.00</td><td>800.00</td><td>590.00</td><td>2,410.00</td></tr>
+    <tr><td>1 Sep 2026</td><td>5,600.00</td><td>800.00</td><td>580.00</td><td>2,420.00</td></tr>
+    <tr><td>1 Oct 2026</td><td>2,200.00</td><td>800.00</td><td>570.00</td><td>2,430.00</td></tr>
+    <tr><td>1 Nov 2026</td><td>4,800.00</td><td>800.00</td><td>560.00</td><td>2,440.00</td></tr>
+    <tr><td>1 Dec 2026</td><td>6,100.00</td><td>800.00</td><td>550.00</td><td>2,450.00</td></tr>
+  </table>
+  <p>F1 checks each row, then G1:I1 work out each month's cash available, debt service and DSCR (only for rows that pass):</p>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,LAMBDA(mo,np,dep,intr,prin,IF(AND(mo=&quot;&quot;,np=&quot;&quot;,dep=&quot;&quot;,intr=&quot;&quot;,prin=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(mo)),&quot;Check month&quot;,IF(NOT(ISNUMBER(np)),&quot;Check net profit&quot;,IF(OR(NOT(ISNUMBER(dep)),NOT(ISNUMBER(intr)),NOT(ISNUMBER(prin)),dep&lt;0,intr&lt;0,prin&lt;0),&quot;Check amounts&quot;,IF(SUMPRODUCT(IFERROR(EOMONTH(A$2:A,0),0)=EOMONTH(mo,0))&gt;1,&quot;Duplicate month&quot;,&quot;OK&quot;)))))))}
+G1 ={&quot;Cash available&quot;;MAP(B2:B,C2:C,D2:D,F2:F,LAMBDA(np,dep,intr,chk,IF(chk=&quot;OK&quot;,np+dep+intr,&quot;&quot;)))}
+H1 ={&quot;Debt service&quot;;MAP(D2:D,E2:E,F2:F,LAMBDA(intr,prin,chk,IF(chk=&quot;OK&quot;,intr+prin,&quot;&quot;)))}
+I1 ={&quot;DSCR&quot;;MAP(G2:G,H2:H,LAMBDA(cash,debt,IF(OR(cash=&quot;&quot;,debt=&quot;&quot;),&quot;&quot;,IF(debt&lt;=0,&quot;&quot;,ROUND(cash/debt,2)))))}</pre>
+
+  <h2>2. The report</h2>
+  <p>On a tab named <code>Report</code>, put labels in A1:A16 (First month, Last month, Required DSCR, Months in period, Net profit, Depreciation, Interest, Cash available for debt, Principal, Debt service, DSCR, Headroom at required DSCR, Max monthly debt service, Lowest month, Problem rows, Status). Type the first month in B1 (1 Jul 2026), the last month in B2 (1 Dec 2026) and the ratio your lender requires in B3 (1.25). Then:</p>
+  <pre>B4  Months in period:         =COUNTIFS(Months!A2:A,&quot;&gt;=&quot;&amp;B1,Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B2,0),Months!F2:F,&quot;OK&quot;)
+B5  Net profit:               =SUMIFS(Months!B2:B,Months!A2:A,&quot;&gt;=&quot;&amp;B1,Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B2,0),Months!F2:F,&quot;OK&quot;)
+B6  Depreciation:             =SUMIFS(Months!C2:C,Months!A2:A,&quot;&gt;=&quot;&amp;B1,Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B2,0),Months!F2:F,&quot;OK&quot;)
+B7  Interest:                 =SUMIFS(Months!D2:D,Months!A2:A,&quot;&gt;=&quot;&amp;B1,Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B2,0),Months!F2:F,&quot;OK&quot;)
+B8  Cash available:           =B5+B6+B7
+B9  Principal:                =SUMIFS(Months!E2:E,Months!A2:A,&quot;&gt;=&quot;&amp;B1,Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B2,0),Months!F2:F,&quot;OK&quot;)
+B10 Debt service:             =B7+B9
+B11 DSCR:                     =IF(OR(B15&gt;0,B10&lt;=0),&quot;&quot;,ROUND(B8/B10,2))
+B12 Headroom:                 =IF(OR(B11=&quot;&quot;,NOT(ISNUMBER(B3))),&quot;&quot;,B8-B3*B10)
+B13 Max monthly debt service: =IF(OR(B11=&quot;&quot;,NOT(ISNUMBER(B3)),B4=0),&quot;&quot;,ROUND(B8/B3/B4,2))
+B14 Lowest month:             =IF(B11=&quot;&quot;,&quot;&quot;,LET(lows,FILTER(Months!I2:I,Months!A2:A&gt;=B1,Months!A2:A&lt;=EOMONTH(B2,0),Months!I2:I&lt;&gt;&quot;&quot;),IFERROR(TEXT(INDEX(FILTER(Months!A2:A,Months!I2:I=MIN(lows),Months!A2:A&gt;=B1,Months!A2:A&lt;=EOMONTH(B2,0)),1),&quot;mmm yyyy&quot;)&amp;&quot; &quot;&amp;TEXT(MIN(lows),&quot;0.00&quot;),&quot;&quot;)))
+B15 Problem rows:             =SUMPRODUCT((Months!F2:F&lt;&gt;&quot;&quot;)*(Months!F2:F&lt;&gt;&quot;OK&quot;))
+B16 Status:                   =IF(NOT(ISNUMBER(B1)),&quot;Type the first month in B1&quot;,IF(NOT(ISNUMBER(B2)),&quot;Type the last month in B2&quot;,IF(B2&lt;B1,&quot;Last month is before the first month&quot;,IF(NOT(ISNUMBER(B3)),&quot;Type the required DSCR in B3 (e.g. 1.25)&quot;,IF(B15&gt;0,&quot;Problem rows to fix: &quot;&amp;B15,IF(B4=0,&quot;No months in this period&quot;,IF(B4&lt;DATEDIF(B1,EOMONTH(B2,0),&quot;M&quot;)+1,&quot;Missing months: &quot;&amp;B4&amp;&quot; of &quot;&amp;(DATEDIF(B1,EOMONTH(B2,0),&quot;M&quot;)+1)&amp;&quot; entered&quot;,IF(B10&lt;=0,&quot;No loan payments in this period&quot;,IF(B11&lt;1,&quot;DSCR &quot;&amp;TEXT(B11,&quot;0.00&quot;)&amp;&quot;: profit does not cover the loan payments&quot;,IF(B11&lt;B3,&quot;DSCR &quot;&amp;TEXT(B11,&quot;0.00&quot;)&amp;&quot; is below the required &quot;&amp;TEXT(B3,&quot;0.00&quot;)&amp;&quot;: short by &quot;&amp;TEXT(-B12,&quot;#,##0.00&quot;),&quot;OK: DSCR &quot;&amp;TEXT(B11,&quot;0.00&quot;)&amp;&quot; vs required &quot;&amp;TEXT(B3,&quot;0.00&quot;)&amp;&quot; (lowest month &quot;&amp;B14&amp;&quot;)&quot;))))))))))</pre>
+  <p>Rows that fail the check are left out, and the ratio stays blank until they are fixed. With the sample data:</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>Months in period</td><td>6</td></tr>
+    <tr><td>Net profit</td><td>26,000.00</td></tr>
+    <tr><td>Depreciation</td><td>4,800.00</td></tr>
+    <tr><td>Interest</td><td>3,450.00</td></tr>
+    <tr><td>Cash available for debt</td><td>34,250.00</td></tr>
+    <tr><td>Principal</td><td>14,550.00</td></tr>
+    <tr><td>Debt service</td><td>18,000.00</td></tr>
+    <tr><td>DSCR</td><td>1.90</td></tr>
+    <tr><td>Headroom at required DSCR</td><td>11,750.00</td></tr>
+    <tr><td>Max monthly debt service</td><td>4,566.67</td></tr>
+    <tr><td>Lowest month</td><td>Oct 2026 1.19</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>OK: DSCR 1.90 vs required 1.25 (lowest month Oct 2026 1.19)</td></tr>
+  </table>
+  <p>How to read it: the shop earned 1.90 for every 1.00 of loan payments. Headroom is how much cash available is left over the 1.25 the lender wants (34,250 − 1.25 × 18,000). Max monthly debt service, 4,566.67, is the most the shop could pay on all loans each month and still meet 1.25, useful before taking on a new loan. October was the thinnest month at 1.19.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add a row with the month typed as <em>July</em> (text), a second August row dated 15 Aug 2026, a net profit of <em>n/a</em>, and a principal of -5. They read <em>Check month</em>, <em>Duplicate month</em> (on both August rows), <em>Check net profit</em> and <em>Check amounts</em>. B15 counts 5, B16 reads <em>Problem rows to fix: 5</em> and the DSCR goes blank.</li>
+    <li>Raise the required DSCR in B3 to 2.00: B16 reads <em>DSCR 1.90 is below the required 2.00: short by 1,750.00</em>.</li>
+    <li>Change December to a loss of -12,000: DSCR 0.90, lowest month Dec 2026 -3.55, and B16 reads <em>DSCR 0.90: profit does not cover the loan payments</em>.</li>
+    <li>Delete the October row: B16 reads <em>Missing months: 5 of 6 entered</em>, so a gap can't quietly lift the ratio.</li>
+    <li>Set B1 to 1 Oct 2026: 3 months, DSCR 1.91. Set B2 before B1: <em>Last month is before the first month</em>. Clear B1: <em>Type the first month in B1</em>. Clear B3: <em>Type the required DSCR in B3 (e.g. 1.25)</em>. Zero interest and principal: <em>No loan payments in this period</em>. Empty tab: <em>No months in this period</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Loan payments booked as an expense.</strong> If the whole payment went to an expense account, net profit is too low and principal is counted twice. Split each payment into interest (expense) and principal (reduces the loan balance) using the lender's statement.</li>
+    <li><strong>Owner draws.</strong> Draws are not an expense, so they don't reduce net profit, but some lenders subtract them. If yours does, add a Draws column and subtract it in G1.</li>
+    <li><strong>The ratio jumps around.</strong> Use at least 12 months. One-off items (an equipment sale, a big annual bill) move a single month a lot.</li>
+    <li><strong>Books not reconciled.</strong> The ratio is only as good as the profit figure; reconcile the bank and loan accounts first.</li>
+  </ul>
+  <p>Next steps: split each payment with <a href="loan-amortization-schedule-google-sheets.html">a loan amortization schedule</a>, see short-term cover with <a href="working-capital-current-ratio-quick-ratio-google-sheets.html">working capital and the current ratio</a>, and plan the next weeks with <a href="13-week-cash-flow-forecast-google-sheets.html">a 13-week cash flow forecast</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="line-of-credit-tracker-google-sheets.html">How to Track a Business Line of Credit in Google Sheets</a></li><li><a href="profit-and-loss-statement-google-sheets.html">How to Make a Monthly Profit and Loss Statement in Google Sheets</a></li><li><a href="fixed-asset-depreciation-schedule-google-sheets.html">How to Make a Fixed Asset Register and Depreciation Schedule in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="debt-service-coverage-ratio-dscr-google-sheets.html">Guide: DSCR</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
