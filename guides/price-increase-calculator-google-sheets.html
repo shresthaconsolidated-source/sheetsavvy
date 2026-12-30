@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Work Out a Price Increase in Google Sheets (How Many Sales You Can Lose) — Sheet Savvy</title>
+  <meta name="description" content="Test a price increase in Google Sheets before you announce it: list products with units, price and unit cost, type the increase and the drop in sales you expect, and get the new gross profit, the share of unit sales you can lose and still break even, and a worth-it verdict. Row checks catch bad prices, costs above price and duplicates. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/price-increase-calculator-google-sheets.html" />
+  <meta property="og:title" content="How to Work Out a Price Increase in Google Sheets" />
+  <meta property="og:description" content="An 8% increase on 61.6% gross margin breaks even if unit sales fall 11.5%. A 5% drop still adds 1,380.66 a month; a 15% drop loses 743.62. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to work out a price increase in Google Sheets",
+  "description": "List products with monthly units, price and unit cost on a Products tab, then let a Report tab work out revenue and gross profit now and after the increase, the share of unit sales you can lose and still keep gross profit level, the gross profit after the drop you expect, and a worth-it status line.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Products", "text": "Products tab Product/Units per month/Price/Unit cost with an E1 MAP Check (Check product, Check units, Check price, Check unit cost, Cost not below price, Duplicate product), F1 margin now, G1 new price and H1 sales each product can lose."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 price increase, B2 expected drop in unit sales; B3:B11 products, revenue and gross profit now, gross margin, revenue and gross profit after the increase, break-even sales drop = increase / (margin + increase), gross profit after the expected drop and the change per month; B12 problem rows; B13 status."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How many customers can I lose after a price increase?", "acceptedAnswer": {"@type": "Answer", "text": "Divide the increase by the gross margin plus the increase. With a 61.6% gross margin, an 8% increase keeps gross profit level until unit sales fall 0.08 / (0.616 + 0.08) = 11.5%. Lose fewer sales than that and you are ahead."}},
+    {"@type": "Question", "name": "Why does a low margin make price increases more powerful?", "acceptedAnswer": {"@type": "Answer", "text": "Every extra dollar of price is pure gross profit. On a 25% margin, an 8% increase raises gross profit per unit by about a third, so you could lose about 24% of unit sales and still break even. On a 60% margin the same increase covers only about an 11.5% drop."}},
+    {"@type": "Question", "name": "Should I use gross profit or revenue to judge a price increase?", "acceptedAnswer": {"@type": "Answer", "text": "Gross profit. Revenue can rise while profit falls, or fall while profit rises, because selling fewer units also saves their cost. Use unit cost (materials, ingredients, product cost), not rent or salaries, which do not change when you sell a few less."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to work out a price increase in Google Sheets (and how many sales you can lose)</h1>
+  <p class="muted">Updated 30 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list your products with monthly units, price and unit cost on a <code>Products</code> tab, then on a <code>Report</code> tab work out <strong>break-even sales drop = increase ÷ (gross margin + increase)</strong>. With the sample bakery (61.6% gross margin), an 8% increase keeps gross profit level even if unit sales fall 11.5%. If you expect a 5% drop, gross profit still rises 1,380.66 a month; a 15% drop would lose 743.62.</p>
+  </div>
+
+  <h2>1. Products, prices and unit costs</h2>
+  <p>On a tab named <code>Products</code>, put <em>Product, Units per month, Price, Unit cost</em> in A1:D1. Use an average month of units from your sales report, today's price, and the cost of one unit (ingredients, materials or product cost, not rent or wages). Sample (a small bakery):</p>
+  <table>
+    <tr><th>Product</th><th>Units per month</th><th>Price</th><th>Unit cost</th></tr>
+    <tr><td>Sourdough loaf</td><td>900</td><td>7.50</td><td>2.80</td></tr>
+    <tr><td>Croissant</td><td>1,500</td><td>3.75</td><td>1.30</td></tr>
+    <tr><td>Bagels (dozen)</td><td>300</td><td>14.00</td><td>5.20</td></tr>
+    <tr><td>Whole cake</td><td>120</td><td>38.00</td><td>14.00</td></tr>
+    <tr><td>Coffee beans 1 lb</td><td>400</td><td>16.00</td><td>7.50</td></tr>
+    <tr><td>Cookie box</td><td>250</td><td>12.00</td><td>4.10</td></tr>
+  </table>
+  <p>E1 checks each row, F1 shows its gross margin today, G1 the new price and H1 the share of that product's unit sales it can lose and still break even:</p>
+  <pre>E1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,LAMBDA(prod,units,price,cost,IF(AND(prod=&quot;&quot;,units=&quot;&quot;,price=&quot;&quot;,cost=&quot;&quot;),&quot;&quot;,IF(TRIM(prod)=&quot;&quot;,&quot;Check product&quot;,IF(OR(NOT(ISNUMBER(units)),units&lt;0),&quot;Check units&quot;,IF(OR(NOT(ISNUMBER(price)),price&lt;=0),&quot;Check price&quot;,IF(OR(NOT(ISNUMBER(cost)),cost&lt;0),&quot;Check unit cost&quot;,IF(cost&gt;=price,&quot;Cost not below price&quot;,IF(SUMPRODUCT(--(TRIM(A$2:A)=TRIM(prod)))&gt;1,&quot;Duplicate product&quot;,&quot;OK&quot;)))))))))}
+F1 ={&quot;Margin now&quot;;MAP(C2:C,D2:D,E2:E,LAMBDA(price,cost,chk,IF(chk=&quot;OK&quot;,(price-cost)/price,&quot;&quot;)))}
+G1 ={&quot;New price&quot;;MAP(C2:C,E2:E,LAMBDA(price,chk,IF(AND(chk=&quot;OK&quot;,ISNUMBER(Report!B1)),price*(1+Report!B1),&quot;&quot;)))}
+H1 ={&quot;Sales it can lose&quot;;MAP(C2:C,D2:D,G2:G,LAMBDA(price,cost,newp,IF(newp=&quot;&quot;,&quot;&quot;,(newp-price)/(newp-cost))))}</pre>
+  <p>Units can be 0 (a product you are about to launch), but price must be more than zero and the unit cost below the price. Two rows with the same product name (extra spaces ignored) both read <em>Duplicate product</em>. Rows that fail are left out of every total. G1 and H1 read the increase from <code>Report!B1</code>, so they update when you try a different number.</p>
+
+  <h2>2. The report</h2>
+  <p>On a tab named <code>Report</code>, put labels in A1:A13 (Price increase, Expected drop in unit sales, Products, Revenue per month now, Gross profit per month now, Gross margin now, Revenue after increase (same units), Gross profit after increase (same units), Sales you can lose and break even, Gross profit after expected drop, Change in gross profit per month, Problem rows, Status). Type the increase you are thinking about in B1 (8%) and the drop in unit sales you expect in B2 (5%; leave it blank if you have no idea yet). Then:</p>
+  <pre>B3  Products:                                   =COUNTIF(Products!E2:E,&quot;OK&quot;)
+B4  Revenue per month now:                      =SUMPRODUCT((Products!E2:E=&quot;OK&quot;)*IFERROR(Products!B2:B*Products!C2:C,0))
+B5  Gross profit per month now:                 =SUMPRODUCT((Products!E2:E=&quot;OK&quot;)*IFERROR(Products!B2:B*(Products!C2:C-Products!D2:D),0))
+B6  Gross margin now:                           =IF(B4=0,&quot;&quot;,B5/B4)
+B7  Revenue after increase (same units):        =IF(ISNUMBER(B1),B4*(1+B1),&quot;&quot;)
+B8  Gross profit after increase (same units):   =IF(ISNUMBER(B1),B5+B4*B1,&quot;&quot;)
+B9  Sales you can lose and break even:          =IF(OR(NOT(ISNUMBER(B1)),B1&lt;=0,B5&lt;=0),&quot;&quot;,B4*B1/(B5+B4*B1))
+B10 Gross profit after expected drop:           =IF(OR(B8=&quot;&quot;,NOT(ISNUMBER(B2))),&quot;&quot;,B8*(1-B2))
+B11 Change in gross profit per month:           =IF(B10=&quot;&quot;,&quot;&quot;,B10-B5)
+B12 Problem rows:                               =SUMPRODUCT((Products!E2:E&lt;&gt;&quot;&quot;)*(Products!E2:E&lt;&gt;&quot;OK&quot;))
+B13 Status:                                     =IF(OR(NOT(ISNUMBER(B1)),B1&lt;=0,B1&gt;1),&quot;Type a price increase in B1 (for example 8%)&quot;,IF(AND(B2&lt;&gt;&quot;&quot;,OR(NOT(ISNUMBER(B2)),B2&lt;0,B2&gt;=1)),&quot;Type the expected drop in unit sales in B2 (for example 5%), or leave it blank&quot;,IF(B12&gt;0,&quot;Problem rows to fix: &quot;&amp;B12,IF(B3=0,&quot;No products listed on the Products tab&quot;,IF(B5&lt;=0,&quot;No gross profit at today&#x27;s prices: check units, prices and costs&quot;,IF(B2=&quot;&quot;,&quot;A &quot;&amp;TEXT(B1,&quot;0.0%&quot;)&amp;&quot; increase keeps gross profit level even if unit sales fall &quot;&amp;TEXT(B9,&quot;0.0%&quot;),IF(B11&gt;=0,&quot;Worth it: a &quot;&amp;TEXT(B2,&quot;0.0%&quot;)&amp;&quot; drop still adds &quot;&amp;TEXT(B11,&quot;#,##0.00&quot;)&amp;&quot; a month (break-even drop &quot;&amp;TEXT(B9,&quot;0.0%&quot;)&amp;&quot;)&quot;,&quot;Not worth it: a &quot;&amp;TEXT(B2,&quot;0.0%&quot;)&amp;&quot; drop loses &quot;&amp;TEXT(-B11,&quot;#,##0.00&quot;)&amp;&quot; a month (break-even drop &quot;&amp;TEXT(B9,&quot;0.0%&quot;)&amp;&quot;)&quot;)))))))</pre>
+  <p>With the sample data:</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>Products</td><td>6</td></tr>
+    <tr><td>Revenue per month now</td><td>30,535.00</td></tr>
+    <tr><td>Gross profit per month now</td><td>18,800.00</td></tr>
+    <tr><td>Gross margin now</td><td>61.6%</td></tr>
+    <tr><td>Revenue after increase (same units)</td><td>32,977.80</td></tr>
+    <tr><td>Gross profit after increase (same units)</td><td>21,242.80</td></tr>
+    <tr><td>Sales you can lose and break even</td><td>11.5%</td></tr>
+    <tr><td>Gross profit after expected drop</td><td>20,180.66</td></tr>
+    <tr><td>Change in gross profit per month</td><td>1,380.66</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>Worth it: a 5.0% drop still adds 1,380.66 a month (break-even drop 11.5%)</td></tr>
+  </table>
+  <p>Look down column H too. Coffee beans have the thinnest margin (53.1%), so they can lose the most (13.1%) after the same 8% increase; the cookie box, at 65.8%, can lose only 10.8%. Low-margin lines are where a price rise pays most.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with a blank product, units of <em>x</em>, a price of 0, a unit cost of <em>y</em>, a brownie costing 3.50 to make and selling at 3.00, and a second <em>Croissant </em> row with a trailing space. They read <em>Check product</em>, <em>Check units</em>, <em>Check price</em>, <em>Check unit cost</em>, <em>Cost not below price</em> and <em>Duplicate product</em> (on both croissant rows), drop out of the totals, and B13 reads <em>Problem rows to fix: 7</em>.</li>
+    <li>Set B2 to 15%: <em>Not worth it: a 15.0% drop loses 743.62 a month (break-even drop 11.5%)</em>. Clear B2: <em>A 8.0% increase keeps gross profit level even if unit sales fall 11.5%</em>.</li>
+    <li>Try a 3% increase with a 5% drop: break-even is only 4.6%, so <em>Not worth it: a 5.0% drop loses 69.75 a month</em>. Small increases leave little room for lost sales.</li>
+    <li>Type 0, text or nothing in B1: <em>Type a price increase in B1 (for example 8%)</em>. Type 100% in B2: <em>Type the expected drop in unit sales in B2 (for example 5%), or leave it blank</em>. Clear the Products tab: <em>No products listed on the Products tab</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Judging by revenue.</strong> Selling fewer units also saves their cost, so look at gross profit. Get real unit costs from <a href="gross-margin-by-product-google-sheets.html">gross margin by product</a>.</li>
+    <li><strong>Putting overhead in unit cost.</strong> Rent and salaries don't fall when you sell a few less, so leave them out here. Check they are still covered with <a href="break-even-calculator-google-sheets.html">a break-even calculator</a>.</li>
+    <li><strong>One month of units.</strong> A slow or busy month skews the totals. Average three to six months from <a href="month-over-month-pl-comparison-google-sheets.html">a month-over-month P&amp;L</a>.</li>
+    <li><strong>Supplier costs went up first.</strong> Update column D with today's costs before testing; <a href="vendor-price-increase-tracker-google-sheets.html">a vendor price increase tracker</a> shows which ones moved.</li>
+  </ul>
+  <p>Next steps: confirm the gap between cost and price with <a href="markup-vs-margin-calculator-google-sheets.html">markup vs margin</a>, and after the change, watch unit sales against this forecast with <a href="budget-vs-actual-google-sheets.html">budget vs actual</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="gross-margin-by-product-google-sheets.html">How to Make a Gross Margin by Product Report in Google Sheets</a></li><li><a href="markup-vs-margin-calculator-google-sheets.html">Markup vs Margin: Build a Pricing Calculator in Google Sheets</a></li><li><a href="break-even-calculator-google-sheets.html">How to Build a Break-Even Calculator in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="price-increase-calculator-google-sheets.html">Guide: price increase calculator</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
