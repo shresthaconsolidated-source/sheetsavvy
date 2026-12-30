@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Reconcile PayPal in Google Sheets (Sales, Fees, Refunds and Transfers) — Sheet Savvy</title>
+  <meta name="description" content="Reconcile your PayPal account in Google Sheets: list the activity export, split gross sales, fees, refunds, purchases and transfers, roll the opening balance forward to the statement closing balance, and check every transfer reached the bank. Row checks catch bad types, wrong signs and bad fees. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/paypal-reconciliation-google-sheets.html" />
+  <meta property="og:title" content="How to Reconcile PayPal in Google Sheets" />
+  <meta property="og:description" content="Opening balance 1,250.00 plus December activity = 1,647.97, matching the PayPal statement, with gross sales and fees split for the books. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to reconcile PayPal in Google Sheets",
+  "description": "Paste the PayPal activity into an Activity tab with date, description, type, gross and fee, check each row, then let a Report tab add up gross sales, refunds, fees, purchases and transfers for the period, roll the opening balance forward and compare it with the closing balance on the PayPal statement, with a status line.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Activity", "text": "Activity tab Date/Description/Type/Gross/Fee with an F1 MAP Check (Check date, Check type, Check gross, Check fee, Check sign), G1 Net and H1 In bank? for transfers."},
+    {"@type": "HowToStep", "name": "Bank", "text": "Bank tab with the PayPal lines from the bank statement; transfers are matched by amount within 2 days before to 5 days after."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B5:B14 SUMIFS by type for the period, calculated closing balance, difference against the statement, unmatched transfers, problem rows and a status line."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Should I record PayPal sales net of fees?", "acceptedAnswer": {"@type": "Answer", "text": "No. Record the gross sale as income and the PayPal fee as an expense (merchant or bank fees). If you book only the net amount, sales are understated and the fees never show on the profit and loss statement. The Report tab gives you both numbers for the period."}},
+    {"@type": "Question", "name": "Why doesn't my PayPal balance match my books?", "acceptedAnswer": {"@type": "Answer", "text": "The usual causes are a sale recorded at the net amount, a refund or chargeback that was never entered, a transfer recorded twice (once from PayPal, once from the bank feed), or activity in a currency other than your main one. The Difference line tells you the size of the gap, which often points straight at the missing item."}},
+    {"@type": "Question", "name": "Should PayPal be its own account in my books?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Treat PayPal like a bank account with its own balance. Sales and fees go in, transfers out move money to checking. A transfer is not income: it is money moving between two of your own accounts."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to reconcile PayPal in Google Sheets (sales, fees, refunds and transfers)</h1>
+  <p class="muted">Updated 30 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> treat PayPal like a bank account. Paste the month's activity on an <code>Activity</code> tab with a type, the gross amount and the fee. On a <code>Report</code> tab, SUMIFS add up gross sales, refunds, fees, purchases and transfers. Opening balance plus all of that should equal the closing balance on the PayPal statement. With the sample data: 1,250.00 opening, 1,647.97 calculated and on the statement, difference 0.00, both transfers found in the bank.</p>
+  </div>
+
+  <h2>1. The PayPal activity</h2>
+  <p>On a tab named <code>Activity</code>, put <em>Date, Description, Type, Gross, Fee</em> in A1:E1. Download the activity for the month from PayPal (Activity, then Statements or Download) and copy those columns across. Money in is positive, money out is negative. Type the fee as a positive number; leave it blank when there is none. Allowed types: Sale, Refund, Fee, Purchase, Transfer to bank, Transfer from bank. Sample (a small design studio, December 2026):</p>
+  <table>
+    <tr><th>Date</th><th>Description</th><th>Type</th><th>Gross</th><th>Fee</th></tr>
+    <tr><td>2026-11-28</td><td>Order 0998</td><td>Sale</td><td>300.00</td><td>9.00</td></tr>
+    <tr><td>2026-12-02</td><td>Order 1001</td><td>Sale</td><td>450.00</td><td>13.54</td></tr>
+    <tr><td>2026-12-04</td><td>Order 1002</td><td>Sale</td><td>1,200.00</td><td>34.98</td></tr>
+    <tr><td>2026-12-07</td><td>Transfer to checking</td><td>Transfer to bank</td><td>-1,500.00</td><td></td></tr>
+    <tr><td>2026-12-10</td><td>Order 1003</td><td>Sale</td><td>320.00</td><td>9.80</td></tr>
+    <tr><td>2026-12-12</td><td>Partial refund, order 1001</td><td>Refund</td><td>-100.00</td><td></td></tr>
+    <tr><td>2026-12-15</td><td>Canva subscription</td><td>Purchase</td><td>-14.99</td><td></td></tr>
+    <tr><td>2026-12-18</td><td>Order 1004</td><td>Sale</td><td>875.00</td><td>25.65</td></tr>
+    <tr><td>2026-12-22</td><td>Transfer to checking</td><td>Transfer to bank</td><td>-1,000.00</td><td></td></tr>
+    <tr><td>2026-12-29</td><td>Order 1005</td><td>Sale</td><td>260.00</td><td>8.07</td></tr>
+  </table>
+  <p>The November row is outside the period and is ignored. F1 checks each row, G1 works out the net amount (gross minus fee), and H1 looks for every transfer on the <code>Bank</code> tab:</p>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,LAMBDA(a,b,c,d,e,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;,e=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(ISNA(MATCH(c,{&quot;Sale&quot;;&quot;Refund&quot;;&quot;Fee&quot;;&quot;Purchase&quot;;&quot;Transfer to bank&quot;;&quot;Transfer from bank&quot;},0)),&quot;Check type&quot;,IF(OR(NOT(ISNUMBER(d)),d=0),&quot;Check gross&quot;,IF(AND(e&lt;&gt;&quot;&quot;,OR(NOT(ISNUMBER(e)),e&lt;0)),&quot;Check fee&quot;,IF(OR(AND(OR(c=&quot;Sale&quot;,c=&quot;Transfer from bank&quot;),d&lt;0),AND(c&lt;&gt;&quot;Sale&quot;,c&lt;&gt;&quot;Transfer from bank&quot;,d&gt;0)),&quot;Check sign&quot;,&quot;OK&quot;))))))))}
+G1 ={&quot;Net&quot;;MAP(D2:D,E2:E,F2:F,LAMBDA(d,e,f,IF(f=&quot;OK&quot;,d-N(e),&quot;&quot;)))}
+H1 ={&quot;In bank?&quot;;MAP(A2:A,C2:C,D2:D,F2:F,LAMBDA(a,c,d,f,IF(OR(f&lt;&gt;&quot;OK&quot;,LEFT(c,8)&lt;&gt;&quot;Transfer&quot;),&quot;&quot;,IF(COUNTIFS(Bank!A2:A,&quot;&gt;=&quot;&amp;(a-2),Bank!A2:A,&quot;&lt;=&quot;&amp;(a+5),Bank!B2:B,-d)&gt;0,&quot;In bank&quot;,&quot;Not in bank yet&quot;))))}</pre>
+  <p>Sales and transfers from the bank must be positive; refunds, fees, purchases and transfers to the bank must be negative. A wrong sign reads <em>Check sign</em>.</p>
+
+  <h2>2. The bank side</h2>
+  <p>On a tab named <code>Bank</code>, put <em>Date, Amount, Description</em> in A1:C1 and copy only the PayPal lines from your bank statement (deposits positive, withdrawals negative). Sample: 8 Dec 2026, 1,500.00, PAYPAL TRANSFER and 24 Dec 2026, 1,000.00, PAYPAL TRANSFER. A transfer counts as <em>In bank</em> when the same amount shows up from 2 days before to 5 days after the PayPal date.</p>
+
+  <h2>3. The report</h2>
+  <p>On a tab named <code>Report</code>, put labels in A1:A14 (Period start, Period end, Opening PayPal balance, Closing balance per PayPal, Sales (gross), Refunds, Fees, Purchases, Transfers (net), Calculated closing, Difference, Transfers not in bank, Problem rows, Status). Type 1 Dec 2026 in B1, 31 Dec 2026 in B2, and the opening and closing balances from the PayPal statement in B3 (1,250.00) and B4 (1,647.97). Then:</p>
+  <pre>B5  Sales (gross):         =SUMIFS(Activity!D2:D,Activity!C2:C,&quot;Sale&quot;,Activity!F2:F,&quot;OK&quot;,Activity!A2:A,&quot;&gt;=&quot;&amp;B1,Activity!A2:A,&quot;&lt;=&quot;&amp;B2)
+B6  Refunds:               =SUMIFS(Activity!D2:D,Activity!C2:C,&quot;Refund&quot;,Activity!F2:F,&quot;OK&quot;,Activity!A2:A,&quot;&gt;=&quot;&amp;B1,Activity!A2:A,&quot;&lt;=&quot;&amp;B2)
+B7  Fees:                  =SUMIFS(Activity!D2:D,Activity!C2:C,&quot;Fee&quot;,Activity!F2:F,&quot;OK&quot;,Activity!A2:A,&quot;&gt;=&quot;&amp;B1,Activity!A2:A,&quot;&lt;=&quot;&amp;B2)-SUMIFS(Activity!E2:E,Activity!F2:F,&quot;OK&quot;,Activity!A2:A,&quot;&gt;=&quot;&amp;B1,Activity!A2:A,&quot;&lt;=&quot;&amp;B2)
+B8  Purchases:             =SUMIFS(Activity!D2:D,Activity!C2:C,&quot;Purchase&quot;,Activity!F2:F,&quot;OK&quot;,Activity!A2:A,&quot;&gt;=&quot;&amp;B1,Activity!A2:A,&quot;&lt;=&quot;&amp;B2)
+B9  Transfers (net):       =SUMIFS(Activity!D2:D,Activity!C2:C,&quot;Transfer*&quot;,Activity!F2:F,&quot;OK&quot;,Activity!A2:A,&quot;&gt;=&quot;&amp;B1,Activity!A2:A,&quot;&lt;=&quot;&amp;B2)
+B10 Calculated closing:    =B3+SUM(B5:B9)
+B11 Difference:            =ROUND(B4-B10,2)
+B12 Transfers not in bank: =COUNTIFS(Activity!H2:H,&quot;Not in bank yet&quot;,Activity!A2:A,&quot;&gt;=&quot;&amp;B1,Activity!A2:A,&quot;&lt;=&quot;&amp;B2)
+B13 Problem rows:          =SUMPRODUCT((Activity!F2:F&lt;&gt;&quot;&quot;)*(Activity!F2:F&lt;&gt;&quot;OK&quot;))
+B14 Status:                =IF(OR(NOT(ISNUMBER(B1)),NOT(ISNUMBER(B2))),&quot;Type the period start and end in B1 and B2&quot;,IF(B2&lt;B1,&quot;Period end is before period start&quot;,IF(OR(NOT(ISNUMBER(B3)),NOT(ISNUMBER(B4))),&quot;Type the opening and closing balances from the PayPal statement in B3 and B4&quot;,IF(B13&gt;0,&quot;Problem rows to fix: &quot;&amp;B13,IF(COUNTIFS(Activity!F2:F,&quot;OK&quot;,Activity!A2:A,&quot;&gt;=&quot;&amp;B1,Activity!A2:A,&quot;&lt;=&quot;&amp;B2)=0,&quot;No activity in this period&quot;,IF(B11&lt;&gt;0,&quot;Off by &quot;&amp;TEXT(B11,&quot;#,##0.00;-#,##0.00&quot;)&amp;&quot;: a transaction is missing, doubled or typed wrong&quot;,IF(B12&gt;0,&quot;Balances match, but &quot;&amp;B12&amp;&quot; transfer(s) not found in the bank yet&quot;,&quot;Reconciled: closing &quot;&amp;TEXT(B4,&quot;#,##0.00&quot;)&amp;&quot;. Book sales &quot;&amp;TEXT(B5,&quot;#,##0.00&quot;)&amp;&quot; gross and fees &quot;&amp;TEXT(-B7,&quot;#,##0.00&quot;)&amp;&quot; as an expense&quot;)))))))</pre>
+  <p>Rows that fail the check are left out of the totals. With the sample data:</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>Sales (gross)</td><td>3,105.00</td></tr>
+    <tr><td>Refunds</td><td>-100.00</td></tr>
+    <tr><td>Fees</td><td>-92.04</td></tr>
+    <tr><td>Purchases</td><td>-14.99</td></tr>
+    <tr><td>Transfers (net)</td><td>-2,500.00</td></tr>
+    <tr><td>Calculated closing</td><td>1,647.97</td></tr>
+    <tr><td>Difference</td><td>0.00</td></tr>
+    <tr><td>Transfers not in bank</td><td>0</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>Reconciled: closing 1,647.97. Book sales 3,105.00 gross and fees 92.04 as an expense</td></tr>
+  </table>
+  <p>For the books, record the 3,105.00 as sales and the 92.04 as fees (an expense), not 3,012.96 of net sales. The transfers are money moving to your checking account, not income or expenses.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add a sale typed as <em>sales</em>, a gross of <em>abc</em>, a fee of -3 and a refund typed as +50. They read <em>Check type</em>, <em>Check gross</em>, <em>Check fee</em> and <em>Check sign</em>. B13 counts 4 and B14 reads <em>Problem rows to fix: 4</em>.</li>
+    <li>Type order 1002 as 1,250.00 instead of 1,200.00: B11 is -50.00 and B14 reads <em>Off by -50.00: a transaction is missing, doubled or typed wrong</em>. A negative difference means the sheet adds up to more than the statement.</li>
+    <li>Paste order 1004 a second time (exports often overlap at the month boundary): B14 reads <em>Off by -849.35</em>, exactly the net amount of that sale.</li>
+    <li>Delete the 24 Dec deposit from the <code>Bank</code> tab: the 22 Dec transfer reads <em>Not in bank yet</em> and B14 reads <em>Balances match, but 1 transfer(s) not found in the bank yet</em>.</li>
+    <li>Set B2 before B1: <em>Period end is before period start</em>. Clear B4: <em>Type the opening and closing balances from the PayPal statement in B3 and B4</em>. Move the period to January 2027: <em>No activity in this period</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Off by the amount of one sale's fee.</strong> A fee was typed as part of the gross, or the gross was copied from the Net column. Use the Gross column from the export.</li>
+    <li><strong>Off by a refund.</strong> Partial refunds and chargebacks are easy to miss in the export. Search the PayPal activity for the exact difference.</li>
+    <li><strong>A transfer shows up twice in your books.</strong> Once from the PayPal side and once from the bank feed. It should be one transfer between the two accounts, not a sale or a deposit.</li>
+    <li><strong>Other currencies.</strong> If you hold a balance in more than one currency, reconcile each currency balance on its own sheet.</li>
+  </ul>
+  <p>Next steps: do the same for card payouts with <a href="stripe-payout-reconciliation-google-sheets.html">a Stripe payout reconciliation</a>, match money between your own accounts with <a href="match-transfers-between-accounts-google-sheets.html">transfer matching</a>, and finish the month with <a href="bank-reconciliation-google-sheets.html">a bank reconciliation</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="undeposited-funds-bank-deposit-matching-google-sheets.html">How to Match Undeposited Funds to Bank Deposits in Google Sheets</a></li><li><a href="clean-up-bank-csv-export-google-sheets.html">How to Clean Up a Bank CSV Export in Google Sheets</a></li><li><a href="customer-refunds-tracker-google-sheets.html">How to Track Customer Refunds in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="paypal-reconciliation-google-sheets.html">Guide: PayPal reconciliation</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
