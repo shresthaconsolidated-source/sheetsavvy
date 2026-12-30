@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Find Where a Running Balance Breaks in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Find the exact row where a bank export's running balance stops adding up in Google Sheets: expected balance = previous balance + amount, the difference on each row, and a likely cause (missing transaction, duplicate row, flipped sign). Row checks catch bad dates, amounts, balances, blank rows and wrong sort order. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/running-balance-break-finder-google-sheets.html" />
+  <meta property="og:title" content="How to Find Where a Running Balance Breaks in Google Sheets" />
+  <meta property="og:description" content="A bank export that is 52.00 off hides three separate problems: a missing 15.00 fee, a refund with the wrong sign and a duplicated row. A tested Google Sheets check finds each one." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to find where a running balance breaks in Google Sheets",
+  "description": "Paste a bank export with its running balance on a Bank tab, type the opening balance on a Report tab, and let formulas work out the expected balance on every row, the difference, the likely cause and a list of breaks.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Bank export", "text": "Bank tab Date/Description/Amount/Balance, oldest first, with an E1 MAP Check (Check date, Blank row above, Date before row above, Check amount, Check balance), F1 expected balance = previous row's balance + amount, G1 difference and H1 likely cause."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 opening balance; B2:B11 rows, money in, money out, calculated closing, bank closing balance, gap, breaks, sum of breaks, first break, problem rows; B12 status; A14 list of every break with row number and likely cause."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Why compare each row with the previous row's balance instead of a running total?", "acceptedAnswer": {"@type": "Answer", "text": "A running total carries one mistake into every row below it, so the whole sheet looks wrong. Comparing with the bank's own balance on the row above flags each break once, on the row where it happens."}},
+    {"@type": "Question", "name": "How do I tell a missing transaction from a duplicate?", "acceptedAnswer": {"@type": "Answer", "text": "If the bank balance did not move on a row (difference = minus the amount), the row is probably a duplicate. If the difference is minus twice the amount, the sign was flipped. Any other difference is usually a transaction missing between the two rows, or a mistyped amount."}},
+    {"@type": "Question", "name": "Should the sum of breaks equal the overall gap?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The differences on every row add up to the bank closing balance minus (opening balance + all amounts). If they do not, a row is being skipped by the checks."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to find where a running balance breaks in Google Sheets</h1>
+  <p class="muted">Updated 31 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> on every row, work out <strong>expected balance = the bank balance on the row above + this row's amount</strong> and subtract it from the balance the bank printed. Any row where the difference is not zero is a break. With the sample data (a café's December export that is 52.00 off) the check finds three: a 15.00 service fee missing from the export, a 48.00 refund with the wrong sign and a software charge listed twice.</p>
+  </div>
+
+  <h2>1. The bank export</h2>
+  <p>On a tab named <code>Bank</code>, paste the export with <em>Date, Description, Amount, Balance</em> in A1:D1, oldest first, money out as negative amounts. If your bank lists newest first, sort the range by date A to Z before you start. Sample (E:H are formulas):</p>
+  <table>
+    <tr><th>Row</th><th>Date</th><th>Description</th><th>Amount</th><th>Balance</th><th>Check (E)</th><th>Expected (F)</th><th>Difference (G)</th><th>Likely cause (H)</th></tr>
+    <tr><td>2</td><td>2 Dec 2026</td><td>Card sales deposit</td><td>1,240.50</td><td>6,240.50</td><td>OK</td><td>6,240.50</td><td>0.00</td><td></td></tr>
+    <tr><td>3</td><td>3 Dec 2026</td><td>Rent - Elm St</td><td>-2,100.00</td><td>4,140.50</td><td>OK</td><td>4,140.50</td><td>0.00</td><td></td></tr>
+    <tr><td>4</td><td>5 Dec 2026</td><td>Bean &amp; Co coffee supplier</td><td>-386.20</td><td>3,754.30</td><td>OK</td><td>3,754.30</td><td>0.00</td><td></td></tr>
+    <tr><td>5</td><td>8 Dec 2026</td><td>Card sales deposit</td><td>1,915.75</td><td>5,670.05</td><td>OK</td><td>5,670.05</td><td>0.00</td><td></td></tr>
+    <tr><td>6</td><td>10 Dec 2026</td><td>City Power &amp; Water</td><td>-212.40</td><td>5,442.65</td><td>OK</td><td>5,457.65</td><td>-15.00</td><td>Missing transaction(s) of -15.00 before this row, or a wrong amount</td></tr>
+    <tr><td>7</td><td>12 Dec 2026</td><td>Customer refund</td><td>48.00</td><td>5,394.65</td><td>OK</td><td>5,490.65</td><td>-96.00</td><td>Amount sign flipped?</td></tr>
+    <tr><td>8</td><td>15 Dec 2026</td><td>Card sales deposit</td><td>2,030.10</td><td>7,424.75</td><td>OK</td><td>7,424.75</td><td>0.00</td><td></td></tr>
+    <tr><td>9</td><td>16 Dec 2026</td><td>POS software</td><td>-59.00</td><td>7,365.75</td><td>OK</td><td>7,365.75</td><td>0.00</td><td></td></tr>
+    <tr><td>10</td><td>16 Dec 2026</td><td>POS software</td><td>-59.00</td><td>7,365.75</td><td>OK</td><td>7,306.75</td><td>59.00</td><td>Duplicate row? Balance did not move</td></tr>
+    <tr><td>11</td><td>19 Dec 2026</td><td>Payroll transfer</td><td>-1,850.00</td><td>5,515.75</td><td>OK</td><td>5,515.75</td><td>0.00</td><td></td></tr>
+    <tr><td>12</td><td>22 Dec 2026</td><td>Card sales deposit</td><td>1,402.30</td><td>6,918.05</td><td>OK</td><td>6,918.05</td><td>0.00</td><td></td></tr>
+    <tr><td>13</td><td>29 Dec 2026</td><td>Business insurance</td><td>-175.00</td><td>6,743.05</td><td>OK</td><td>6,743.05</td><td>0.00</td><td></td></tr>
+  </table>
+  <p>E1 checks each row, F1 adds the amount to the balance on the row above (row 2 uses the opening balance in Report!B1), G1 is the bank balance minus the expected balance, and H1 names the likely cause:</p>
+  <pre>E1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,SEQUENCE(ROWS(A2:A),1,2),LAMBDA(dt,ds,am,bl,r,IF(AND(dt=&quot;&quot;,ds=&quot;&quot;,am=&quot;&quot;,bl=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(dt)),&quot;Check date&quot;,IF(AND(r&gt;2,INDEX(A$1:A,r-1)=&quot;&quot;),&quot;Blank row above&quot;,IF(AND(r&gt;2,ISNUMBER(INDEX(A$1:A,r-1)),dt&lt;INDEX(A$1:A,r-1)),&quot;Date before row above (sort oldest first)&quot;,IF(NOT(ISNUMBER(am)),&quot;Check amount&quot;,IF(NOT(ISNUMBER(bl)),&quot;Check balance&quot;,&quot;OK&quot;))))))))}
+F1 ={&quot;Expected balance&quot;;MAP(C2:C,E2:E,SEQUENCE(ROWS(A2:A),1,2),LAMBDA(am,k,r,IF(k&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(IF(r=2,N(Report!$B$1),INDEX(D$1:D,r-1))+am,2))))}
+G1 ={&quot;Difference&quot;;MAP(D2:D,E2:E,F2:F,LAMBDA(bl,k,x,IF(k&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(bl-x,2))))}
+H1 ={&quot;Likely cause&quot;;MAP(C2:C,E2:E,G2:G,LAMBDA(am,k,d,IF(k&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(d=0,&quot;&quot;,IF(ROUND(d+2*am,2)=0,&quot;Amount sign flipped?&quot;,IF(ROUND(d+am,2)=0,&quot;Duplicate row? Balance did not move&quot;,&quot;Missing transaction(s) of &quot;&amp;TEXT(d,&quot;#,##0.00&quot;)&amp;&quot; before this row, or a wrong amount&quot;))))))}</pre>
+  <p>The rows are numbered with <code>SEQUENCE(ROWS(A2:A),1,2)</code> rather than <code>ROW(A2:A)</code>: inside MAP without ARRAYFORMULA, ROW returns a single number and every check reads #VALUE!.</p>
+
+  <h2>2. The report</h2>
+  <p>On a tab named <code>Report</code>, put the labels in A1:A12 and type the balance before the first row (from the previous statement) in B1: 5,000.00. Then:</p>
+  <pre>B2  Rows:                 =COUNTIF(Bank!E2:E,&quot;OK&quot;)
+B3  Money in:             =SUMIFS(Bank!C2:C,Bank!E2:E,&quot;OK&quot;,Bank!C2:C,&quot;&gt;0&quot;)
+B4  Money out:            =SUMIFS(Bank!C2:C,Bank!E2:E,&quot;OK&quot;,Bank!C2:C,&quot;&lt;0&quot;)
+B5  Calculated closing:   =IF(NOT(ISNUMBER(B1)),&quot;&quot;,ROUND(B1+B3+B4,2))
+B6  Bank closing balance: =IF(B2=0,&quot;&quot;,INDEX(FILTER(Bank!D2:D,Bank!E2:E=&quot;OK&quot;),B2))
+B7  Gap:                  =IF(OR(B5=&quot;&quot;,B6=&quot;&quot;),&quot;&quot;,ROUND(B6-B5,2))
+B8  Breaks:               =COUNTIFS(Bank!E2:E,&quot;OK&quot;,Bank!G2:G,&quot;&lt;&gt;0&quot;)
+B9  Sum of breaks:        =ROUND(SUMIFS(Bank!G2:G,Bank!E2:E,&quot;OK&quot;),2)
+B10 First break:          =IF(B8=0,&quot;None&quot;,LET(t,FILTER({Bank!A2:A,Bank!B2:B},Bank!E2:E=&quot;OK&quot;,Bank!G2:G&lt;&gt;0),TEXT(INDEX(t,1,1),&quot;d mmm yyyy&quot;)&amp;&quot; &quot;&amp;INDEX(t,1,2)))
+B11 Problem rows:         =SUMPRODUCT((Bank!E2:E&lt;&gt;&quot;&quot;)*(Bank!E2:E&lt;&gt;&quot;OK&quot;))
+B12 Status:               =IF(NOT(ISNUMBER(B1)),&quot;Type the opening balance in B1 (the balance before the first row)&quot;,IF(B11&gt;0,&quot;Problem rows to fix: &quot;&amp;B11,IF(B2=0,&quot;No transactions&quot;,IF(B8=0,&quot;Balances tie: every row = previous balance + amount. Closing balance &quot;&amp;TEXT(B6,&quot;#,##0.00&quot;),B8&amp;&quot; break(s) totalling &quot;&amp;TEXT(B9,&quot;#,##0.00&quot;)&amp;&quot;. Start with &quot;&amp;B10))))
+
+A14 =IF(OR(NOT(ISNUMBER(B1)),B11&gt;0),&quot;Fix the status line (B12) first&quot;,IF(B8=0,&quot;No breaks&quot;,VSTACK({&quot;Row&quot;,&quot;Date&quot;,&quot;Description&quot;,&quot;Amount&quot;,&quot;Bank balance&quot;,&quot;Expected&quot;,&quot;Difference&quot;,&quot;Likely cause&quot;},FILTER({ROW(Bank!A2:A),TEXT(Bank!A2:A,&quot;d mmm yyyy&quot;),Bank!B2:B,Bank!C2:C,Bank!D2:D,Bank!F2:F,Bank!G2:G,Bank!H2:H},Bank!E2:E=&quot;OK&quot;,Bank!G2:G&lt;&gt;0))))</pre>
+  <p>With the sample data:</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>Opening balance</td><td>5,000.00</td></tr>
+    <tr><td>Rows</td><td>12</td></tr>
+    <tr><td>Money in</td><td>6,636.65</td></tr>
+    <tr><td>Money out</td><td>-4,841.60</td></tr>
+    <tr><td>Calculated closing</td><td>6,795.05</td></tr>
+    <tr><td>Bank closing balance</td><td>6,743.05</td></tr>
+    <tr><td>Gap</td><td>-52.00</td></tr>
+    <tr><td>Breaks</td><td>3</td></tr>
+    <tr><td>Sum of breaks</td><td>-52.00</td></tr>
+    <tr><td>First break</td><td>10 Dec 2026 City Power &amp; Water</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>3 break(s) totalling -52.00. Start with 10 Dec 2026 City Power &amp; Water</td></tr>
+  </table>
+  <p>A14 lists the three breaks with their row numbers. Read them top down:</p>
+  <ul>
+    <li><strong>Row 6, -15.00:</strong> the balance dropped 15.00 more than the utilities payment. The December service fee is missing from the export; add it on 9 Dec.</li>
+    <li><strong>Row 7, -96.00:</strong> exactly twice the 48.00 refund. The refund was paid out, so the amount should be -48.00.</li>
+    <li><strong>Row 10, 59.00:</strong> the bank balance did not move, so the second POS software row is a copy. Delete it.</li>
+  </ul>
+  <p>Make the three fixes and the status reads <em>Balances tie: every row = previous balance + amount. Closing balance 6,743.05</em>; the gap is 0 and the calculated closing matches the bank.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with the date <em>soon</em>, the amount <em>ten</em>, no balance, and a 1 Dec row below 29 Dec. They read <em>Check date</em>, <em>Check amount</em>, <em>Check balance</em> and <em>Date before row above (sort oldest first)</em>. B11 counts 4, B12 reads <em>Problem rows to fix: 4</em> and the list waits.</li>
+    <li>Leave an empty row in the middle of the export: the row under it reads <em>Blank row above</em>, so a gap can't silently reset the comparison.</li>
+    <li>Type 4,990 as the opening balance: row 2 shows a 10.00 break and the gap grows to -42.00, which tells you the opening balance itself is wrong. A blank B1 asks for the opening balance.</li>
+    <li>The sum of breaks (B9) always equals the gap (B7). Clear the export: <em>No transactions</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Several transactions on the same day.</strong> Some banks print the balance only once a day or sort same-day items differently from the order they posted. If a break is followed by an equal and opposite break on the same date, swap the two rows.</li>
+    <li><strong>Pending items.</strong> Exports taken mid-day can include pending card charges with no balance yet. Leave them out until they post.</li>
+    <li><strong>Two exports glued together.</strong> Where one download ends and the next begins, the last rows are often repeated. They show up here as duplicate rows; use <a href="find-duplicate-transactions-google-sheets.html">the duplicate transaction check</a> to clear them in bulk.</li>
+  </ul>
+  <p>Next steps: once the export ties, <a href="bank-reconciliation-google-sheets.html">reconcile it to your books</a>, and tidy the columns first with <a href="clean-up-bank-csv-export-google-sheets.html">the bank CSV clean-up guide</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="bank-reconciliation-google-sheets.html">How to Do a Monthly Bank Reconciliation in Google Sheets</a></li><li><a href="find-duplicate-transactions-google-sheets.html">How to Find Duplicate Transactions in Google Sheets</a></li><li><a href="clean-up-bank-csv-export-google-sheets.html">How to Clean Up a Bank CSV Export in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="running-balance-break-finder-google-sheets.html">Guide: running balance breaks</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
