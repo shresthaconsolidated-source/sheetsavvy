@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Calculate the Cash Conversion Cycle in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Calculate DSO, DIO, DPO and the cash conversion cycle in Google Sheets from one row per month: revenue, COGS and month-end receivables, inventory and payables. Monthly trend, any period, cash tied up and checks for bad rows and missing months. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/cash-conversion-cycle-google-sheets.html" />
+  <meta property="og:title" content="How to Calculate the Cash Conversion Cycle in Google Sheets" />
+  <meta property="og:description" content="DSO 24.4 + DIO 25.2 - DPO 18.0 = a 31.6-day cash cycle, about 31,737 of cash tied up. One row per month, formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "HowTo",
+ "name": "How to calculate the cash conversion cycle in Google Sheets",
+ "description": "Keep one row per month with revenue, cost of goods sold and month-end receivables, inventory and payables, check every row, then work out DSO, DIO, DPO and the cash conversion cycle for each month and for any period, plus the cash tied up in the cycle.",
+ "tool": [
+  {
+   "@type": "HowToTool",
+   "name": "Google Sheets"
+  }
+ ],
+ "step": [
+  {
+   "@type": "HowToStep",
+   "name": "Months",
+   "text": "Months tab Month/Revenue/COGS/AR end/Inventory end/AP end with a G1 MAP Check (month, revenue/COGS, balances, duplicate month)."
+  },
+  {
+   "@type": "HowToStep",
+   "name": "Monthly cycle",
+   "text": "H1:L1 MAP formulas give days in the month, DSO = AR / revenue x days, DIO = inventory / COGS x days, DPO = AP / COGS x days and cash cycle = DSO + DIO - DPO."
+  },
+  {
+   "@type": "HowToStep",
+   "name": "Period report",
+   "text": "Report B1:B2 first and last month; B4:B16 revenue, COGS, days, months found, average balances, DSO, DIO, DPO, cash cycle, cost per day and cash tied up; B17 problems; B18 status with the biggest lever."
+  }
+ ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "What is a good cash conversion cycle?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Shorter is better, and the trend matters more than one number. A product business with 30 to 60 days is common. Zero or below means vendors are funding your stock and receivables. Compare the number with your own past months rather than with another industry."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Can a service business use the cash conversion cycle?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Only partly. With no inventory and no cost of goods sold, DIO and DPO have nothing to divide by, so the useful number is DSO: how many days of sales are waiting to be collected. The sheet says so in the status line when COGS is zero."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Why use average balances for the period?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "A single month-end balance can be high or low by chance, for example a large invoice sent on the last day. Averaging the month-end balances of the months in the period smooths that out, so a three-month or six-month cycle is steadier than any one month."
+   }
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to calculate the cash conversion cycle in Google Sheets</h1>
+  <p class="muted">Updated 30 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> cash conversion cycle = DSO + DIO − DPO. DSO is how long customers take to pay (receivables ÷ revenue × days), DIO is how long stock sits (inventory ÷ cost of goods sold × days), and DPO is how long you take to pay vendors (payables ÷ cost of goods sold × days). Keep one row per month with revenue, COGS and the three month-end balances. For October to December in the example: 24.4 + 25.2 − 18.0 = 31.6 days, which ties up about 31,737 of cash.</p>
+  </div>
+
+  <h2>1. The Months tab</h2>
+  <p>On a tab named <code>Months</code>, put <em>Month, Revenue, COGS, AR end, Inventory end, AP end</em> in A1:F1. One row per month: the month's revenue and cost of goods sold from the profit and loss statement, and the closing accounts receivable, inventory and accounts payable from the balance sheet. Any date inside the month works in column A. Sample (a small coffee roaster selling wholesale):</p>
+  <table>
+    <tr><th>Month</th><th>Revenue</th><th>COGS</th><th>AR end</th><th>Inventory end</th><th>AP end</th></tr>
+    <tr><td>2026-07-01</td><td>42,000</td><td>25,200</td><td>31,500</td><td>22,000</td><td>14,000</td></tr>
+    <tr><td>2026-08-01</td><td>45,000</td><td>27,000</td><td>34,000</td><td>23,500</td><td>15,200</td></tr>
+    <tr><td>2026-09-01</td><td>43,500</td><td>26,100</td><td>33,800</td><td>24,800</td><td>14,600</td></tr>
+    <tr><td>2026-10-01</td><td>48,000</td><td>28,800</td><td>37,500</td><td>26,000</td><td>16,900</td></tr>
+    <tr><td>2026-11-01</td><td>51,000</td><td>30,600</td><td>40,200</td><td>25,200</td><td>17,500</td></tr>
+    <tr><td>2026-12-01</td><td>55,000</td><td>33,000</td><td>44,800</td><td>24,600</td><td>19,800</td></tr>
+  </table>
+  <p>G1 checks every row, so a month typed as text, a negative balance or the same month entered twice is flagged instead of counted:</p>
+  <pre>G1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,F2:F,LAMBDA(mo,rv,cg,arb,inv,apb,IF(AND(mo=&quot;&quot;,rv=&quot;&quot;,cg=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(mo)),&quot;Check month&quot;,IF(OR(NOT(ISNUMBER(rv)),NOT(ISNUMBER(cg))),&quot;Check revenue/COGS&quot;,IF(OR(rv&lt;0,cg&lt;0),&quot;Check revenue/COGS&quot;,IF(OR(NOT(ISNUMBER(arb)),NOT(ISNUMBER(inv)),NOT(ISNUMBER(apb))),&quot;Check balances&quot;,IF(OR(arb&lt;0,inv&lt;0,apb&lt;0),&quot;Check balances&quot;,IF(SUMPRODUCT(--(IFERROR(EOMONTH(A2:A,0),0)=EOMONTH(mo,0)))&gt;1,&quot;Duplicate month&quot;,&quot;OK&quot;)))))))))}</pre>
+
+  <h2>2. The cycle for each month</h2>
+  <p>Five more formulas on the Months tab work out each month's numbers from its own row. Only rows that read <em>OK</em> get a result:</p>
+  <pre>H1 ={&quot;Days&quot;;MAP(A2:A,G2:G,LAMBDA(mo,ok,IF(ok&lt;&gt;&quot;OK&quot;,&quot;&quot;,DAY(EOMONTH(mo,0)))))}
+I1 ={&quot;DSO&quot;;MAP(B2:B,D2:D,G2:G,H2:H,LAMBDA(rv,arb,ok,dd,IF(ok&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(rv=0,&quot;&quot;,ROUND(arb/rv*dd,1)))))}
+J1 ={&quot;DIO&quot;;MAP(C2:C,E2:E,G2:G,H2:H,LAMBDA(cg,inv,ok,dd,IF(ok&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(cg=0,&quot;&quot;,ROUND(inv/cg*dd,1)))))}
+K1 ={&quot;DPO&quot;;MAP(C2:C,F2:F,G2:G,H2:H,LAMBDA(cg,apb,ok,dd,IF(ok&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(cg=0,&quot;&quot;,ROUND(apb/cg*dd,1)))))}
+L1 ={&quot;Cash cycle&quot;;MAP(I2:I,J2:J,K2:K,LAMBDA(so,io,po,IF(OR(so=&quot;&quot;,io=&quot;&quot;,po=&quot;&quot;),&quot;&quot;,ROUND(so+io-po,1))))}</pre>
+  <table>
+    <tr><th>Month</th><th>DSO</th><th>DIO</th><th>DPO</th><th>Cash cycle</th></tr>
+    <tr><td>Jul</td><td>23.3</td><td>27.1</td><td>17.2</td><td>33.2</td></tr>
+    <tr><td>Aug</td><td>23.4</td><td>27.0</td><td>17.5</td><td>32.9</td></tr>
+    <tr><td>Sep</td><td>23.3</td><td>28.5</td><td>16.8</td><td>35.0</td></tr>
+    <tr><td>Oct</td><td>24.2</td><td>28.0</td><td>18.2</td><td>34.0</td></tr>
+    <tr><td>Nov</td><td>23.6</td><td>24.7</td><td>17.2</td><td>31.1</td></tr>
+    <tr><td>Dec</td><td>25.3</td><td>23.1</td><td>18.6</td><td>29.8</td></tr>
+  </table>
+  <p>The cycle fell from 35 days in September to under 30 in December, mostly because inventory stayed flat while sales grew. DSO crept up by two days over the same months, which is worth watching.</p>
+
+  <h2>3. The cycle for any period</h2>
+  <p>On a tab named <code>Report</code>, put <em>First month</em> in A1 with 2026-10-01 in B1, and <em>Last month</em> in A2 with 2026-12-01 in B2. Labels in A4:A18, formulas in B4:B18:</p>
+  <pre>B4  Revenue:       =IF(ISNUMBER(B1)*ISNUMBER(B2)*(EOMONTH(B2,0)&gt;=EOMONTH(B1,0))=0,&quot;&quot;,SUMIFS(Months!B2:B,Months!G2:G,&quot;OK&quot;,Months!A2:A,&quot;&gt;=&quot;&amp;EOMONTH(B1,-1)+1,Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B2,0)))
+B5  COGS:          =IF(ISNUMBER(B1)*ISNUMBER(B2)*(EOMONTH(B2,0)&gt;=EOMONTH(B1,0))=0,&quot;&quot;,SUMIFS(Months!C2:C,Months!G2:G,&quot;OK&quot;,Months!A2:A,&quot;&gt;=&quot;&amp;EOMONTH(B1,-1)+1,Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B2,0)))
+B6  Days:          =IF(ISNUMBER(B1)*ISNUMBER(B2)*(EOMONTH(B2,0)&gt;=EOMONTH(B1,0))=0,&quot;&quot;,EOMONTH(B2,0)-EOMONTH(B1,-1))
+B7  Months found:  =IF(ISNUMBER(B1)*ISNUMBER(B2)*(EOMONTH(B2,0)&gt;=EOMONTH(B1,0))=0,&quot;&quot;,COUNTIFS(Months!G2:G,&quot;OK&quot;,Months!A2:A,&quot;&gt;=&quot;&amp;EOMONTH(B1,-1)+1,Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B2,0)))
+B8  Avg AR:        =IF(ISNUMBER(B1)*ISNUMBER(B2)*(EOMONTH(B2,0)&gt;=EOMONTH(B1,0))=0,&quot;&quot;,IF(COUNTIFS(Months!G2:G,&quot;OK&quot;,Months!A2:A,&quot;&gt;=&quot;&amp;EOMONTH(B1,-1)+1,Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B2,0))=0,&quot;&quot;,ROUND(AVERAGEIFS(Months!D2:D,Months!G2:G,&quot;OK&quot;,Months!A2:A,&quot;&gt;=&quot;&amp;EOMONTH(B1,-1)+1,Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B2,0)),2)))
+B9  Avg inventory: =IF(ISNUMBER(B1)*ISNUMBER(B2)*(EOMONTH(B2,0)&gt;=EOMONTH(B1,0))=0,&quot;&quot;,IF(COUNTIFS(Months!G2:G,&quot;OK&quot;,Months!A2:A,&quot;&gt;=&quot;&amp;EOMONTH(B1,-1)+1,Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B2,0))=0,&quot;&quot;,ROUND(AVERAGEIFS(Months!E2:E,Months!G2:G,&quot;OK&quot;,Months!A2:A,&quot;&gt;=&quot;&amp;EOMONTH(B1,-1)+1,Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B2,0)),2)))
+B10 Avg AP:        =IF(ISNUMBER(B1)*ISNUMBER(B2)*(EOMONTH(B2,0)&gt;=EOMONTH(B1,0))=0,&quot;&quot;,IF(COUNTIFS(Months!G2:G,&quot;OK&quot;,Months!A2:A,&quot;&gt;=&quot;&amp;EOMONTH(B1,-1)+1,Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B2,0))=0,&quot;&quot;,ROUND(AVERAGEIFS(Months!F2:F,Months!G2:G,&quot;OK&quot;,Months!A2:A,&quot;&gt;=&quot;&amp;EOMONTH(B1,-1)+1,Months!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B2,0)),2)))
+B11 DSO:           =IF(OR(B8=&quot;&quot;,B4=&quot;&quot;),&quot;&quot;,IF(B4&lt;=0,&quot;&quot;,ROUND(B8/B4*B6,1)))
+B12 DIO:           =IF(OR(B9=&quot;&quot;,B5=&quot;&quot;),&quot;&quot;,IF(B5&lt;=0,&quot;&quot;,ROUND(B9/B5*B6,1)))
+B13 DPO:           =IF(OR(B10=&quot;&quot;,B5=&quot;&quot;),&quot;&quot;,IF(B5&lt;=0,&quot;&quot;,ROUND(B10/B5*B6,1)))
+B14 Cash cycle:    =IF(OR(B11=&quot;&quot;,B12=&quot;&quot;,B13=&quot;&quot;),&quot;&quot;,ROUND(B11+B12-B13,1))
+B15 Cost per day:  =IF(OR(B5=&quot;&quot;,B6=&quot;&quot;),&quot;&quot;,IF(B5&lt;=0,&quot;&quot;,ROUND(B5/B6,2)))
+B16 Cash tied up:  =IF(OR(B14=&quot;&quot;,B15=&quot;&quot;),&quot;&quot;,ROUND(MAX(B14,0)*B15,0))
+B17 Problems:      =SUMPRODUCT((Months!G2:G&lt;&gt;&quot;&quot;)*(Months!G2:G&lt;&gt;&quot;OK&quot;))
+B18 Status:        =IF(NOT(ISNUMBER(B1)),&quot;Type the first month in B1&quot;,IF(NOT(ISNUMBER(B2)),&quot;Type the last month in B2&quot;,IF(EOMONTH(B2,0)&lt;EOMONTH(B1,0),&quot;The last month (B2) is before the first month (B1)&quot;,IF(COUNTA(Months!A2:A)=0,&quot;Add months on the Months tab&quot;,IF(B17&gt;0,&quot;Fix &quot;&amp;B17&amp;&quot; problem row(s) on the Months tab&quot;,IF(B7&lt;((YEAR(B2)-YEAR(B1))*12+MONTH(B2)-MONTH(B1)+1),&quot;Missing &quot;&amp;(((YEAR(B2)-YEAR(B1))*12+MONTH(B2)-MONTH(B1)+1)-B7)&amp;&quot; month(s) in the period&quot;,IF(B4&lt;=0,&quot;No revenue in the period&quot;,IF(B5&lt;=0,&quot;No COGS in the period: DSO &quot;&amp;B11&amp;&quot; days (DIO and DPO need cost of goods sold)&quot;,IF(B14&lt;=0,&quot;Cash cycle &quot;&amp;B14&amp;&quot; days: vendors fund your stock and receivables&quot;,&quot;Cash cycle &quot;&amp;B14&amp;&quot; days, about &quot;&amp;TEXT(B16,&quot;#,##0&quot;)&amp;&quot; of cash tied up; biggest lever: &quot;&amp;IF(B11&gt;=B12,&quot;collect faster (DSO &quot;&amp;B11&amp;&quot; days)&quot;,&quot;carry less stock (DIO &quot;&amp;B12&amp;&quot; days)&quot;))))))))))</pre>
+  <p>The period uses the total revenue and COGS of the months in it, the average of their month-end balances, and the real number of days (92 for October to December). B7 counts the months found so the status line can warn when one is missing: a gap would make the averages wrong without any error showing.</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>Revenue / COGS</td><td>154,000 / 92,400</td></tr>
+    <tr><td>Avg AR / inventory / AP</td><td>40,833.33 / 25,266.67 / 18,066.67</td></tr>
+    <tr><td>DSO / DIO / DPO</td><td>24.4 / 25.2 / 18.0 days</td></tr>
+    <tr><td>Cash cycle</td><td>31.6 days</td></tr>
+    <tr><td>Cost per day / cash tied up</td><td>1,004.35 / 31,737</td></tr>
+    <tr><td>Status</td><td>Cash cycle 31.6 days, about 31,737 of cash tied up; biggest lever: carry less stock (DIO 25.2 days)</td></tr>
+  </table>
+  <p>Cash tied up is the cycle times one day of cost: the money the business has paid out for goods and not yet collected back from customers. Every day cut from the cycle frees about 1,004 here.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add a month typed as <em>13/2026</em>, revenue of <em>abc</em>, COGS of −5, a blank AR balance, inventory of −2, and a second December row dated 2026-12-15: they read <em>Check month</em>, <em>Check revenue/COGS</em> (twice), <em>Check balances</em> (twice) and <em>Duplicate month</em> on both December rows, and B18 reads <em>Fix 7 problem row(s) on the Months tab</em>.</li>
+    <li>Delete the November row: B18 reads <em>Missing 1 month(s) in the period</em>.</li>
+    <li>Type 2026-07-01 in B1 for six months: 184 days, cycle 32.5 days, about 30,151 tied up.</li>
+    <li>December only, with AP of 60,000: DPO 56.4, cycle −8 days, and B18 reads <em>vendors fund your stock and receivables</em>.</li>
+    <li>Set COGS and inventory to 0 (a service business): DIO, DPO and the cycle stay blank and B18 reads <em>No COGS in the period: DSO 24.4 days</em>.</li>
+    <li>Clear B1: <em>Type the first month in B1</em>. Put December in B1 and October in B2: <em>The last month (B2) is before the first month (B1)</em>. Clear the Months tab: <em>Add months on the Months tab</em>.</li>
+  </ul>
+
+  <h2>Reading the cycle</h2>
+  <ul>
+    <li><strong>DSO is the biggest part:</strong> customers are slow. Invoice the day the work ships and chase on the due date; see <a href="days-sales-outstanding-dso-google-sheets.html">DSO by customer</a>.</li>
+    <li><strong>DIO is the biggest part:</strong> stock sits too long. Order smaller amounts more often and clear slow lines.</li>
+    <li><strong>DPO well above your vendors' terms:</strong> the cycle looks good because bills are late. That costs goodwill; check with <a href="days-payable-outstanding-dpo-google-sheets.html">DPO and past-due bills</a>.</li>
+    <li><strong>Growing sales with a long cycle:</strong> more sales need more cash up front, which is why fast-growing businesses can run short of cash while profitable.</li>
+  </ul>
+  <p>The numbers are only as good as the month-end balances. If receivables, inventory or payables are not reconciled each month, the cycle moves for reasons that have nothing to do with the business.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="days-sales-outstanding-dso-google-sheets.html">How to Calculate Days Sales Outstanding (DSO) in Google Sheets</a></li><li><a href="days-payable-outstanding-dpo-google-sheets.html">How to Calculate Days Payable Outstanding (DPO) in Google Sheets</a></li><li><a href="working-capital-current-ratio-quick-ratio-google-sheets.html">How to Calculate Working Capital, Current Ratio and Quick Ratio in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="cash-conversion-cycle-google-sheets.html">Guide: cash conversion cycle</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
