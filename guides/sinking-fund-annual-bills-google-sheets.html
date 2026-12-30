@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Set Aside Money Each Month for Annual and Quarterly Bills in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Build a sinking fund in Google Sheets for insurance, software renewals, leases and other annual or quarterly bills: how much to set aside this month, the steady monthly rate, what is still needed and the next bill due. Row checks catch bad amounts, passed due dates and duplicates. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/sinking-fund-annual-bills-google-sheets.html" />
+  <meta property="og:title" content="How to Set Aside Money Each Month for Annual and Quarterly Bills in Google Sheets" />
+  <meta property="og:description" content="Six annual and quarterly bills, 8,160 a year: set aside 743.33 this month to catch up, then a steady 680 a month. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to set aside money each month for annual and quarterly bills in Google Sheets",
+  "description": "List each irregular bill with its amount, months between payments, next due date and the amount already saved on a Bills tab, check each row, then let a Report tab work out the monthly set-aside, what is still needed, the next bill due and whether the reserve account matches.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Bills", "text": "Bills tab Bill/Amount/Months between/Next due/Saved so far with an F1 MAP Check (Check bill, Duplicate bill, Check amount, Check months between, Check next due, Due date passed, Check saved) and G1:J1 months left, still needed, set aside this month and steady monthly."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 as-of date and B2 reserve account balance; B4:B12 bills checked, yearly cost, steady monthly set-aside, set aside this month, saved so far, still needed, next bill due, due in the next 60 days, reserve account vs saved; B13 problem rows; B14 status."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What is a sinking fund for a business?", "acceptedAnswer": {"@type": "Answer", "text": "Money set aside every month for bills that arrive once a quarter or once a year, such as insurance, software renewals or association dues, so the bill is already covered when it lands instead of draining one month's cash."}},
+    {"@type": "Question", "name": "How much should I set aside each month?", "acceptedAnswer": {"@type": "Answer", "text": "Once you are caught up, the bill amount divided by the months between payments (2,400 a year of insurance is 200 a month). If you start late, divide what is still needed by the months left before the due date, which is higher until the next payment, then drops back to the steady rate."}},
+    {"@type": "Question", "name": "Should the money sit in a separate account?", "acceptedAnswer": {"@type": "Answer", "text": "It helps. A separate savings account keeps the reserve out of day-to-day spending, and comparing its balance with the total the sheet says is saved shows when money was moved in or out without being recorded."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to set aside money each month for annual and quarterly bills in Google Sheets</h1>
+  <p class="muted">Updated 30 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list each irregular bill on a <code>Bills</code> tab with its amount, months between payments, next due date and the amount already saved. For each bill, <strong>set aside this month = (amount − saved) ÷ months left before it is due</strong>, and the <strong>steady rate = amount ÷ months between payments</strong>. With the sample data (six bills, 8,160 a year): set aside 743.33 this month to catch up, then 680 a month.</p>
+  </div>
+
+  <h2>1. The bills</h2>
+  <p>On a tab named <code>Bills</code>, put <em>Bill, Amount, Months between, Next due, Saved so far</em> in A1:E1. Months between is 3 for a quarterly bill, 12 for an annual one. Saved so far is what you have already put aside for that bill (leave it blank for nothing). Sample (a small design studio, as of 31 December 2026):</p>
+  <table>
+    <tr><th>Bill</th><th>Amount</th><th>Every</th><th>Next due</th><th>Saved</th><th>Check (F)</th><th>Months left (G)</th><th>Still needed (H)</th><th>This month (I)</th><th>Steady (J)</th></tr>
+    <tr><td>Equipment lease (quarterly)</td><td>900</td><td>3</td><td>10 Jan 2027</td><td>600</td><td>OK</td><td>1</td><td>300</td><td>300</td><td>300</td></tr>
+    <tr><td>Accounting software (annual)</td><td>600</td><td>12</td><td>1 Feb 2027</td><td>450</td><td>OK</td><td>2</td><td>150</td><td>75</td><td>50</td></tr>
+    <tr><td>Business insurance</td><td>2,400</td><td>12</td><td>15 Mar 2027</td><td>1,700</td><td>OK</td><td>3</td><td>700</td><td>233.33</td><td>200</td></tr>
+    <tr><td>Design software licence</td><td>720</td><td>12</td><td>1 Apr 2027</td><td>480</td><td>OK</td><td>4</td><td>240</td><td>60</td><td>60</td></tr>
+    <tr><td>Domain and hosting</td><td>360</td><td>12</td><td>1 Jun 2027</td><td>150</td><td>OK</td><td>6</td><td>210</td><td>35</td><td>30</td></tr>
+    <tr><td>Trade association dues</td><td>480</td><td>12</td><td>1 Sep 2027</td><td>120</td><td>OK</td><td>9</td><td>360</td><td>40</td><td>40</td></tr>
+  </table>
+  <p>F1 checks each row, and G1:J1 do the per-bill maths:</p>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,LAMBDA(bill,amt,every,due,saved,IF(AND(bill=&quot;&quot;,amt=&quot;&quot;,every=&quot;&quot;,due=&quot;&quot;,saved=&quot;&quot;),&quot;&quot;,IF(TRIM(bill)=&quot;&quot;,&quot;Check bill&quot;,IF(SUMPRODUCT(--(TRIM(A$2:A)=TRIM(bill)))&gt;1,&quot;Duplicate bill&quot;,IF(OR(NOT(ISNUMBER(amt)),amt&lt;=0),&quot;Check amount&quot;,IF(OR(NOT(ISNUMBER(every)),every&lt;1,every&gt;60,every&lt;&gt;INT(every)),&quot;Check months between&quot;,IF(NOT(ISNUMBER(due)),&quot;Check next due&quot;,IF(AND(ISNUMBER(Report!$B$1),due&lt;=Report!$B$1),&quot;Due date passed: move to next due&quot;,IF(AND(saved&lt;&gt;&quot;&quot;,OR(NOT(ISNUMBER(saved)),saved&lt;0)),&quot;Check saved&quot;,&quot;OK&quot;))))))))))}
+G1 ={&quot;Months left&quot;;MAP(D2:D,F2:F,LAMBDA(due,chk,IF(OR(chk&lt;&gt;&quot;OK&quot;,NOT(ISNUMBER(Report!$B$1))),&quot;&quot;,MAX(1,(YEAR(due)-YEAR(Report!$B$1))*12+MONTH(due)-MONTH(Report!$B$1)))))}
+H1 ={&quot;Still needed&quot;;MAP(B2:B,E2:E,F2:F,LAMBDA(amt,saved,chk,IF(chk&lt;&gt;&quot;OK&quot;,&quot;&quot;,MAX(0,amt-N(saved)))))}
+I1 ={&quot;Set aside this month&quot;;MAP(G2:G,H2:H,LAMBDA(months,needed,IF(NOT(ISNUMBER(months)),&quot;&quot;,ROUND(needed/months,2))))}
+J1 ={&quot;Steady monthly&quot;;MAP(B2:B,C2:C,F2:F,LAMBDA(amt,every,chk,IF(chk&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(amt/every,2))))}</pre>
+  <p>Months left counts this month as a set-aside month, so a bill due later in January gets one more payment (December's) before it lands. A due date on or before the as-of date reads <em>Due date passed: move to next due</em>: once a bill is paid, change Next due to the following date and reset Saved so far. Rows that fail are left out of every total.</p>
+
+  <h2>2. The report</h2>
+  <p>On a tab named <code>Report</code>, put the labels in A1:A14 (leave A3 empty). Type today's date in B1 and, if you keep the reserve in its own account, that account's balance in B2. Then:</p>
+  <pre>B4  Bills checked:                   =COUNTIF(Bills!F2:F,&quot;OK&quot;)
+B5  Yearly cost of these bills:      =SUMPRODUCT(IFERROR((Bills!F2:F=&quot;OK&quot;)*Bills!B2:B*12/Bills!C2:C,0))
+B6  Steady monthly set-aside:        =B5/12
+B7  Set aside this month:            =SUM(Bills!I2:I)
+B8  Saved so far:                    =SUMPRODUCT(IFERROR((Bills!F2:F=&quot;OK&quot;)*N(+Bills!E2:E),0))
+B9  Still needed:                    =SUM(Bills!H2:H)
+B10 Next bill due:                   =IFERROR(LET(t,SORT(FILTER({Bills!A2:A,Bills!D2:D,Bills!H2:H},Bills!F2:F=&quot;OK&quot;),2,TRUE),INDEX(t,1,1)&amp;&quot; on &quot;&amp;TEXT(INDEX(t,1,2),&quot;d mmm yyyy&quot;)&amp;IF(INDEX(t,1,3)&gt;0,&quot;, still &quot;&amp;TEXT(INDEX(t,1,3),&quot;#,##0.00&quot;)&amp;&quot; short&quot;,&quot;, fully saved&quot;)),&quot;&quot;)
+B11 Due in the next 60 days:         =IF(NOT(ISNUMBER(B1)),&quot;&quot;,SUMIFS(Bills!B2:B,Bills!F2:F,&quot;OK&quot;,Bills!D2:D,&quot;&lt;=&quot;&amp;B1+60))
+B12 Reserve account vs saved:        =IF(OR(NOT(ISNUMBER(B2)),B4=0),&quot;&quot;,B2-B8)
+B13 Problem rows:                    =SUMPRODUCT((Bills!F2:F&lt;&gt;&quot;&quot;)*(Bills!F2:F&lt;&gt;&quot;OK&quot;))
+B14 Status:                          =IF(NOT(ISNUMBER(B1)),&quot;Type today&#x27;s date in B1&quot;,IF(B13&gt;0,&quot;Problem rows to fix: &quot;&amp;B13,IF(B4=0,&quot;No bills yet&quot;,IF(AND(ISNUMBER(B12),B12&lt;0),&quot;Reserve account is &quot;&amp;TEXT(-B12,&quot;#,##0.00&quot;)&amp;&quot; short of what the bills say is saved. Move it in, then set aside &quot;&amp;TEXT(B7,&quot;#,##0.00&quot;)&amp;&quot; this month&quot;,IF(B9=0,&quot;Every bill fully saved. Keep setting aside &quot;&amp;TEXT(B6,&quot;#,##0.00&quot;)&amp;&quot; a month&quot;,IF(B7&gt;B6+0.005,&quot;Catching up: set aside &quot;&amp;TEXT(B7,&quot;#,##0.00&quot;)&amp;&quot; this month (steady rate &quot;&amp;TEXT(B6,&quot;#,##0.00&quot;)&amp;&quot;)&quot;,&quot;On track: set aside &quot;&amp;TEXT(B7,&quot;#,##0.00&quot;)&amp;&quot; this month&quot;))))))</pre>
+  <p>Format B5:B9, B11 and B12 as currency. With the sample data:</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>Bills checked</td><td>6</td></tr>
+    <tr><td>Yearly cost of these bills</td><td>8,160.00</td></tr>
+    <tr><td>Steady monthly set-aside</td><td>680.00</td></tr>
+    <tr><td>Set aside this month</td><td>743.33</td></tr>
+    <tr><td>Saved so far</td><td>3,500.00</td></tr>
+    <tr><td>Still needed</td><td>1,960.00</td></tr>
+    <tr><td>Next bill due</td><td>Equipment lease (quarterly) on 10 Jan 2027, still 300.00 short</td></tr>
+    <tr><td>Due in the next 60 days</td><td>1,500.00</td></tr>
+    <tr><td>Reserve account vs saved</td><td>0.00</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>Catching up: set aside 743.33 this month (steady rate 680.00)</td></tr>
+  </table>
+  <p>Read it like this: the insurance needs 700 more in three months, so it takes 233.33 this month rather than its steady 200; the lease is due in ten days and needs its last 300 now. Once each bill has been paid once on schedule, the monthly figure settles at 680.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add a row with no bill name, a second <em>Business insurance</em> row, an amount of <em>lots</em>, 0 and 1.5 months between, a due date typed as <em>soon</em>, one due 1 Dec 2026 and saved of -4. They read <em>Check bill</em>, <em>Duplicate bill</em> (on both insurance rows), <em>Check amount</em>, <em>Check months between</em> (twice), <em>Check next due</em>, <em>Due date passed: move to next due</em> and <em>Check saved</em>. B13 counts 9 and B14 reads <em>Problem rows to fix: 9</em>.</li>
+    <li>Type 3,000 in B2: B12 reads -500 and B14 reads <em>Reserve account is 500.00 short of what the bills say is saved. Move it in, then set aside 743.33 this month</em>. Leave B2 blank to skip the comparison.</li>
+    <li>Save every bill in full: B7 reads 0 and B14 reads <em>Every bill fully saved. Keep setting aside 680.00 a month</em>.</li>
+    <li>Start from nothing saved (or a blank column E): set aside 2,293.33 this month, because the lease and the software renewal are close.</li>
+    <li>Move B1 to 15 Jan 2027 without updating the lease: its row reads <em>Due date passed</em> and the report asks you to fix it first. Clear B1: B14 asks for today's date. No bills: <em>No bills yet</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>The catch-up figure looks too big.</strong> A bill due next month with little saved needs most of its amount now. Pay that one from operating cash this time and start the steady rate after it.</li>
+    <li><strong>Bills you forgot.</strong> Annual renewals are easy to miss. Scan last year's card and bank statements, or pull them from <a href="subscription-tracker-google-sheets.html">a subscription tracker</a>.</li>
+    <li><strong>The expense lands in one month.</strong> Paying a yearly bill up front is a cash question; spreading its cost across the months it covers is a books question. See <a href="prepaid-expense-amortization-schedule-google-sheets.html">a prepaid expense amortization schedule</a>.</li>
+  </ul>
+  <p>Next steps: see the cash weeks ahead with <a href="13-week-cash-flow-forecast-google-sheets.html">a 13-week cash flow forecast</a>, and keep regular bills in order with <a href="bills-to-pay-tracker-google-sheets.html">a bills to pay tracker</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="bills-to-pay-tracker-google-sheets.html">How to Track Bills to Pay in Google Sheets</a></li><li><a href="cash-runway-burn-rate-google-sheets.html">How to Calculate Cash Runway and Burn Rate in Google Sheets</a></li><li><a href="daily-cash-position-report-google-sheets.html">How to Make a Daily Cash Position Report in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="sinking-fund-annual-bills-google-sheets.html">Guide: sinking fund for annual bills</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
