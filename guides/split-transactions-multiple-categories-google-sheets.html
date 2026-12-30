@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Split a Bank Transaction Across Categories in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Split one bank transaction across several categories in Google Sheets: a Costco run into supplies, staff meals and owner draw, a loan payment into principal and interest, a Stripe payout into sales and fees. Split lines must add up to the bank amount, every row is checked, and the category totals tie back to the bank." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/split-transactions-multiple-categories-google-sheets.html" />
+  <meta property="og:title" content="How to Split a Bank Transaction Across Categories in Google Sheets" />
+  <meta property="og:description" content="Thirteen bank rows, seven of them split into fifteen lines: a tested Google Sheets setup checks that every split adds up to the bank amount and builds a category summary that ties to the bank to the cent (3,047.47)." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to split a bank transaction across categories in Google Sheets",
+  "description": "Keep one row per bank transaction on a Bank tab, mark mixed transactions as Split, list their parts on a Splits tab with the same reference, check that the parts add up to the bank amount, then build a category summary from single rows plus split lines that ties to the bank total.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Bank tab", "text": "Bank tab Ref/Date/Description/Amount/Category (Split for mixed transactions), with an F1 MAP Check (Check ref, Duplicate ref, Check date, Check amount, Uncategorized, Split lines missing, Splits off by x, Has split lines: set category to Split), G1 type (Single or Split) and H1 split total."},
+    {"@type": "HowToStep", "name": "Splits tab", "text": "Splits tab Ref/Category/Amount/Memo, one row per part, with an E1 MAP Check (Check ref, Ref not in Bank, Bank row not marked Split, Check category, Check amount) and F1 date looked up from the bank row."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1:B2 period; B3:B12 bank rows, split transactions, split lines, bank total, money in, money out, categories, category total, difference, problem rows; B13 status; A15 category table with amounts from single rows, from split lines, total and line count, plus a total row."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Why not just add extra rows to the bank tab?", "acceptedAnswer": {"@type": "Answer", "text": "Then the bank tab no longer matches the bank statement, and the bank reconciliation breaks. Keeping one row per bank transaction and listing the parts on a separate Splits tab keeps the statement and the categories both right."}},
+    {"@type": "Question", "name": "What happens if the split lines do not add up?", "acceptedAnswer": {"@type": "Answer", "text": "The bank row reads Splits off by and the difference, for example Splits off by 6.00, and the category table waits until it is fixed, so a split that leaks money can never reach the report."}},
+    {"@type": "Question", "name": "Do split lines need the same sign as the bank amount?", "acceptedAnswer": {"@type": "Answer", "text": "No. Lines only have to add up to the bank amount. A Stripe payout of 3,120.00 splits into sales of 3,215.00 and card fees of -95.00."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to split a bank transaction across categories in Google Sheets</h1>
+  <p class="muted">Updated 31 December 2026 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep <strong>one row per bank transaction</strong> on a Bank tab and type <strong>Split</strong> as the category of any mixed one. On a Splits tab, list its parts with the same reference, one category and amount per line. A check on each bank row makes sure the parts <strong>add up to the bank amount</strong>, and the category summary adds single rows and split lines together, so it <strong>ties to the bank total</strong>. In the sample (13 bank rows, 7 split into 15 lines) the summary has 12 categories and ties to the bank to the cent: 3,047.47.</p>
+  </div>
+
+  <h2>1. The Bank tab</h2>
+  <p>On a tab named <code>Bank</code>, put <em>Ref, Date, Description, Amount, Category</em> in A1:E1. Give each row a reference (your bank's transaction ID, or T101, T102...), money out as negative amounts. Type the category for ordinary rows and <strong>Split</strong> for mixed ones. Sample (F:H are formulas):</p>
+  <table>
+    <tr><th>Ref</th><th>Date</th><th>Description</th><th>Amount</th><th>Category</th><th>Check (F)</th><th>Type (G)</th><th>Split total (H)</th></tr>
+    <tr><td>T101</td><td>2 Nov 2026</td><td>STRIPE PAYOUT</td><td>2,850.00</td><td>Split</td><td>OK</td><td>Split</td><td>2,850.00</td></tr>
+    <tr><td>T102</td><td>3 Nov 2026</td><td>RENT HARBOR LOFTS</td><td>-1,800.00</td><td>Rent</td><td>OK</td><td>Single</td><td></td></tr>
+    <tr><td>T103</td><td>6 Nov 2026</td><td>COSTCO WHSE #118</td><td>-412.60</td><td>Split</td><td>OK</td><td>Split</td><td>-412.60</td></tr>
+    <tr><td>T104</td><td>10 Nov 2026</td><td>ADOBE *CREATIVE CLD</td><td>-59.99</td><td>Software</td><td>OK</td><td>Single</td><td></td></tr>
+    <tr><td>T105</td><td>15 Nov 2026</td><td>SBA LOAN PMT</td><td>-1,250.00</td><td>Split</td><td>OK</td><td>Split</td><td>-1,250.00</td></tr>
+    <tr><td>T106</td><td>18 Nov 2026</td><td>AMAZON MKTPL*2K4</td><td>-238.40</td><td>Split</td><td>OK</td><td>Split</td><td>-238.40</td></tr>
+    <tr><td>T107</td><td>24 Nov 2026</td><td>ACH NORTHWIND LLC</td><td>4,200.00</td><td>Sales</td><td>OK</td><td>Single</td><td></td></tr>
+    <tr><td>T108</td><td>1 Dec 2026</td><td>STRIPE PAYOUT</td><td>3,120.00</td><td>Split</td><td>OK</td><td>Split</td><td>3,120.00</td></tr>
+    <tr><td>T109</td><td>3 Dec 2026</td><td>RENT HARBOR LOFTS</td><td>-1,800.00</td><td>Rent</td><td>OK</td><td>Single</td><td></td></tr>
+    <tr><td>T110</td><td>9 Dec 2026</td><td>SHELL OIL 5741</td><td>-64.20</td><td>Vehicle fuel</td><td>OK</td><td>Single</td><td></td></tr>
+    <tr><td>T111</td><td>10 Dec 2026</td><td>ADOBE *CREATIVE CLD</td><td>-59.99</td><td>Software</td><td>OK</td><td>Single</td><td></td></tr>
+    <tr><td>T112</td><td>15 Dec 2026</td><td>SBA LOAN PMT</td><td>-1,250.00</td><td>Split</td><td>OK</td><td>Split</td><td>-1,250.00</td></tr>
+    <tr><td>T113</td><td>19 Dec 2026</td><td>HOME DEPOT 4410</td><td>-187.35</td><td>Split</td><td>OK</td><td>Split</td><td>-187.35</td></tr>
+  </table>
+  <p>F1 checks each row, including whether its split lines exist and add up; G1 marks it Single or Split; H1 shows what its split lines add up to:</p>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,LAMBDA(ref,dt,ds,am,cat,IF(AND(TRIM(ref)=&quot;&quot;,dt=&quot;&quot;,ds=&quot;&quot;,am=&quot;&quot;,cat=&quot;&quot;),&quot;&quot;,IF(TRIM(ref)=&quot;&quot;,&quot;Check ref&quot;,IF(COUNTIF(A$2:A,ref)&gt;1,&quot;Duplicate ref&quot;,IF(NOT(ISNUMBER(dt)),&quot;Check date&quot;,IF(NOT(ISNUMBER(am)),&quot;Check amount&quot;,IF(TRIM(cat)=&quot;&quot;,&quot;Uncategorized&quot;,IF(AND(LOWER(TRIM(cat))=&quot;split&quot;,COUNTIF(Splits!A$2:A,ref)=0),&quot;Split lines missing&quot;,IF(AND(LOWER(TRIM(cat))=&quot;split&quot;,ROUND(SUMIF(Splits!A$2:A,ref,Splits!C$2:C)-am,2)&lt;&gt;0),&quot;Splits off by &quot;&amp;TEXT(SUMIF(Splits!A$2:A,ref,Splits!C$2:C)-am,&quot;0.00&quot;),IF(AND(NOT(LOWER(TRIM(cat))=&quot;split&quot;),COUNTIF(Splits!A$2:A,ref)&gt;0),&quot;Has split lines: set category to Split&quot;,&quot;OK&quot;)))))))))))}
+G1 ={&quot;Type&quot;;MAP(E2:E,F2:F,LAMBDA(cat,k,IF(k&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(LOWER(TRIM(cat))=&quot;split&quot;,&quot;Split&quot;,&quot;Single&quot;))))}
+H1 ={&quot;Split total&quot;;MAP(A2:A,G2:G,LAMBDA(ref,t,IF(t&lt;&gt;&quot;Split&quot;,&quot;&quot;,SUMIF(Splits!A$2:A,ref,Splits!C$2:C))))}</pre>
+
+  <h2>2. The Splits tab</h2>
+  <p>On a tab named <code>Splits</code>, put <em>Ref, Category, Amount, Memo</em> in A1:D1 and one row per part. The Costco run becomes supplies, staff meals and the owner's personal items; each loan payment becomes principal and interest from the lender's statement; each Stripe payout becomes gross sales and fees:</p>
+  <table>
+    <tr><th>Ref</th><th>Category</th><th>Amount</th><th>Memo</th><th>Check (E)</th><th>Date (F)</th></tr>
+    <tr><td>T101</td><td>Sales</td><td>2,940.00</td><td>Card sales 26 Oct-1 Nov</td><td>OK</td><td>2 Nov 2026</td></tr>
+    <tr><td>T101</td><td>Card fees</td><td>-90.00</td><td>Stripe fees</td><td>OK</td><td>2 Nov 2026</td></tr>
+    <tr><td>T103</td><td>Office supplies</td><td>-180.25</td><td>Paper, toner</td><td>OK</td><td>6 Nov 2026</td></tr>
+    <tr><td>T103</td><td>Staff meals</td><td>-136.00</td><td>Team lunch supplies</td><td>OK</td><td>6 Nov 2026</td></tr>
+    <tr><td>T103</td><td>Owner draw</td><td>-96.35</td><td>Personal items</td><td>OK</td><td>6 Nov 2026</td></tr>
+    <tr><td>T105</td><td>Loan principal</td><td>-1,050.00</td><td>Per lender statement</td><td>OK</td><td>15 Nov 2026</td></tr>
+    <tr><td>T105</td><td>Interest expense</td><td>-200.00</td><td>Per lender statement</td><td>OK</td><td>15 Nov 2026</td></tr>
+    <tr><td>T106</td><td>Office supplies</td><td>-158.40</td><td>Desk organisers</td><td>OK</td><td>18 Nov 2026</td></tr>
+    <tr><td>T106</td><td>Equipment</td><td>-80.00</td><td>Webcam</td><td>OK</td><td>18 Nov 2026</td></tr>
+    <tr><td>T108</td><td>Sales</td><td>3,215.00</td><td>Card sales 23-30 Nov</td><td>OK</td><td>1 Dec 2026</td></tr>
+    <tr><td>T108</td><td>Card fees</td><td>-95.00</td><td>Stripe fees</td><td>OK</td><td>1 Dec 2026</td></tr>
+    <tr><td>T112</td><td>Loan principal</td><td>-1,056.00</td><td>Per lender statement</td><td>OK</td><td>15 Dec 2026</td></tr>
+    <tr><td>T112</td><td>Interest expense</td><td>-194.00</td><td>Per lender statement</td><td>OK</td><td>15 Dec 2026</td></tr>
+    <tr><td>T113</td><td>Repairs</td><td>-142.10</td><td>Door hinge, paint</td><td>OK</td><td>19 Dec 2026</td></tr>
+    <tr><td>T113</td><td>Owner draw</td><td>-45.25</td><td>Personal items</td><td>OK</td><td>19 Dec 2026</td></tr>
+  </table>
+  <p>E1 checks that each line points at a bank row marked Split and has a category and amount; F1 picks up the bank date so split lines land in the right period:</p>
+  <pre>E1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,LAMBDA(ref,cat,am,IF(AND(TRIM(ref)=&quot;&quot;,cat=&quot;&quot;,am=&quot;&quot;),&quot;&quot;,IF(TRIM(ref)=&quot;&quot;,&quot;Check ref&quot;,IF(COUNTIF(Bank!A$2:A,ref)=0,&quot;Ref not in Bank&quot;,IF(LOWER(TRIM(XLOOKUP(ref,Bank!A$2:A,Bank!E$2:E)))&lt;&gt;&quot;split&quot;,&quot;Bank row not marked Split&quot;,IF(OR(TRIM(cat)=&quot;&quot;,LOWER(TRIM(cat))=&quot;split&quot;),&quot;Check category&quot;,IF(NOT(ISNUMBER(am)),&quot;Check amount&quot;,&quot;OK&quot;))))))))}
+F1 ={&quot;Date&quot;;MAP(A2:A,E2:E,LAMBDA(ref,k,IF(k&lt;&gt;&quot;OK&quot;,&quot;&quot;,XLOOKUP(ref,Bank!A$2:A,Bank!B$2:B))))}</pre>
+
+  <h2>3. The report</h2>
+  <p>On a tab named <code>Report</code>, put the labels in A1:A13 and the period in B1:B2 (1 Nov 2026 and 31 Dec 2026). The summary:</p>
+  <pre>B3  Bank rows:          =COUNTIFS(Bank!F2:F,&quot;OK&quot;,Bank!B2:B,&quot;&gt;=&quot;&amp;B1,Bank!B2:B,&quot;&lt;=&quot;&amp;B2)
+B4  Split transactions: =COUNTIFS(Bank!F2:F,&quot;OK&quot;,Bank!B2:B,&quot;&gt;=&quot;&amp;B1,Bank!B2:B,&quot;&lt;=&quot;&amp;B2,Bank!G2:G,&quot;Split&quot;)
+B5  Split lines:        =COUNTIFS(Splits!E2:E,&quot;OK&quot;,Splits!F2:F,&quot;&gt;=&quot;&amp;B1,Splits!F2:F,&quot;&lt;=&quot;&amp;B2)
+B6  Bank total (net):   =SUMIFS(Bank!D2:D,Bank!F2:F,&quot;OK&quot;,Bank!B2:B,&quot;&gt;=&quot;&amp;B1,Bank!B2:B,&quot;&lt;=&quot;&amp;B2)
+B7  Money in:           =SUMIFS(Bank!D2:D,Bank!F2:F,&quot;OK&quot;,Bank!B2:B,&quot;&gt;=&quot;&amp;B1,Bank!B2:B,&quot;&lt;=&quot;&amp;B2,Bank!D2:D,&quot;&gt;0&quot;)
+B8  Money out:          =SUMIFS(Bank!D2:D,Bank!F2:F,&quot;OK&quot;,Bank!B2:B,&quot;&gt;=&quot;&amp;B1,Bank!B2:B,&quot;&lt;=&quot;&amp;B2,Bank!D2:D,&quot;&lt;0&quot;)
+B9  Categories:         =SUMPRODUCT((A16:A200&lt;&gt;&quot;&quot;)*(A16:A200&lt;&gt;&quot;Total&quot;))
+B10 Category total:     =SUMIFS(D16:D200,A16:A200,&quot;Total&quot;)
+B11 Difference:         =IF(A15=&quot;Category&quot;,ROUND(B10-B6,2),&quot;&quot;)
+B12 Problem rows:       =SUMPRODUCT((Bank!F2:F&lt;&gt;&quot;&quot;)*(Bank!F2:F&lt;&gt;&quot;OK&quot;))+SUMPRODUCT((Splits!E2:E&lt;&gt;&quot;&quot;)*(Splits!E2:E&lt;&gt;&quot;OK&quot;))
+B13 Status:             =IF(OR(NOT(ISNUMBER(B1)),NOT(ISNUMBER(B2))),&quot;Type the period: first day in B1, last day in B2&quot;,IF(B2&lt;B1,&quot;B2 is before B1&quot;,IF(B12&gt;0,&quot;Problem rows to fix: &quot;&amp;B12&amp;&quot; (see the Check columns)&quot;,IF(B3=0,&quot;No bank rows in this period&quot;,IF(B11&lt;&gt;0,&quot;Category total is off by &quot;&amp;TEXT(B11,&quot;0.00&quot;),B3&amp;&quot; bank rows (&quot;&amp;B4&amp;&quot; split into &quot;&amp;B5&amp;&quot; lines) sorted into &quot;&amp;B9&amp;&quot; categories. Category total ties to the bank: &quot;&amp;TEXT(B6,&quot;#,##0.00&quot;))))))</pre>
+  <p>And the category table in A15. Category names are matched without case or extra spaces, so <em>Office supplies</em> and <em> office SUPPLIES </em> are one line:</p>
+  <pre>A15 =IF(OR(NOT(ISNUMBER(B1)),NOT(ISNUMBER(B2)),B2&lt;B1,B12&gt;0),&quot;Fix the status line (B13) first&quot;,IF(B3=0,&quot;No bank rows in this period&quot;,LET(cats,VSTACK(IFERROR(FILTER(TRIM(Bank!E2:E),Bank!G2:G=&quot;Single&quot;,Bank!B2:B&gt;=B1,Bank!B2:B&lt;=B2),&quot;&quot;),IFERROR(FILTER(TRIM(Splits!B2:B),Splits!E2:E=&quot;OK&quot;,Splits!F2:F&gt;=B1,Splits!F2:F&lt;=B2),&quot;&quot;)),u,FILTER(cats,cats&lt;&gt;&quot;&quot;,MATCH(cats,cats,0)=SEQUENCE(ROWS(cats))),single,MAP(u,LAMBDA(x,SUMPRODUCT((Bank!G2:G=&quot;Single&quot;)*(LOWER(TRIM(Bank!E2:E))=LOWER(x))*(Bank!B2:B&gt;=B1)*(Bank!B2:B&lt;=B2),Bank!D2:D))),split,MAP(u,LAMBDA(x,SUMPRODUCT((Splits!E2:E=&quot;OK&quot;)*(LOWER(TRIM(Splits!B2:B))=LOWER(x))*(Splits!F2:F&gt;=B1)*(Splits!F2:F&lt;=B2),Splits!C2:C))),lines,MAP(u,LAMBDA(x,SUMPRODUCT((Bank!G2:G=&quot;Single&quot;)*(LOWER(TRIM(Bank!E2:E))=LOWER(x))*(Bank!B2:B&gt;=B1)*(Bank!B2:B&lt;=B2))+SUMPRODUCT((Splits!E2:E=&quot;OK&quot;)*(LOWER(TRIM(Splits!B2:B))=LOWER(x))*(Splits!F2:F&gt;=B1)*(Splits!F2:F&lt;=B2)))),tot,MAP(single,split,LAMBDA(a,b,ROUND(a+b,2))),VSTACK({&quot;Category&quot;,&quot;From single rows&quot;,&quot;From split lines&quot;,&quot;Total&quot;,&quot;Lines&quot;},SORT(HSTACK(u,ROUND(single,2),ROUND(split,2),tot,lines),4,TRUE),HSTACK(&quot;Total&quot;,ROUND(SUM(single),2),ROUND(SUM(split),2),ROUND(SUM(tot),2),SUM(lines))))))</pre>
+  <p>With the sample data:</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>From</td><td>1 Nov 2026</td></tr>
+    <tr><td>To</td><td>31 Dec 2026</td></tr>
+    <tr><td>Bank rows</td><td>13</td></tr>
+    <tr><td>Split transactions</td><td>7</td></tr>
+    <tr><td>Split lines</td><td>15</td></tr>
+    <tr><td>Bank total (net)</td><td>3,047.47</td></tr>
+    <tr><td>Money in</td><td>10,170.00</td></tr>
+    <tr><td>Money out</td><td>-7,122.53</td></tr>
+    <tr><td>Categories</td><td>12</td></tr>
+    <tr><td>Category total</td><td>3,047.47</td></tr>
+    <tr><td>Difference</td><td>0</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>13 bank rows (7 split into 15 lines) sorted into 12 categories. Category total ties to the bank: 3,047.47</td></tr>
+  </table>
+  <table>
+    <tr><th>Category</th><th>From single rows</th><th>From split lines</th><th>Total</th><th>Lines</th></tr>
+    <tr><td>Rent</td><td>-3,600.00</td><td>0.00</td><td>-3,600.00</td><td>2</td></tr>
+    <tr><td>Loan principal</td><td>0.00</td><td>-2,106.00</td><td>-2,106.00</td><td>2</td></tr>
+    <tr><td>Interest expense</td><td>0.00</td><td>-394.00</td><td>-394.00</td><td>2</td></tr>
+    <tr><td>Office supplies</td><td>0.00</td><td>-338.65</td><td>-338.65</td><td>2</td></tr>
+    <tr><td>Card fees</td><td>0.00</td><td>-185.00</td><td>-185.00</td><td>2</td></tr>
+    <tr><td>Repairs</td><td>0.00</td><td>-142.10</td><td>-142.10</td><td>1</td></tr>
+    <tr><td>Owner draw</td><td>0.00</td><td>-141.60</td><td>-141.60</td><td>2</td></tr>
+    <tr><td>Staff meals</td><td>0.00</td><td>-136.00</td><td>-136.00</td><td>1</td></tr>
+    <tr><td>Software</td><td>-119.98</td><td>0.00</td><td>-119.98</td><td>2</td></tr>
+    <tr><td>Equipment</td><td>0.00</td><td>-80.00</td><td>-80.00</td><td>1</td></tr>
+    <tr><td>Vehicle fuel</td><td>-64.20</td><td>0.00</td><td>-64.20</td><td>1</td></tr>
+    <tr><td>Sales</td><td>4,200.00</td><td>6,155.00</td><td>10,355.00</td><td>3</td></tr>
+    <tr><td>Total</td><td>415.82</td><td>2,631.65</td><td>3,047.47</td><td>21</td></tr>
+  </table>
+  <ul>
+    <li><strong>Sales</strong> of 10,355.00 is more than the 10,170.00 that reached the bank from sales, because the Stripe payouts were split into gross sales and 185.00 of card fees. That is the figure your profit and loss should show.</li>
+    <li><strong>Owner draw</strong> (141.60) pulls the personal items out of the Costco and Home Depot runs, so they never sit in business expenses.</li>
+    <li><strong>Loan principal</strong> (2,106.00) is a balance sheet item that lowers the loan; only the 394.00 of interest is an expense. Booking the whole 2,500.00 as one expense would overstate costs.</li>
+    <li>The total row ties: 415.82 from single rows plus 2,631.65 from split lines is 3,047.47, the net of the bank rows, so B11 reads 0.</li>
+  </ul>
+
+  <h2>One formula trap (hit while testing)</h2>
+  <ul>
+    <li><strong>Adding two computed columns inside LET.</strong> <code>ROUND(single+split,2)</code> gave the first category's total and #N/A for every other row, so the table looked fine at the top and broken below. Add them per row instead: <code>MAP(single,split,LAMBDA(a,b,ROUND(a+b,2)))</code>.</li>
+  </ul>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Change the staff meals line from -136.00 to -130.00: the Costco row reads <em>Splits off by 6.00</em>, B13 reads <em>Problem rows to fix: 1</em> and the table waits.</li>
+    <li>Mark a new Uber charge as Split with no lines: <em>Split lines missing</em>. Add a split line to the fuel row, which has a normal category: the fuel row reads <em>Has split lines: set category to Split</em> and the line reads <em>Bank row not marked Split</em>.</li>
+    <li>A split line for T999: <em>Ref not in Bank</em>. A second T102 row: both read <em>Duplicate ref</em>. A blank ref, the date <em>soon</em>, the amount <em>ten</em> or a blank category read <em>Check ref</em>, <em>Check date</em>, <em>Check amount</em> and <em>Uncategorized</em>. With all of these added, B12 counts 12 problem rows.</li>
+    <li>Type <em>split </em> in lower case with a trailing space: still treated as Split. Period 1-31 Dec: 6 bank rows, 3 split into 6 lines, 9 categories, ties at -241.54. January 2027: <em>No bank rows in this period</em>. B2 before B1, or a blank B1: the status says so.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Loan payments.</strong> Take principal and interest from the lender's statement, not from a guess. <a href="loan-amortization-schedule-google-sheets.html">A loan amortization schedule</a> gives the same split if you have no statement.</li>
+    <li><strong>Payouts net of fees.</strong> Split each payout into gross sales and fees (and refunds, if any) from the processor's payout report. <a href="stripe-payout-reconciliation-google-sheets.html">Reconciling Stripe payouts</a> shows how to get those numbers.</li>
+    <li><strong>Personal items on the business card.</strong> Split them to Owner draw rather than leaving them in expenses; <a href="owner-draws-contributions-google-sheets.html">the owner's draws tracker</a> keeps the running total.</li>
+    <li><strong>Re-importing the bank export.</strong> Keep the Ref column stable (use the bank's transaction ID) so existing split lines still point at the right rows.</li>
+  </ul>
+  <p>Next steps: put the categories into <a href="general-ledger-google-sheets.html">a general ledger</a>, clear anything left as <a href="clear-uncategorized-transactions-google-sheets.html">uncategorized</a>, and speed up the single rows with <a href="auto-categorize-bank-transactions-google-sheets.html">keyword rules</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="auto-categorize-bank-transactions-google-sheets.html">How to Auto-Categorize Bank Transactions in Google Sheets</a></li><li><a href="clear-uncategorized-transactions-google-sheets.html">How to Clear Uncategorized Transactions in Google Sheets</a></li><li><a href="owner-draws-contributions-google-sheets.html">How to Track Owner's Draws and Contributions in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="split-transactions-multiple-categories-google-sheets.html">Guide: split transactions</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
