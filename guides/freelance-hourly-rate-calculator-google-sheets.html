@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Calculate Your Freelance Hourly Rate in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Work out the hourly rate your business needs in Google Sheets: list overhead and owner pay with weekly, monthly, quarterly or yearly amounts, set working weeks, hours and billable share, and get your break-even rate, target rate with a profit margin, day rate and monthly billings needed. Row checks catch bad amounts and duplicates. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/freelance-hourly-rate-calculator-google-sheets.html" />
+  <meta property="og:title" content="How to Calculate Your Freelance Hourly Rate in Google Sheets" />
+  <meta property="og:description" content="108,740 a year of costs and owner pay over 1,104 billable hours: break-even 98.50 an hour, 123.12 with a 20% margin. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to calculate your freelance hourly rate in Google Sheets",
+  "description": "List overhead costs and owner pay with their frequency on a Costs tab, convert each to a monthly amount, then let a Report tab work out yearly cost, billable hours, the break-even hourly rate, the target rate with a profit margin, a day rate, monthly billings needed and the gap to your current rate, with a status line.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Costs", "text": "Costs tab Item/Category (Overhead or Owner pay)/Amount/Frequency (Weekly, Monthly, Quarterly, Yearly) with an E1 MAP Check (Check item, Check category, Check amount, Check frequency, Duplicate item) and F1 Per month."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1:B5 working weeks, hours per week, billable share, profit margin and current rate; B6:B14 overhead and owner pay per month, yearly cost, billable hours, break-even rate, target rate = break-even / (1 - margin), day rate, monthly billings needed and rate gap; B15 problem rows; B16 status."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How do I work out my freelance hourly rate?", "acceptedAnswer": {"@type": "Answer", "text": "Add up a year of business costs and the pay you want to take, then divide by the hours you can actually bill. That is your break-even rate. Divide it by one minus your profit margin for the rate to charge. With 108,740 a year and 1,104 billable hours, break-even is 98.50 an hour and a 20% margin needs 123.12."}},
+    {"@type": "Question", "name": "How many billable hours does a freelancer have in a year?", "acceptedAnswer": {"@type": "Answer", "text": "Fewer than most expect. Take the weeks you work after holidays and sick days, times the hours you work each week, times the share of those hours you can bill. Sales, admin and bookkeeping are not billable. 46 weeks of 40 hours at 60% billable is 1,104 hours, not 2,080."}},
+    {"@type": "Question", "name": "Why divide by (1 - margin) instead of adding the margin?", "acceptedAnswer": {"@type": "Answer", "text": "Margin is profit as a share of the price. Adding 20% to a 98.50 cost gives 118.20, which is only a 16.7% margin. Dividing by 0.8 gives 123.12, where 24.62 of profit is 20% of the price."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to calculate your freelance hourly rate in Google Sheets</h1>
+  <p class="muted">Updated 30 December 2026 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list every business cost and the pay you want on a <code>Costs</code> tab, turn each into a monthly amount, and on a <code>Report</code> tab work out <strong>break-even rate = yearly cost ÷ billable hours</strong> and <strong>target rate = break-even ÷ (1 − margin)</strong>. With the sample data: 108,740.00 a year over 1,104 billable hours is 98.50 an hour just to cover costs, and 123.12 an hour with a 20% margin. The current 95.00 rate is below break-even.</p>
+  </div>
+
+  <h2>1. Costs and owner pay</h2>
+  <p>On a tab named <code>Costs</code>, put <em>Item, Category, Amount, Frequency</em> in A1:D1. Category is <em>Overhead</em> (rent, software, insurance, equipment, training, your bookkeeper) or <em>Owner pay</em> (the salary you want to take out). Frequency is <em>Weekly</em>, <em>Monthly</em>, <em>Quarterly</em> or <em>Yearly</em>, so you can type each cost the way the bill arrives. Sample (a one-person design studio):</p>
+  <table>
+    <tr><th>Item</th><th>Category</th><th>Amount</th><th>Frequency</th></tr>
+    <tr><td>Rent</td><td>Overhead</td><td>1,200.00</td><td>Monthly</td></tr>
+    <tr><td>Software subscriptions</td><td>Overhead</td><td>240.00</td><td>Monthly</td></tr>
+    <tr><td>Insurance</td><td>Overhead</td><td>1,800.00</td><td>Yearly</td></tr>
+    <tr><td>Bookkeeping</td><td>Overhead</td><td>200.00</td><td>Monthly</td></tr>
+    <tr><td>Phone and internet</td><td>Overhead</td><td>120.00</td><td>Monthly</td></tr>
+    <tr><td>Laptop and equipment</td><td>Overhead</td><td>2,400.00</td><td>Yearly</td></tr>
+    <tr><td>Training and conferences</td><td>Overhead</td><td>450.00</td><td>Quarterly</td></tr>
+    <tr><td>Coworking day pass</td><td>Overhead</td><td>35.00</td><td>Weekly</td></tr>
+    <tr><td>Health cover</td><td>Overhead</td><td>650.00</td><td>Monthly</td></tr>
+    <tr><td>Owner salary</td><td>Owner pay</td><td>6,000.00</td><td>Monthly</td></tr>
+  </table>
+  <p>E1 checks each row and F1 converts it to a monthly amount (weekly × 52 ÷ 12, quarterly ÷ 3, yearly ÷ 12):</p>
+  <pre>E1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,LAMBDA(item,cat,amt,freq,IF(AND(item=&quot;&quot;,cat=&quot;&quot;,amt=&quot;&quot;,freq=&quot;&quot;),&quot;&quot;,IF(TRIM(item)=&quot;&quot;,&quot;Check item&quot;,IF(AND(TRIM(cat)&lt;&gt;&quot;Overhead&quot;,TRIM(cat)&lt;&gt;&quot;Owner pay&quot;),&quot;Check category&quot;,IF(OR(NOT(ISNUMBER(amt)),amt&lt;=0),&quot;Check amount&quot;,IF(ISNA(MATCH(TRIM(freq),{&quot;Weekly&quot;;&quot;Monthly&quot;;&quot;Quarterly&quot;;&quot;Yearly&quot;},0)),&quot;Check frequency&quot;,IF(SUMPRODUCT(--(TRIM(A$2:A)=TRIM(item)))&gt;1,&quot;Duplicate item&quot;,&quot;OK&quot;))))))))}
+F1 ={&quot;Per month&quot;;MAP(C2:C,D2:D,E2:E,LAMBDA(amt,freq,chk,IF(chk=&quot;OK&quot;,amt*SWITCH(TRIM(freq),&quot;Weekly&quot;,52/12,&quot;Monthly&quot;,1,&quot;Quarterly&quot;,1/3,&quot;Yearly&quot;,1/12),&quot;&quot;)))}</pre>
+  <p>The amount must be more than zero and the category and frequency must be one of the listed words (extra spaces are ignored). Two rows with the same item name both read <em>Duplicate item</em>, so a cost can't be counted twice. Rows that fail are left out of every total.</p>
+
+  <h2>2. The report</h2>
+  <p>On a tab named <code>Report</code>, put labels in A1:A16 (Working weeks per year, Hours worked per week, Billable share, Profit margin, Current hourly rate, Overhead per month, Owner pay per month, Yearly cost, Billable hours per year, Break-even hourly rate, Target hourly rate, Target day rate (8 hours), Monthly billings needed, Rate gap, Problem rows, Status). Type your settings in B1:B5: 46 working weeks (52 less holidays, sick days and slow weeks), 40 hours a week, 60% billable (the rest goes on sales, admin and email), a 20% profit margin and your current rate, 95. Then:</p>
+  <pre>B6  Overhead per month:         =SUMPRODUCT((Costs!E2:E=&quot;OK&quot;)*(TRIM(Costs!B2:B)=&quot;Overhead&quot;)*IFERROR(Costs!F2:F*1,0))
+B7  Owner pay per month:        =SUMPRODUCT((Costs!E2:E=&quot;OK&quot;)*(TRIM(Costs!B2:B)=&quot;Owner pay&quot;)*IFERROR(Costs!F2:F*1,0))
+B8  Yearly cost:                =(B6+B7)*12
+B9  Billable hours per year:    =IFERROR(B1*B2*B3,0)
+B10 Break-even hourly rate:     =IF(OR(B8=0,B9&lt;=0),&quot;&quot;,B8/B9)
+B11 Target hourly rate:         =IF(OR(B10=&quot;&quot;,NOT(ISNUMBER(B4)),B4&gt;=1),&quot;&quot;,B10/(1-B4))
+B12 Target day rate (8 hours):  =IF(B11=&quot;&quot;,&quot;&quot;,B11*8)
+B13 Monthly billings needed:    =IF(B11=&quot;&quot;,&quot;&quot;,B11*B9/12)
+B14 Rate gap:                   =IF(OR(B11=&quot;&quot;,NOT(ISNUMBER(B5))),&quot;&quot;,B5-B11)
+B15 Problem rows:               =SUMPRODUCT((Costs!E2:E&lt;&gt;&quot;&quot;)*(Costs!E2:E&lt;&gt;&quot;OK&quot;))
+B16 Status:                     =IF(OR(NOT(ISNUMBER(B1)),B1&lt;=0,B1&gt;52),&quot;Type working weeks per year in B1 (1 to 52)&quot;,IF(OR(NOT(ISNUMBER(B2)),B2&lt;=0,B2&gt;100),&quot;Type hours worked per week in B2&quot;,IF(OR(NOT(ISNUMBER(B3)),B3&lt;=0,B3&gt;1),&quot;Type the billable share in B3 (for example 60%)&quot;,IF(OR(NOT(ISNUMBER(B4)),B4&lt;0,B4&gt;=1),&quot;Type a profit margin in B4 (for example 20%)&quot;,IF(AND(B5&lt;&gt;&quot;&quot;,OR(NOT(ISNUMBER(B5)),B5&lt;=0)),&quot;Check your current rate in B5&quot;,IF(B15&gt;0,&quot;Problem rows to fix: &quot;&amp;B15,IF(B8=0,&quot;No costs listed on the Costs tab&quot;,IF(B5=&quot;&quot;,&quot;Charge at least &quot;&amp;TEXT(B11,&quot;#,##0.00&quot;)&amp;&quot; an hour (&quot;&amp;TEXT(B10,&quot;#,##0.00&quot;)&amp;&quot; only covers costs)&quot;,IF(B5&lt;B10,&quot;Below break-even: &quot;&amp;TEXT(B5,&quot;#,##0.00&quot;)&amp;&quot; an hour vs &quot;&amp;TEXT(B10,&quot;#,##0.00&quot;)&amp;&quot; to cover costs&quot;,IF(B5&lt;B11,&quot;Covers costs but &quot;&amp;TEXT(-B14,&quot;#,##0.00&quot;)&amp;&quot; an hour short of your &quot;&amp;TEXT(B4,&quot;0%&quot;)&amp;&quot; margin&quot;,&quot;On target: &quot;&amp;TEXT(B5,&quot;#,##0.00&quot;)&amp;&quot; an hour vs &quot;&amp;TEXT(B11,&quot;#,##0.00&quot;)&amp;&quot; needed&quot;))))))))))</pre>
+  <p>With the sample data:</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>Overhead per month</td><td>3,061.67</td></tr>
+    <tr><td>Owner pay per month</td><td>6,000.00</td></tr>
+    <tr><td>Yearly cost</td><td>108,740.00</td></tr>
+    <tr><td>Billable hours per year</td><td>1,104</td></tr>
+    <tr><td>Break-even hourly rate</td><td>98.50</td></tr>
+    <tr><td>Target hourly rate</td><td>123.12</td></tr>
+    <tr><td>Target day rate (8 hours)</td><td>984.96</td></tr>
+    <tr><td>Monthly billings needed</td><td>11,327.08</td></tr>
+    <tr><td>Rate gap</td><td>-28.12</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>Below break-even: 95.00 an hour vs 98.50 to cover costs</td></tr>
+  </table>
+  <p>The big lever here is billable hours, not costs. At 75% billable (B3) the same costs need only 98.50 an hour with the 20% margin, the rate that was break-even at 60%.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with a blank item, the category <em>Marketing</em>, an amount of 0, an amount of <em>x</em>, the frequency <em>Daily</em> and a second <em>Rent </em> row with a trailing space. They read <em>Check item</em>, <em>Check category</em>, <em>Check amount</em> (twice), <em>Check frequency</em> and <em>Duplicate item</em> (on both rent rows), drop out of the totals, and B16 reads <em>Problem rows to fix: 7</em>.</li>
+    <li>Raise B5 to 110: <em>Covers costs but 13.12 an hour short of your 20% margin</em>. At 130: <em>On target: 130.00 an hour vs 123.12 needed</em>.</li>
+    <li>Clear B5: <em>Charge at least 123.12 an hour (98.50 only covers costs)</em>. Set B3 to 75%: billable hours 1,380, break-even 78.80, target 98.50. Set B4 to 0: target equals break-even, 9,061.67 a month.</li>
+    <li>Type 60 in B1: <em>Type working weeks per year in B1 (1 to 52)</em>. Clear B3: <em>Type the billable share in B3 (for example 60%)</em>. Type 100% in B4: <em>Type a profit margin in B4 (for example 20%)</em>. Type text in B5: <em>Check your current rate in B5</em>. Clear the Costs tab: <em>No costs listed on the Costs tab</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Using 2,080 hours.</strong> 52 weeks × 40 hours assumes no holidays and that every hour is billed. Real billable hours are often half that.</li>
+    <li><strong>Leaving out your own pay.</strong> Without the Owner pay row, break-even only keeps the lights on. Put in what you would pay someone to do your job.</li>
+    <li><strong>Forgetting yearly and quarterly bills.</strong> Insurance, equipment and conferences hit once or twice a year; the frequency column spreads them across the months. Pull a year of spending from your books with <a href="spend-by-vendor-report-google-sheets.html">a spend by vendor report</a> so nothing is missed.</li>
+    <li><strong>Day or project pricing.</strong> Use the target rate as a floor: estimate the hours, multiply, then check finished jobs with <a href="project-profitability-google-sheets.html">a project profitability report</a>.</li>
+  </ul>
+  <p>Next steps: see the sales you need to cover costs with <a href="break-even-calculator-google-sheets.html">a break-even calculator</a>, track the hours you actually bill with <a href="billable-hours-tracker-google-sheets.html">a billable hours tracker</a>, and keep the gap between price and cost honest with <a href="markup-vs-margin-calculator-google-sheets.html">markup vs margin</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="break-even-calculator-google-sheets.html">How to Build a Break-Even Calculator in Google Sheets</a></li><li><a href="billable-hours-tracker-google-sheets.html">How to Track Billable Hours in Google Sheets (Unbilled Time Report)</a></li><li><a href="client-retainer-tracker-google-sheets.html">How to Track Client Retainers (Prepaid Deposits) in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="freelance-hourly-rate-calculator-google-sheets.html">Guide: freelance hourly rate</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
