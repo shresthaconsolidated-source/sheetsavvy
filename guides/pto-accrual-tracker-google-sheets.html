@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track PTO Accrual and the Vacation Liability in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Track paid time off for a small team in Google Sheets: hours earned pro rata from the start of the year or the hire date, hours taken from a leave log, the balance each person is owed, the dollar liability for your books, and flags for anyone over the cap or below zero." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/pto-accrual-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track PTO Accrual and the Vacation Liability in Google Sheets" />
+  <meta property="og:description" content="Five staff, nine leave entries: a tested Google Sheets setup works out 365.29 hours of PTO owed on 30 Nov 2026, a 12,524.14 liability, and flags the one person over the cap." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to track PTO accrual and the vacation liability in Google Sheets",
+  "description": "List staff with start date, yearly PTO hours, cap, hourly rate and the balance carried in on 1 January; log leave taken on a Leave tab; then a report works out hours earned to the as-of date, hours taken this year, the balance and dollar liability per person, with over-cap and negative-balance flags.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Staff tab", "text": "Staff tab Employee/Start date/Hours per year/Cap hours/Hourly rate/Opening hours, with a G1 MAP Check (Check name, Duplicate employee, Check start date, Check hours per year, Check cap, Check rate, Check opening, Opening only for staff who started before this year)."},
+    {"@type": "HowToStep", "name": "Leave tab", "text": "Leave tab Employee/Date/Hours with a D1 MAP Check (Check employee, Unknown employee, Check date, Check hours, Before start date) and E1 Counted (Yes, Future (not counted), Earlier year (not counted)) against the as-of date."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 as-of date; B2:B9 staff, hours earned, hours taken, hours owed, liability, over cap, negative balance, problem rows; B10 status; A12 LET table per person with opening, earned (pro rata by days), taken, balance, rate, liability and flag, plus a total row."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How are PTO hours earned in this sheet?", "acceptedAnswer": {"@type": "Answer", "text": "Pro rata by calendar day: hours per year times the days from 1 January (or the hire date, if later) to the as-of date, divided by the days in the year. Maya earns 120 hours a year, so by 30 November she has earned 120 x 334 / 365 = 109.81 hours."}},
+    {"@type": "Question", "name": "Why put a dollar value on unused PTO?", "acceptedAnswer": {"@type": "Answer", "text": "Hours your staff have earned but not taken are money the business owes. Balance times hourly rate gives the accrued vacation figure your bookkeeper or CPA books at month end or year end, 12,524.14 in the sample."}},
+    {"@type": "Question", "name": "What happens on 1 January?", "acceptedAnswer": {"@type": "Answer", "text": "The opening column is the balance carried in on 1 January of the as-of year. At year end, copy each person's balance (capped or not, depending on your policy) into Opening hours, and the earned and taken figures restart from zero."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track PTO accrual and the vacation liability in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list each person's <strong>start date, yearly PTO hours, cap, hourly rate</strong> and the balance carried in on 1 January on a Staff tab, and log every day off on a Leave tab. The report works out hours <strong>earned pro rata</strong> to an as-of date, subtracts hours taken this year, and turns each balance into a <strong>dollar liability</strong> for your books. In the sample (5 staff, 9 leave entries) the team is owed 365.29 hours on 30 Nov 2026, worth 12,524.14, and one person is over the cap.</p>
+  </div>
+
+  <h2>1. The Staff tab</h2>
+  <p>On a tab named <code>Staff</code>, put <em>Employee, Start date, Hours per year, Cap hours, Hourly rate, Opening hours</em> in A1:F1. Hours per year is your policy (80 hours = two weeks). Cap is the most a person may hold. Opening hours is the balance carried in on 1 January; leave it at 0 for anyone hired this year. Sample (G is a formula):</p>
+  <table>
+    <tr><th>Employee</th><th>Start date</th><th>Hours per year</th><th>Cap hours</th><th>Hourly rate</th><th>Opening hours</th><th>Check (G)</th></tr>
+    <tr><td>Maya Chen</td><td>15 Mar 2021</td><td>120</td><td>160</td><td>32.0</td><td>40</td><td>OK</td></tr>
+    <tr><td>Luis Ortega</td><td>1 Jun 2024</td><td>80</td><td>120</td><td>24.5</td><td>22</td><td>OK</td></tr>
+    <tr><td>Priya Nair</td><td>6 Apr 2026</td><td>80</td><td>120</td><td>28.0</td><td>0</td><td>OK</td></tr>
+    <tr><td>Sam Brooks</td><td>1 Sep 2019</td><td>160</td><td>160</td><td>41.0</td><td>60</td><td>OK</td></tr>
+    <tr><td>Dana Kim</td><td>12 Oct 2026</td><td>40</td><td>80</td><td>19.0</td><td>0</td><td>OK</td></tr>
+  </table>
+  <pre>G1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,F2:F,LAMBDA(nm,st,hy,cp,rt,op,IF(AND(TRIM(nm)=&quot;&quot;,st=&quot;&quot;,hy=&quot;&quot;,cp=&quot;&quot;,rt=&quot;&quot;,op=&quot;&quot;),&quot;&quot;,IF(TRIM(nm)=&quot;&quot;,&quot;Check name&quot;,IF(COUNTIF(A$2:A,nm)&gt;1,&quot;Duplicate employee&quot;,IF(NOT(ISNUMBER(st)),&quot;Check start date&quot;,IF(OR(NOT(ISNUMBER(hy)),hy&lt;0),&quot;Check hours per year&quot;,IF(OR(NOT(ISNUMBER(cp)),cp&lt;=0),&quot;Check cap&quot;,IF(OR(NOT(ISNUMBER(rt)),rt&lt;0),&quot;Check rate&quot;,IF(AND(op&lt;&gt;&quot;&quot;,NOT(ISNUMBER(op))),&quot;Check opening&quot;,IF(AND(ISNUMBER(Report!$B$1),N(op)&lt;&gt;0,st&gt;=DATE(YEAR(Report!$B$1),1,1)),&quot;Opening only for staff who started before this year&quot;,&quot;OK&quot;)))))))))))}</pre>
+
+  <h2>2. The Leave tab</h2>
+  <p>On a tab named <code>Leave</code>, put <em>Employee, Date, Hours</em> in A1:C1 and one row per day or block off. D checks the row; E says whether it counts toward this year's balance (only dates from 1 January to the as-of date do):</p>
+  <table>
+    <tr><th>Employee</th><th>Date</th><th>Hours</th><th>Check (D)</th><th>Counted (E)</th></tr>
+    <tr><td>Maya Chen</td><td>16 Feb 2026</td><td>8</td><td>OK</td><td>Yes</td></tr>
+    <tr><td>Luis Ortega</td><td>20 Mar 2026</td><td>16</td><td>OK</td><td>Yes</td></tr>
+    <tr><td>Sam Brooks</td><td>26 May 2026</td><td>40</td><td>OK</td><td>Yes</td></tr>
+    <tr><td>Maya Chen</td><td>6 Jul 2026</td><td>40</td><td>OK</td><td>Yes</td></tr>
+    <tr><td>Luis Ortega</td><td>14 Aug 2026</td><td>24</td><td>OK</td><td>Yes</td></tr>
+    <tr><td>Priya Nair</td><td>4 Sep 2026</td><td>8</td><td>OK</td><td>Yes</td></tr>
+    <tr><td>Maya Chen</td><td>27 Nov 2026</td><td>8</td><td>OK</td><td>Yes</td></tr>
+    <tr><td>Sam Brooks</td><td>22 Dec 2026</td><td>16</td><td>OK</td><td>Future (not counted)</td></tr>
+    <tr><td>Sam Brooks</td><td>29 Dec 2025</td><td>8</td><td>OK</td><td>Earlier year (not counted)</td></tr>
+  </table>
+  <pre>D1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,LAMBDA(nm,dt,hr,IF(AND(TRIM(nm)=&quot;&quot;,dt=&quot;&quot;,hr=&quot;&quot;),&quot;&quot;,IF(TRIM(nm)=&quot;&quot;,&quot;Check employee&quot;,IF(COUNTIF(Staff!A$2:A,nm)=0,&quot;Unknown employee&quot;,IF(NOT(ISNUMBER(dt)),&quot;Check date&quot;,IF(OR(NOT(ISNUMBER(hr)),hr&lt;=0),&quot;Check hours&quot;,IF(dt&lt;XLOOKUP(nm,Staff!A$2:A,Staff!B$2:B),&quot;Before start date&quot;,&quot;OK&quot;))))))))}
+E1 ={&quot;Counted&quot;;MAP(B2:B,D2:D,LAMBDA(dt,k,IF(k&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(NOT(ISNUMBER(Report!$B$1)),&quot;&quot;,IF(dt&gt;Report!$B$1,&quot;Future (not counted)&quot;,IF(dt&lt;DATE(YEAR(Report!$B$1),1,1),&quot;Earlier year (not counted)&quot;,&quot;Yes&quot;))))))}</pre>
+  <p>Sam's 22 December week off is booked but not yet taken on 30 November, so it waits; his 29 December 2025 day belongs to last year, already reflected in his opening balance.</p>
+
+  <h2>3. The report</h2>
+  <p>On a tab named <code>Report</code>, put the labels in A1:A10 and the as-of date in B1 (30 Nov 2026). The summary:</p>
+  <pre>B2  Staff:                  =COUNTIF(Staff!G2:G,&quot;OK&quot;)
+B3  Hours earned this year: =IF(A12=&quot;Employee&quot;,SUMIFS(C13:C100,A13:A100,&quot;Total&quot;),&quot;&quot;)
+B4  Hours taken this year:  =IF(A12=&quot;Employee&quot;,SUMIFS(D13:D100,A13:A100,&quot;Total&quot;),&quot;&quot;)
+B5  Hours owed:             =IF(A12=&quot;Employee&quot;,SUMIFS(E13:E100,A13:A100,&quot;Total&quot;),&quot;&quot;)
+B6  Liability:              =IF(A12=&quot;Employee&quot;,SUMIFS(G13:G100,A13:A100,&quot;Total&quot;),&quot;&quot;)
+B7  Over cap:               =COUNTIF(H13:H100,&quot;Over cap*&quot;)
+B8  Negative balance:       =COUNTIF(H13:H100,&quot;Negative balance&quot;)
+B9  Problem rows:           =SUMPRODUCT((Staff!G2:G&lt;&gt;&quot;&quot;)*(Staff!G2:G&lt;&gt;&quot;OK&quot;))+SUMPRODUCT((Leave!D2:D&lt;&gt;&quot;&quot;)*(Leave!D2:D&lt;&gt;&quot;OK&quot;))
+B10 Status:                 =IF(NOT(ISNUMBER(B1)),&quot;Type the as-of date in B1&quot;,IF(B9&gt;0,&quot;Problem rows to fix: &quot;&amp;B9&amp;&quot; (see the Check columns)&quot;,IF(B2=0,&quot;No staff yet&quot;,B2&amp;&quot; staff, &quot;&amp;TEXT(B5,&quot;0.00&quot;)&amp;&quot; hours owed as of &quot;&amp;TEXT(B1,&quot;d mmm yyyy&quot;)&amp;&quot;, liability &quot;&amp;TEXT(B6,&quot;#,##0.00&quot;)&amp;IF(B7+B8&gt;0,&quot;. Review: &quot;&amp;B7&amp;&quot; over cap, &quot;&amp;B8&amp;&quot; negative&quot;,&quot;&quot;))))</pre>
+  <p>And the per-person table in A12. Earned hours accrue by calendar day from 1 January, or from the hire date if later:</p>
+  <pre>A12 =IF(OR(NOT(ISNUMBER(B1)),B9&gt;0),&quot;Fix the status line (B10) first&quot;,IF(B2=0,&quot;No staff yet&quot;,LET(nm,FILTER(Staff!A2:A,Staff!G2:G=&quot;OK&quot;),st,FILTER(Staff!B2:B,Staff!G2:G=&quot;OK&quot;),hy,FILTER(Staff!C2:C,Staff!G2:G=&quot;OK&quot;),cp,FILTER(Staff!D2:D,Staff!G2:G=&quot;OK&quot;),rt,FILTER(Staff!E2:E,Staff!G2:G=&quot;OK&quot;),op,FILTER(N(+Staff!F2:F),Staff!G2:G=&quot;OK&quot;),yrdays,DATE(YEAR(B1)+1,1,1)-DATE(YEAR(B1),1,1),earned,MAP(st,hy,LAMBDA(s,h,ROUND(h*MAX(0,B1-MAX(s,DATE(YEAR(B1),1,1))+1)/yrdays,2))),taken,MAP(nm,LAMBDA(x,SUMIFS(Leave!C2:C,Leave!A2:A,x,Leave!E2:E,&quot;Yes&quot;))),bal,MAP(op,earned,taken,LAMBDA(a,b,c,ROUND(a+b-c,2))),liab,MAP(bal,rt,LAMBDA(b,r,ROUND(MAX(0,b)*r,2))),flag,MAP(st,bal,cp,LAMBDA(s,b,c,IF(s&gt;B1,&quot;Starts later&quot;,IF(b&lt;0,&quot;Negative balance&quot;,IF(b&gt;c,&quot;Over cap by &quot;&amp;TEXT(b-c,&quot;0.00&quot;)&amp;&quot; h&quot;,&quot;OK&quot;))))),VSTACK({&quot;Employee&quot;,&quot;Opening&quot;,&quot;Earned&quot;,&quot;Taken&quot;,&quot;Balance&quot;,&quot;Rate&quot;,&quot;Liability&quot;,&quot;Flag&quot;},HSTACK(nm,op,earned,taken,bal,rt,liab,flag),HSTACK(&quot;Total&quot;,SUM(op),SUM(earned),SUM(taken),SUM(bal),&quot;&quot;,SUM(liab),&quot;&quot;)))))</pre>
+  <p>With the sample data:</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>As of</td><td>30 Nov 2026</td></tr>
+    <tr><td>Staff</td><td>5</td></tr>
+    <tr><td>Hours earned this year</td><td>387.29</td></tr>
+    <tr><td>Hours taken this year</td><td>144</td></tr>
+    <tr><td>Hours owed</td><td>365.29</td></tr>
+    <tr><td>Liability</td><td>12,524.14</td></tr>
+    <tr><td>Over cap</td><td>1</td></tr>
+    <tr><td>Negative balance</td><td>0</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>5 staff, 365.29 hours owed as of 30 Nov 2026, liability 12,524.14. Review: 1 over cap, 0 negative</td></tr>
+  </table>
+  <table>
+    <tr><th>Employee</th><th>Opening</th><th>Earned</th><th>Taken</th><th>Balance</th><th>Rate</th><th>Liability</th><th>Flag</th></tr>
+    <tr><td>Maya Chen</td><td>40</td><td>109.81</td><td>56</td><td>93.81</td><td>32.00</td><td>3,001.92</td><td>OK</td></tr>
+    <tr><td>Luis Ortega</td><td>22</td><td>73.21</td><td>40</td><td>55.21</td><td>24.50</td><td>1,352.65</td><td>OK</td></tr>
+    <tr><td>Priya Nair</td><td>0</td><td>52.38</td><td>8</td><td>44.38</td><td>28.00</td><td>1,242.64</td><td>OK</td></tr>
+    <tr><td>Sam Brooks</td><td>60</td><td>146.41</td><td>40</td><td>166.41</td><td>41.00</td><td>6,822.81</td><td>Over cap by 6.41 h</td></tr>
+    <tr><td>Dana Kim</td><td>0</td><td>5.48</td><td>0</td><td>5.48</td><td>19.00</td><td>104.12</td><td>OK</td></tr>
+    <tr><td>Total</td><td>122</td><td>387.29</td><td>144</td><td>365.29</td><td></td><td>12,524.14</td><td></td></tr>
+  </table>
+  <ul>
+    <li><strong>Maya</strong> earns 120 hours a year: 120 × 334 / 365 = 109.81 by 30 November. With 40 carried in and 56 taken, she is owed 93.81 hours, 3,001.92 at 32.00 an hour.</li>
+    <li><strong>Priya</strong> started on 6 April, so she accrues for 239 days only: 52.38 hours. <strong>Dana</strong> started on 12 October: 5.48 hours.</li>
+    <li><strong>Sam</strong> holds 166.41 hours against a 160-hour cap: <em>Over cap by 6.41 h</em>. Whether he stops accruing, loses the excess or is paid out is your policy; the sheet only shows it so you can decide before it grows.</li>
+    <li>The liability (12,524.14) is the accrued vacation figure for month-end or year-end. Negative balances count as zero in the liability.</li>
+  </ul>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Log 16 hours for Dana on 20 November: her balance goes to -10.52, the flag reads <em>Negative balance</em> and B8 counts 1.</li>
+    <li>A second Maya Chen row: both read <em>Duplicate employee</em>. A blank name, start date <em>soon</em>, -1 hours per year, a cap of 0, rate <em>x</em> or opening <em>y</em> read <em>Check name</em>, <em>Check start date</em>, <em>Check hours per year</em>, <em>Check cap</em>, <em>Check rate</em> and <em>Check opening</em>. Someone hired on 1 March 2026 with 5 opening hours reads <em>Opening only for staff who started before this year</em>.</li>
+    <li>Leave for an unknown name, a blank name, the date <em>someday</em>, 0 hours, or a day before the person's start date reads <em>Unknown employee</em>, <em>Check employee</em>, <em>Check date</em>, <em>Check hours</em> and <em>Before start date</em>. With all of these added, B9 counts 14 problem rows and the table waits.</li>
+    <li>As of 31 Dec 2026: Maya has earned the full 120, Sam's December week counts and he is over the cap by 4.00 h; 390.06 hours, 13,172.76. As of 1 Oct 2026: Dana reads <em>Starts later</em> and the November and December leave reads <em>Future (not counted)</em>. A blank B1: the status asks for the date.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Rolling into a new year.</strong> As of 15 Jan 2027 every 2026 leave row reads <em>Earlier year (not counted)</em>, but the opening hours are still last year's. Copy each 31 December balance into Opening hours first, applying your cap or carry-over limit.</li>
+    <li><strong>Rate changes.</strong> The liability uses today's rate for every hour owed, which is how most small businesses book it. Update the rate when pay changes.</li>
+    <li><strong>Accrual per pay period instead of per day.</strong> Some payroll providers accrue a fixed number of hours each payday. The totals land close to this sheet's by month end; if your provider shows a balance, use it as the opening and log leave from then on.</li>
+    <li><strong>Booking the liability.</strong> Record the change in the liability each month with a <a href="journal-entry-template-google-sheets.html">journal entry</a>, the same way as other <a href="accrued-expenses-schedule-google-sheets.html">accrued expenses</a>.</li>
+  </ul>
+  <p>Next steps: add the PTO liability to your <a href="balance-sheet-google-sheets.html">balance sheet</a> and the <a href="month-end-close-checklist-google-sheets.html">month-end close checklist</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="accrued-expenses-schedule-google-sheets.html">How to Make an Accrued Expenses Schedule in Google Sheets</a></li><li><a href="employee-advances-tracker-google-sheets.html">How to Track Employee Advances in Google Sheets</a></li><li><a href="billable-hours-tracker-google-sheets.html">How to Track Billable Hours in Google Sheets (Unbilled Time Report)</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="pto-accrual-tracker-google-sheets.html">Guide: PTO accrual</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2027 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
