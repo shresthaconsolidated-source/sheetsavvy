@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Foreign Currency Invoices and FX Gains and Losses in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Bill customers in euros, pounds or Canadian dollars and keep your books in one home currency: a tested Google Sheets setup that looks up the right exchange rate for each date, values every invoice, and splits the difference into realized FX on paid invoices and unrealized FX on open ones." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/foreign-currency-invoices-fx-gain-loss-google-sheets.html" />
+  <meta property="og:title" content="How to Track Foreign Currency Invoices and FX Gains and Losses in Google Sheets" />
+  <meta property="og:description" content="Eight invoices in four currencies: a tested Google Sheets setup works out a realized FX loss of 290.50 USD on four paid invoices and an unrealized loss of 344.50 on four open ones at 31 Dec 2026." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to track foreign currency invoices and FX gains and losses in Google Sheets",
+  "description": "Keep a Rates tab of exchange rates by date and currency, list foreign currency invoices with their paid dates, and let the sheet value each invoice at the rate on its date, then at the payment date or the as-of date, splitting the difference into realized and unrealized FX gains and losses.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Rates tab", "text": "Rates tab Date/Currency/Rate (home currency per 1 unit) with a D1 MAP Check (Check date, Check currency (3 capital letters), Home currency needs no rate, Check rate, Duplicate date and currency)."},
+    {"@type": "HowToStep", "name": "Invoices tab", "text": "Invoices tab Invoice/Customer/Date/Currency/Amount/Paid date with G1 Check, H1 booked rate (latest rate on or before the invoice date), I1 booked value, J1 status Paid/Open/Not yet issued against the as-of date, K1 rate now (payment date or as-of date), L1 value now and M1 FX gain or loss."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 home currency, B2 as-of date; B3:B11 invoices, booked value, paid, realized FX, open, open at booked and as-of rates, unrealized FX, problem rows; B12 status; A14 LET table by currency with open foreign amount, as-of rate, open value, realized and unrealized FX, plus a total row."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What is the difference between realized and unrealized FX gains?", "acceptedAnswer": {"@type": "Answer", "text": "Realized FX is locked in: the invoice is paid, and the home-currency value on the payment date differs from the value booked on the invoice date. Unrealized FX is on paper: the invoice is still open, and revaluing it at the as-of date rate gives a different figure than when it was booked. It can still change until the customer pays."}},
+    {"@type": "Question", "name": "Which exchange rate does each invoice use?", "acceptedAnswer": {"@type": "Answer", "text": "The latest rate on the Rates tab dated on or before the day in question. INV-104 was issued on 15 November, so it uses the 2 November EUR rate of 1.075; revalued at 31 December it uses 1.04."}},
+    {"@type": "Question", "name": "Does this work for bills from foreign suppliers?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, with the signs reversed: when the foreign currency strengthens, a bill you owe costs more in your home currency, so a rise in value is a loss. Keep bills on their own tab, or flip the sign of the FX column."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track foreign currency invoices and FX gains and losses in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep a <strong>Rates tab</strong> (date, currency, rate), list each foreign currency invoice with its amount and paid date, and let the sheet <strong>value every invoice at the rate on its date</strong>. When the invoice is paid, the value at the payment date minus the booked value is your <strong>realized FX gain or loss</strong>; for invoices still open, revaluing at the as-of date gives the <strong>unrealized</strong> figure. In the sample (8 invoices in EUR, GBP, CAD and USD) that is a realized loss of 290.50 USD and an unrealized loss of 344.50 at 31 Dec 2026.</p>
+  </div>
+
+  <h2>1. The Rates tab</h2>
+  <p>On a tab named <code>Rates</code>, put <em>Date, Currency, Rate</em> in A1:C1. Rate is how much of your home currency one unit of the foreign currency buys (1 EUR = 1.09 USD). Use whatever source you keep your books with: your bank's rate or a published daily rate, monthly is fine for a small business. Each lookup takes the latest rate dated on or before the day it needs. Sample (D is a formula):</p>
+  <table>
+    <tr><th>Date</th><th>Currency</th><th>Rate</th><th>Check (D)</th></tr>
+    <tr><td>1 Oct 2026</td><td>EUR</td><td>1.09</td><td>OK</td></tr>
+    <tr><td>1 Oct 2026</td><td>GBP</td><td>1.27</td><td>OK</td></tr>
+    <tr><td>1 Oct 2026</td><td>CAD</td><td>0.73</td><td>OK</td></tr>
+    <tr><td>2 Nov 2026</td><td>EUR</td><td>1.075</td><td>OK</td></tr>
+    <tr><td>2 Nov 2026</td><td>GBP</td><td>1.26</td><td>OK</td></tr>
+    <tr><td>2 Nov 2026</td><td>CAD</td><td>0.72</td><td>OK</td></tr>
+    <tr><td>1 Dec 2026</td><td>EUR</td><td>1.055</td><td>OK</td></tr>
+    <tr><td>1 Dec 2026</td><td>GBP</td><td>1.265</td><td>OK</td></tr>
+    <tr><td>1 Dec 2026</td><td>CAD</td><td>0.715</td><td>OK</td></tr>
+    <tr><td>31 Dec 2026</td><td>EUR</td><td>1.04</td><td>OK</td></tr>
+    <tr><td>31 Dec 2026</td><td>GBP</td><td>1.275</td><td>OK</td></tr>
+    <tr><td>31 Dec 2026</td><td>CAD</td><td>0.71</td><td>OK</td></tr>
+  </table>
+  <pre>D1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,LAMBDA(dt,cu,rt,IF(AND(dt=&quot;&quot;,TRIM(cu)=&quot;&quot;,rt=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(dt)),&quot;Check date&quot;,IF(OR(LEN(cu)&lt;&gt;3,NOT(EXACT(cu,UPPER(cu)))),&quot;Check currency (3 capital letters)&quot;,IF(cu=Report!$B$1,&quot;Home currency needs no rate&quot;,IF(OR(NOT(ISNUMBER(rt)),rt&lt;=0),&quot;Check rate&quot;,IF(COUNTIFS(A$2:A,dt,B$2:B,cu)&gt;1,&quot;Duplicate date and currency&quot;,&quot;OK&quot;))))))))}</pre>
+
+  <h2>2. The Invoices tab</h2>
+  <p>On a tab named <code>Invoices</code>, put <em>Invoice, Customer, Date, Currency, Amount, Paid date</em> in A1:F1, with the amount in the invoice's own currency. Invoices in your home currency can sit here too; they use a rate of 1 and never move. G to M are formulas:</p>
+  <table>
+    <tr><th>Invoice</th><th>Customer</th><th>Date</th><th>Cur.</th><th>Amount</th><th>Paid date</th><th>Booked rate (H)</th><th>Booked value (I)</th><th>Status (J)</th><th>Rate now (K)</th><th>Value now (L)</th><th>FX (M)</th></tr>
+    <tr><td>INV-101</td><td>Lumen GmbH</td><td>5 Oct 2026</td><td>EUR</td><td>12,000</td><td>10 Nov 2026</td><td>1.09</td><td>13,080.00</td><td>Paid</td><td>1.075</td><td>12,900.00</td><td>-180.00</td></tr>
+    <tr><td>INV-102</td><td>Harbor Studio Ltd</td><td>12 Oct 2026</td><td>GBP</td><td>4,500</td><td>3 Dec 2026</td><td>1.27</td><td>5,715.00</td><td>Paid</td><td>1.265</td><td>5,692.50</td><td>-22.50</td></tr>
+    <tr><td>INV-103</td><td>Maple North Inc</td><td>20 Oct 2026</td><td>CAD</td><td>8,800</td><td>5 Nov 2026</td><td>0.73</td><td>6,424.00</td><td>Paid</td><td>0.72</td><td>6,336.00</td><td>-88.00</td></tr>
+    <tr><td>INV-104</td><td>Lumen GmbH</td><td>15 Nov 2026</td><td>EUR</td><td>9,500</td><td></td><td>1.075</td><td>10,212.50</td><td>Open</td><td>1.04</td><td>9,880.00</td><td>-332.50</td></tr>
+    <tr><td>INV-105</td><td>Harbor Studio Ltd</td><td>20 Nov 2026</td><td>GBP</td><td>3,200</td><td></td><td>1.26</td><td>4,032.00</td><td>Open</td><td>1.275</td><td>4,080.00</td><td>48.00</td></tr>
+    <tr><td>INV-106</td><td>Brightway LLC</td><td>2 Dec 2026</td><td>USD</td><td>5,000</td><td>20 Dec 2026</td><td>1</td><td>5,000.00</td><td>Paid</td><td>1</td><td>5,000.00</td><td>0.00</td></tr>
+    <tr><td>INV-107</td><td>Maple North Inc</td><td>10 Dec 2026</td><td>CAD</td><td>6,000</td><td></td><td>0.715</td><td>4,290.00</td><td>Open</td><td>0.71</td><td>4,260.00</td><td>-30.00</td></tr>
+    <tr><td>INV-108</td><td>Lumen GmbH</td><td>15 Dec 2026</td><td>EUR</td><td>2,000</td><td>8 Jan 2027</td><td>1.055</td><td>2,110.00</td><td>Open</td><td>1.04</td><td>2,080.00</td><td>-30.00</td></tr>
+  </table>
+  <pre>G1 ={&quot;Check&quot;;MAP(A2:A,C2:C,D2:D,E2:E,F2:F,LAMBDA(iv,idate,cu,amt,pd,IF(AND(TRIM(iv)=&quot;&quot;,idate=&quot;&quot;,TRIM(cu)=&quot;&quot;,amt=&quot;&quot;,pd=&quot;&quot;),&quot;&quot;,IF(TRIM(iv)=&quot;&quot;,&quot;Check invoice&quot;,IF(COUNTIF(A$2:A,iv)&gt;1,&quot;Duplicate invoice&quot;,IF(NOT(ISNUMBER(idate)),&quot;Check date&quot;,IF(OR(LEN(cu)&lt;&gt;3,NOT(EXACT(cu,UPPER(cu)))),&quot;Check currency (3 capital letters)&quot;,IF(OR(NOT(ISNUMBER(amt)),amt&lt;=0),&quot;Check amount&quot;,IF(AND(pd&lt;&gt;&quot;&quot;,OR(NOT(ISNUMBER(pd)),pd&lt;idate)),&quot;Check paid date&quot;,IF(LET(c,cu,d,idate,IF(c=Report!$B$1,1,LET(rdate,MAXIFS(Rates!$A$2:$A,Rates!$B$2:$B,c,Rates!$D$2:$D,&quot;OK&quot;,Rates!$A$2:$A,&quot;&lt;=&quot;&amp;d),IF(rdate=0,&quot;&quot;,SUMIFS(Rates!$C$2:$C,Rates!$B$2:$B,c,Rates!$A$2:$A,rdate,Rates!$D$2:$D,&quot;OK&quot;)))))=&quot;&quot;,&quot;No rate on or before invoice date&quot;,&quot;OK&quot;))))))))))}
+H1 ={&quot;Booked rate&quot;;MAP(C2:C,D2:D,G2:G,LAMBDA(idate,cu,k,IF(k&lt;&gt;&quot;OK&quot;,&quot;&quot;,LET(c,cu,d,idate,IF(c=Report!$B$1,1,LET(rdate,MAXIFS(Rates!$A$2:$A,Rates!$B$2:$B,c,Rates!$D$2:$D,&quot;OK&quot;,Rates!$A$2:$A,&quot;&lt;=&quot;&amp;d),IF(rdate=0,&quot;&quot;,SUMIFS(Rates!$C$2:$C,Rates!$B$2:$B,c,Rates!$A$2:$A,rdate,Rates!$D$2:$D,&quot;OK&quot;))))))))}
+I1 ={&quot;Booked value&quot;;MAP(E2:E,H2:H,LAMBDA(amt,r,IF(r=&quot;&quot;,&quot;&quot;,ROUND(amt*r,2))))}
+J1 ={&quot;Status&quot;;MAP(C2:C,F2:F,G2:G,LAMBDA(idate,pd,k,IF(OR(k&lt;&gt;&quot;OK&quot;,NOT(ISNUMBER(Report!$B$2))),&quot;&quot;,IF(idate&gt;Report!$B$2,&quot;Not yet issued&quot;,IF(AND(ISNUMBER(pd),pd&lt;=Report!$B$2),&quot;Paid&quot;,&quot;Open&quot;)))))}
+K1 ={&quot;Rate now&quot;;MAP(D2:D,F2:F,J2:J,LAMBDA(cu,pd,st,IF(OR(st=&quot;&quot;,st=&quot;Not yet issued&quot;),&quot;&quot;,LET(c,cu,d,IF(st=&quot;Paid&quot;,pd,Report!$B$2),IF(c=Report!$B$1,1,LET(rdate,MAXIFS(Rates!$A$2:$A,Rates!$B$2:$B,c,Rates!$D$2:$D,&quot;OK&quot;,Rates!$A$2:$A,&quot;&lt;=&quot;&amp;d),IF(rdate=0,&quot;&quot;,SUMIFS(Rates!$C$2:$C,Rates!$B$2:$B,c,Rates!$A$2:$A,rdate,Rates!$D$2:$D,&quot;OK&quot;))))))))}
+L1 ={&quot;Value now&quot;;MAP(E2:E,K2:K,LAMBDA(amt,r,IF(r=&quot;&quot;,&quot;&quot;,ROUND(amt*r,2))))}
+M1 ={&quot;FX gain / loss&quot;;MAP(I2:I,L2:L,LAMBDA(b,v,IF(v=&quot;&quot;,&quot;&quot;,ROUND(v-b,2))))}</pre>
+  <p>The rate lookup inside the formulas is the same each time: <code>MAXIFS</code> finds the latest valid rate date on or before the day, and <code>SUMIFS</code> reads the rate for that date. INV-108 was paid on 8 January, after the 31 December as-of date, so it still counts as open at year end.</p>
+
+  <h2>3. The report</h2>
+  <p>On a tab named <code>Report</code>, put the labels in A1:A12, your home currency code in B1 (USD) and the as-of date in B2 (31 Dec 2026). The summary:</p>
+  <pre>B3  Invoices counted:      =COUNTIFS(Invoices!J2:J,&quot;Paid&quot;)+COUNTIFS(Invoices!J2:J,&quot;Open&quot;)
+B4  Booked value:          =SUMIFS(Invoices!I2:I,Invoices!J2:J,&quot;Paid&quot;)+SUMIFS(Invoices!I2:I,Invoices!J2:J,&quot;Open&quot;)
+B5  Paid:                  =COUNTIFS(Invoices!J2:J,&quot;Paid&quot;)
+B6  Realized FX:           =ROUND(SUMIFS(Invoices!M2:M,Invoices!J2:J,&quot;Paid&quot;),2)
+B7  Open:                  =COUNTIFS(Invoices!J2:J,&quot;Open&quot;)
+B8  Open at booked rates:  =ROUND(SUMIFS(Invoices!I2:I,Invoices!J2:J,&quot;Open&quot;),2)
+B9  Open at as-of rates:   =ROUND(SUMIFS(Invoices!L2:L,Invoices!J2:J,&quot;Open&quot;),2)
+B10 Unrealized FX:         =ROUND(B9-B8,2)
+B11 Problem rows:          =SUMPRODUCT((Rates!D2:D&lt;&gt;&quot;&quot;)*(Rates!D2:D&lt;&gt;&quot;OK&quot;))+SUMPRODUCT((Invoices!G2:G&lt;&gt;&quot;&quot;)*(Invoices!G2:G&lt;&gt;&quot;OK&quot;))
+B12 Status:                =IF(OR(LEN(B1)&lt;&gt;3,NOT(EXACT(B1,UPPER(B1)))),&quot;Type your home currency code in B1 (e.g. USD)&quot;,IF(NOT(ISNUMBER(B2)),&quot;Type the as-of date in B2&quot;,IF(B11&gt;0,&quot;Problem rows to fix: &quot;&amp;B11&amp;&quot; (see the Check columns)&quot;,IF(B3=0,&quot;No invoices yet&quot;,B3&amp;&quot; invoices to &quot;&amp;TEXT(B2,&quot;d mmm yyyy&quot;)&amp;&quot;: realized FX &quot;&amp;TEXT(B6,&quot;#,##0.00;-#,##0.00&quot;)&amp;&quot; &quot;&amp;B1&amp;&quot; on &quot;&amp;B5&amp;&quot; paid, unrealized &quot;&amp;TEXT(B10,&quot;#,##0.00;-#,##0.00&quot;)&amp;&quot; on &quot;&amp;B7&amp;&quot; open&quot;))))</pre>
+  <p>And the table by currency in A14:</p>
+  <pre>A14 =IF(OR(LEFT(B12,4)=&quot;Type&quot;,LEFT(B12,7)=&quot;Problem&quot;),&quot;Fix the status line (B12) first&quot;,IF(B3=0,&quot;No invoices yet&quot;,LET(st,Invoices!J2:J,cur,UNIQUE(FILTER(Invoices!D2:D,(st=&quot;Paid&quot;)+(st=&quot;Open&quot;))),openfc,MAP(cur,LAMBDA(c,SUMIFS(Invoices!E2:E,Invoices!D2:D,c,st,&quot;Open&quot;))),ratenow,MAP(cur,LAMBDA(c,LET(d,B2,IF(c=$B$1,1,LET(rdate,MAXIFS(Rates!$A$2:$A,Rates!$B$2:$B,c,Rates!$D$2:$D,&quot;OK&quot;,Rates!$A$2:$A,&quot;&lt;=&quot;&amp;d),IF(rdate=0,&quot;&quot;,SUMIFS(Rates!$C$2:$C,Rates!$B$2:$B,c,Rates!$A$2:$A,rdate,Rates!$D$2:$D,&quot;OK&quot;))))))),openval,MAP(cur,LAMBDA(c,ROUND(SUMIFS(Invoices!L2:L,Invoices!D2:D,c,st,&quot;Open&quot;),2))),realized,MAP(cur,LAMBDA(c,ROUND(SUMIFS(Invoices!M2:M,Invoices!D2:D,c,st,&quot;Paid&quot;),2))),unreal,MAP(cur,LAMBDA(c,ROUND(SUMIFS(Invoices!M2:M,Invoices!D2:D,c,st,&quot;Open&quot;),2))),VSTACK({&quot;Currency&quot;,&quot;Open (foreign)&quot;,&quot;Rate on as-of date&quot;,&quot;Open value now&quot;,&quot;Realized FX&quot;,&quot;Unrealized FX&quot;},HSTACK(cur,openfc,ratenow,openval,realized,unreal),HSTACK(&quot;Total&quot;,&quot;&quot;,&quot;&quot;,SUM(openval),SUM(realized),SUM(unreal))))))</pre>
+  <p>With the sample data:</p>
+  <table>
+    <tr><th>Line</th><th>Value</th></tr>
+    <tr><td>Home currency</td><td>USD</td></tr>
+    <tr><td>As of</td><td>31 Dec 2026</td></tr>
+    <tr><td>Invoices counted</td><td>8</td></tr>
+    <tr><td>Booked value</td><td>50,863.50</td></tr>
+    <tr><td>Paid</td><td>4</td></tr>
+    <tr><td>Realized FX gain / loss</td><td>-290.50</td></tr>
+    <tr><td>Open</td><td>4</td></tr>
+    <tr><td>Open at booked rates</td><td>20,644.50</td></tr>
+    <tr><td>Open at as-of rates</td><td>20,300.00</td></tr>
+    <tr><td>Unrealized FX gain / loss</td><td>-344.50</td></tr>
+    <tr><td>Problem rows</td><td>0</td></tr>
+    <tr><td>Status</td><td>8 invoices to 31 Dec 2026: realized FX -290.50 USD on 4 paid, unrealized -344.50 on 4 open</td></tr>
+  </table>
+  <table>
+    <tr><th>Currency</th><th>Open (foreign)</th><th>Rate on as-of date</th><th>Open value now</th><th>Realized FX</th><th>Unrealized FX</th></tr>
+    <tr><td>EUR</td><td>11,500</td><td>1.04</td><td>11,960.00</td><td>-180.00</td><td>-362.50</td></tr>
+    <tr><td>GBP</td><td>3,200</td><td>1.275</td><td>4,080.00</td><td>-22.50</td><td>48.00</td></tr>
+    <tr><td>CAD</td><td>6,000</td><td>0.71</td><td>4,260.00</td><td>-88.00</td><td>-30.00</td></tr>
+    <tr><td>USD</td><td>0</td><td>1</td><td>0.00</td><td>0.00</td><td>0.00</td></tr>
+    <tr><td>Total</td><td></td><td></td><td>20,300.00</td><td>-290.50</td><td>-344.50</td></tr>
+  </table>
+  <ul>
+    <li><strong>INV-101</strong>: 12,000 EUR booked at 1.09 = 13,080.00 USD. Paid on 10 November at 1.075 = 12,900.00. The euro weakened while the invoice was open, so 180.00 is a realized loss.</li>
+    <li><strong>INV-105</strong>: 3,200 GBP booked at 1.26 = 4,032.00, still open. At 31 December the pound is 1.275, so it is worth 4,080.00 today: an unrealized gain of 48.00 that can still change before Harbor Studio pays.</li>
+    <li><strong>INV-106</strong> is in USD, the home currency, so its gain is always 0 and the USD row in the table shows nothing open.</li>
+    <li>Realized FX (-290.50) belongs in the period's P&amp;L as a foreign exchange gain or loss. The unrealized figure (-344.50) is the year-end adjustment that brings open receivables to the closing rate; your accountant tells you whether to book it.</li>
+  </ul>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>A second EUR rate for 31 December: both rows read <em>Duplicate date and currency</em> and neither is used until you delete one. A rate dated <em>soon</em>, the currency <em>eur</em> or <em>JP</em>, a USD rate when USD is home, or a rate of 0 read <em>Check date</em>, <em>Check currency (3 capital letters)</em>, <em>Home currency needs no rate</em> and <em>Check rate</em>.</li>
+    <li>A second INV-101: both read <em>Duplicate invoice</em>. A blank invoice number, the date <em>later</em>, currency <em>Eur</em>, amount 0, a paid date before the invoice date or the paid date <em>paid</em> read <em>Check invoice</em>, <em>Check date</em>, <em>Check currency</em>, <em>Check amount</em> and <em>Check paid date</em>. An EUR invoice dated 15 September (before the first rate) or an AUD invoice with no AUD rates reads <em>No rate on or before invoice date</em>. With all of these added, B11 counts 17 problem rows and the table waits.</li>
+    <li>As of 30 Nov 2026: INV-102 is open again (unrealized -45.00 at 1.26), INV-106 to INV-108 read <em>Not yet issued</em>, and the totals are 5 invoices, realized -268.00, unrealized -45.00. A blank or lowercase B1, or a blank B2, makes the status ask for them; with no invoices it reads <em>No invoices yet</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>The bank paid a different amount.</strong> Banks apply their own rate and fees, so the dollars that land may not match the payment-date rate. Add that day's rate from the bank's figure (amount received ÷ foreign amount) to the Rates tab, or record the fee separately as a bank charge.</li>
+    <li><strong>Part payments.</strong> Split the invoice into two rows (INV-104a and INV-104b) with the amount paid and the amount still open.</li>
+    <li><strong>Rolling into a new year.</strong> If you book the unrealized figure at year end, the usual approach is to reverse that entry on 1 January. The sheet then keeps working as it is: each invoice's realized gain or loss is still measured from its original booked rate when the customer pays.</li>
+    <li><strong>Matching cash.</strong> Use <a href="apply-customer-payments-to-invoices-google-sheets.html">payment matching</a> to find the paid dates, and check the open total against your <a href="accounts-receivable-aging-report-google-sheets.html">receivables aging</a>.</li>
+  </ul>
+  <p>Next steps: book the FX lines with a <a href="journal-entry-template-google-sheets.html">journal entry</a> and add a revaluation step to your <a href="month-end-close-checklist-google-sheets.html">month-end close checklist</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="accounts-receivable-aging-report-google-sheets.html">How to Make an Accounts Receivable Aging Report in Google Sheets</a></li><li><a href="apply-customer-payments-to-invoices-google-sheets.html">How to Apply Customer Payments to Invoices (Oldest First) in Google Sheets</a></li><li><a href="intercompany-reconciliation-google-sheets.html">How to Reconcile Intercompany Balances in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="foreign-currency-invoices-fx-gain-loss-google-sheets.html">Guide: FX gains and losses</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2027 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
