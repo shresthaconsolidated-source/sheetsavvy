@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Reconcile a Loan Balance to the Lender Statement in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Match every loan payment in the books to the lender statement in Google Sheets, find principal/interest splits that differ, payments missing from the books and payments in transit, and build the fix entry. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/reconcile-loan-balance-to-lender-statement-google-sheets.html" />
+  <meta property="og:title" content="How to Reconcile a Loan Balance to the Lender Statement in Google Sheets" />
+  <meta property="og:description" content="The loan payable in the books rarely equals the lender statement. Paste the payments from both sides, and the sheet matches them by amount and date, shows each split difference, lists payments missing from the books or not on the statement yet, and builds the correcting entry. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to reconcile a loan balance to the lender statement in Google Sheets",
+    "description": "Paste the loan payments from the books (Date, Ref, Paid, Principal, Interest) and from the lender statement (Date, Paid, Principal, Interest). MAP checks flag bad dates, duplicate refs, splits that don't add up and rows after the statement date. Each book payment is matched to a lender payment with the same amount within a few days; the sheet shows the principal difference, lender payments missing from the books and book payments not on the statement yet. A Report tab compares the balances, builds the correcting entry and lists the open items.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Books tab", "text": "Put Date, Ref, Paid, Principal and Interest in A1:E1 for every loan payment in the books. F1 checks each row, G1 finds the matching lender row, H1 shows the principal difference and I1 notes Matched, Split differs, Not on statement or Matched twice."},
+      {"@type": "HowToStep", "name": "Lender tab", "text": "Put Date, Paid, Principal and Interest in A1:D1 from the lender statement. E1 checks each row and F1 marks it In books or Missing from books."},
+      {"@type": "HowToStep", "name": "Report", "text": "B1:B4 hold the statement date, the opening principal, the statement principal and the date tolerance. B6:B14 give the books balance, the balance the lender lines give, the differences by cause, problem rows and a status."},
+      {"@type": "HowToStep", "name": "Entry and open items", "text": "D1 builds the entry between loan payable, interest expense and bank. A17 lists payments missing from the books and payments not on the statement yet."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Why doesn't my loan balance match the lender statement?", "acceptedAnswer": {"@type": "Answer", "text": "The usual causes are a payment booked entirely to principal (or entirely to interest) instead of the lender's split, a payment the lender took that was never booked, a payment made near the month end that the lender hadn't applied yet, a payment booked twice, or a wrong opening balance."}},
+      {"@type": "Question", "name": "Where do I get the principal and interest split?", "acceptedAnswer": {"@type": "Answer", "text": "From the lender statement or the online loan account's payment history. It shows how much of each payment went to principal and how much to interest. Use those figures in the books rather than an amortization schedule, because the lender's daily interest can differ from the schedule by a few dollars."}},
+      {"@type": "Question", "name": "What if a payment is in the books but not on the statement?", "acceptedAnswer": {"@type": "Answer", "text": "If it was made in the last few days before the statement date, it is usually in transit: the lender applies it on the next statement. No entry is needed. If it is older than that, call the lender, because the payment may have gone to the wrong account."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to reconcile a loan balance to the lender statement in Google Sheets</h1>
+  <p class="muted">Updated 2 January 2027 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> paste the loan payments from the books on a <code>Books</code> tab and the payments from the lender statement on a <code>Lender</code> tab, each with the principal and interest split. The sheet matches every book payment to a lender payment with the same amount within a few days, shows where the split differs, lists lender payments missing from the books and book payments the lender hasn't applied yet, and builds the entry that brings the loan payable to the statement balance.</p>
+  </div>
+
+  <h2>1. The payments in the books</h2>
+  <p>On a tab named <code>Books</code>, put <em>Date, Ref, Paid, Principal, Interest</em> in A1:E1 and list every payment posted to the loan account since the opening balance. Type 0 where there is no interest. A small firm's term loan for October to December, opening principal 60,000:</p>
+  <table>
+    <tr><th>Date</th><th>Ref</th><th>Paid</th><th>Principal</th><th>Interest</th></tr>
+    <tr><td>2026-10-04</td><td>ACH-1001</td><td>1,250.00</td><td>890.00</td><td>360.00</td></tr>
+    <tr><td>2026-11-05</td><td>ACH-1102</td><td>1,250.00</td><td>1,250.00</td><td>0.00</td></tr>
+    <tr><td>2026-12-30</td><td>CHK-2215</td><td>2,000.00</td><td>2,000.00</td><td>0.00</td></tr>
+  </table>
+  <p>November's payment was booked entirely to principal, December's regular payment was never booked, and a 2,000 extra principal payment went out on 30 December. Four helper columns, one formula each in row 1:</p>
+  <pre>F1 ={"Check"; MAP(A2:A, B2:B, C2:C, D2:D, E2:E, LAMBDA(d, ref, amt, p, i,
+    IF(AND(d="", ref="", amt="", p="", i=""), "",
+    IF(NOT(ISNUMBER(d)), "Check date",
+    IF(AND(ref&lt;&gt;"", COUNTIF(B2:B, ref)&gt;1), "Duplicate ref",
+    IF(OR(NOT(ISNUMBER(amt)), amt&lt;=0), "Check amount paid",
+    IF(OR(NOT(ISNUMBER(p)), NOT(ISNUMBER(i))), "Principal and interest needed (0 if none)",
+    IF(ROUND(p+i-amt, 2)&lt;&gt;0, "Principal + interest must equal amount paid",
+    IF(AND(ISNUMBER(Report!B1), d&gt;Report!B1), "After the statement date", "OK")))))))))}
+G1 ={"Lender row"; MAP(A2:A, C2:C, F2:F, LAMBDA(d, amt, ok, IF(ok&lt;&gt;"OK", "",
+    IFERROR(INDEX(FILTER(ROW(Lender!A2:A), Lender!E2:E="OK", Lender!B2:B=amt,
+      IFERROR(ABS(Lender!A2:A-d), 1E9)&lt;=Report!B4), 1), ""))))}
+H1 ={"Principal diff"; MAP(D2:D, G2:G, LAMBDA(p, g,
+    IF(g="", "", ROUND(INDEX(Lender!C:C, g)-p, 2))))}
+I1 ={"Note"; MAP(F2:F, G2:G, H2:H, LAMBDA(ok, g, pd, IF(ok&lt;&gt;"OK", "",
+    IF(g="", "Not on statement",
+    IF(COUNTIF(G2:G, g)&gt;1, "Matched twice: duplicate?",
+    IF(pd=0, "Matched", "Split differs by "&amp;TEXT(pd, "#,##0.00")))))))}</pre>
+  <p>G1 returns the row number of the lender payment with the same amount whose date is within <code>Report!B4</code> days, so a payment booked on the 4th still matches the lender's 5th. H1 is the lender's principal minus the books' principal for that payment.</p>
+
+  <h2>2. The lender statement</h2>
+  <p>On a tab named <code>Lender</code>, put <em>Date, Paid, Principal, Interest</em> in A1:D1 and copy the payment history from the statement or the online loan account:</p>
+  <table>
+    <tr><th>Date</th><th>Paid</th><th>Principal</th><th>Interest</th></tr>
+    <tr><td>2026-10-05</td><td>1,250.00</td><td>890.00</td><td>360.00</td></tr>
+    <tr><td>2026-11-05</td><td>1,250.00</td><td>895.34</td><td>354.66</td></tr>
+    <tr><td>2026-12-05</td><td>1,250.00</td><td>900.71</td><td>349.29</td></tr>
+  </table>
+  <pre>E1 ={"Check"; MAP(A2:A, B2:B, C2:C, D2:D, LAMBDA(d, amt, p, i,
+    IF(AND(d="", amt="", p="", i=""), "",
+    IF(NOT(ISNUMBER(d)), "Check date",
+    IF(OR(NOT(ISNUMBER(amt)), amt&lt;=0), "Check amount paid",
+    IF(OR(NOT(ISNUMBER(p)), NOT(ISNUMBER(i))), "Principal and interest needed (0 if none)",
+    IF(ROUND(p+i-amt, 2)&lt;&gt;0, "Principal + interest must equal amount paid",
+    IF(AND(ISNUMBER(Report!B1), d&gt;Report!B1), "After the statement date", "OK"))))))))}
+F1 ={"In books"; MAP(ARRAYFORMULA(ROW(A2:A)), E2:E, LAMBDA(rn, ok,
+    IF(ok&lt;&gt;"OK", "", IF(COUNTIF(Books!G2:G, rn)&gt;0, "In books", "Missing from books"))))}</pre>
+  <p>Wrap <code>ROW(A2:A)</code> in <code>ARRAYFORMULA</code>: inside MAP on its own it returns a single number and F1 shows <code>#VALUE!</code>.</p>
+  <table>
+    <tr><th>Books row</th><th>Lender row</th><th>Principal diff</th><th>Note</th></tr>
+    <tr><td>ACH-1001</td><td>2</td><td>0.00</td><td>Matched</td></tr>
+    <tr><td>ACH-1102</td><td>3</td><td>-354.66</td><td>Split differs by -354.66</td></tr>
+    <tr><td>CHK-2215</td><td></td><td></td><td>Not on statement</td></tr>
+  </table>
+  <p>The lender's 5 December payment reads <em>Missing from books</em>.</p>
+
+  <h2>3. The report</h2>
+  <p>On a tab named <code>Report</code>, labels in A, values in B:</p>
+  <pre>B1   Statement date:           2026-12-31
+B2   Opening principal:        60000
+B3   Statement principal:      57313.95
+B4   Date tolerance (days):    5
+B6   Books balance:        =B2-SUMIFS(Books!D2:D, Books!F2:F, "OK")
+B7   Lender lines give:    =B2-SUMIFS(Lender!C2:C, Lender!E2:E, "OK")
+B8   Lines vs statement:   =ROUND(B7-B3, 2)
+B9   Difference:           =ROUND(B6-B3, 2)
+B10  Split differences:    =SUM(Books!H2:H)
+B11  Missing from books:   =SUMIFS(Lender!C2:C, Lender!F2:F, "Missing from books")
+B12  Not on statement yet: =SUMIFS(Books!D2:D, Books!I2:I, "Not on statement")
+B13  Problem rows:         =SUMPRODUCT((Books!F2:F&lt;&gt;"")*(Books!F2:F&lt;&gt;"OK"))+SUMPRODUCT((Lender!E2:E&lt;&gt;"")*(Lender!E2:E&lt;&gt;"OK"))+COUNTIF(Books!I2:I, "Matched twice*")
+B14  Status:               =IF(NOT(ISNUMBER(B1)), "Enter the statement date in B1",
+        IF(OR(NOT(ISNUMBER(B2)), NOT(ISNUMBER(B3))), "Enter the opening and statement balances",
+        IF(B13&gt;0, "Fix the problem rows first",
+        IF(B8&lt;&gt;0, "Lender lines don't reach B3: check B2 or add missing lines",
+        IF(AND(B10=0, B11=0), IF(B12=0, "Reconciled", "Reconciled: payments not on the statement yet"),
+        "Fix the books: post D1, see A17")))))</pre>
+  <p>The difference always breaks down as split differences + payments missing from the books − payments not on the statement yet, plus any gap in B8. B8 catches a wrong opening balance or a lender line you forgot to copy, so fix it before anything else.</p>
+  <table>
+    <tr><th>Books</th><th>Statement</th><th>Difference</th><th>Split</th><th>Missing</th><th>Not on statement</th><th>Status</th></tr>
+    <tr><td>55,860.00</td><td>57,313.95</td><td>-1,453.95</td><td>-354.66</td><td>900.71</td><td>2,000.00</td><td>Fix the books: post D1, see A17</td></tr>
+  </table>
+
+  <h2>4. The entry and the open items</h2>
+  <pre>D1 =IF(B14&lt;&gt;"Fix the books: post D1, see A17", "No entry needed: "&amp;B14,
+     LET(mi, SUMIFS(Lender!D2:D, Lender!F2:F, "Missing from books"),
+       ln, ROUND(B10+B11, 2), ie, ROUND(mi-B10, 2), bk, ROUND(B11+mi, 2),
+       body, VSTACK(
+         {"Loan payable", IF(ln&gt;0, ln, ""), IF(ln&lt;0, -ln, "")},
+         {"Interest expense", IF(ie&gt;0, ie, ""), IF(ie&lt;0, -ie, "")},
+         {"Bank", "", IF(bk&gt;0, bk, "")}),
+       VSTACK({"Account", "Debit", "Credit"},
+         FILTER(body, (CHOOSECOLS(body, 2)&lt;&gt;"")+(CHOOSECOLS(body, 3)&lt;&gt;"")),
+         {"Memo: loan reconciled to lender statement "&amp;TEXT(B1, "yyyy-mm-dd"), "", ""})))</pre>
+  <p>D1 reads: debit <em>Loan payable</em> 546.05 and <em>Interest expense</em> 703.95, credit <em>Bank</em> 1,250.00. That books the missing December payment (900.71 principal, 349.29 interest) and moves November's 354.66 of interest out of the loan. If the bank payment for December is already in the books under another account, credit that account instead of Bank.</p>
+  <pre>A17 =LET(nm, COUNTIF(Lender!F2:F, "Missing from books"), nb, COUNTIF(Books!I2:I, "Not on statement"),
+      VSTACK({"Item", "Date", "Paid", "Principal", "Interest"},
+        IF(nm=0, {"No lender payments missing from the books", "", "", "", ""},
+          HSTACK(IF(SEQUENCE(nm), "Missing from books: book it"),
+            FILTER(HSTACK(TEXT(Lender!A2:A, "yyyy-mm-dd"), Lender!B2:D), Lender!F2:F="Missing from books"))),
+        IF(nb=0, {"No payments waiting for the statement", "", "", "", ""},
+          HSTACK(IF(SEQUENCE(nb), "Not on statement yet"),
+            FILTER(HSTACK(TEXT(Books!A2:A, "yyyy-mm-dd"), Books!C2:E), Books!I2:I="Not on statement")))))</pre>
+  <table>
+    <tr><th>Item</th><th>Date</th><th>Paid</th><th>Principal</th><th>Interest</th></tr>
+    <tr><td>Missing from books: book it</td><td>2026-12-05</td><td>1,250.00</td><td>900.71</td><td>349.29</td></tr>
+    <tr><td>Not on statement yet</td><td>2026-12-30</td><td>2,000.00</td><td>2,000.00</td><td>0.00</td></tr>
+  </table>
+  <p>The 2,000 payment from 30 December needs no entry: the lender will apply it on the January statement. Keep it on the list until it shows up.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Book the December payment with the lender's split. It reads <em>Matched</em>, B11 drops to 0 and D1 shrinks to debit <em>Interest expense</em> 354.66, credit <em>Loan payable</em> 354.66.</li>
+    <li>Fix November's split to 895.34 / 354.66 as well. The status reads <em>Reconciled: payments not on the statement yet</em>, with the 2,000 as the only open item. Remove that row and it reads <em>Reconciled</em>: books 57,313.95 = statement.</li>
+    <li>Book the December payment twice (ACH-1203 on the 5th and ACH-1203B on the 6th). Both rows read <em>Matched twice: duplicate?</em>, B13 counts 2 and D1 waits: <em>Fix the problem rows first</em>.</li>
+    <li>Type 61,000 as the opening principal. B8 reads 1,000 and the status reads <em>Lender lines don't reach B3: check B2 or add missing lines</em>.</li>
+    <li>Type a text date, a ref used twice, a split of 90 + 0 on a 100 payment, a date after 31 December and a blank interest cell, plus a lender line of 60 + 0 on a 50 payment. The rows read <em>Check date</em>, <em>Duplicate ref</em> on both, <em>Principal + interest must equal amount paid</em>, <em>After the statement date</em> and <em>Principal and interest needed (0 if none)</em>; B13 counts 7.</li>
+    <li>Clear B1: the status reads <em>Enter the statement date in B1</em>. Clear both tabs: the balances fall back to the opening principal and the status asks for the lender lines.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>A payment won't match.</strong> The amounts differ by a late fee or an extra principal amount, or the dates are further apart than B4. Raise B4 to 10 for lenders that post slowly, or split the book payment into the regular payment and the extra.</li>
+    <li><strong>The split is off by a few cents every month.</strong> The books use an amortization schedule and the lender charges daily interest. Use the lender's figures; the schedule is only an estimate.</li>
+    <li><strong>Several loans.</strong> Use one copy of the three tabs per loan, or add a Loan column to both tabs and to the FILTER in G1.</li>
+    <li><strong>#REF! in a helper column, D1 or A17.</strong> Something is typed in the range the formula spills into. Clear the cells under or beside it.</li>
+  </ul>
+  <p>Next steps: split new payments correctly with the <a href="loan-payment-principal-interest-split-google-sheets.html">loan principal and interest guide</a>, and book the interest built up since the last payment with the <a href="accrued-interest-on-loans-month-end-google-sheets.html">accrued interest guide</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="loan-payment-principal-interest-split-google-sheets.html">How to Split Loan Payments into Principal and Interest in Google Sheets</a></li><li><a href="accrued-interest-on-loans-month-end-google-sheets.html">How to Accrue Interest on Loans at Month End in Google Sheets</a></li><li><a href="loan-amortization-schedule-google-sheets.html">How to Make a Loan Amortization Schedule in Google Sheets</a></li><li><a href="balance-sheet-reconciliation-google-sheets.html">How to Reconcile Every Balance Sheet Account in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="reconcile-loan-balance-to-lender-statement-google-sheets.html">Guide: loan reconciliation</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2027 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
