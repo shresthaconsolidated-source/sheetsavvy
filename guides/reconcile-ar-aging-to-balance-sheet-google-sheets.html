@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Reconcile the AR Aging Report to the Balance Sheet in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Your receivables aging doesn't match the balance sheet. Bucket the open invoices, list the reconciling items and let Google Sheets show what is left unexplained. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/reconcile-ar-aging-to-balance-sheet-google-sheets.html" />
+  <meta property="og:title" content="How to Reconcile the AR Aging Report to the Balance Sheet in Google Sheets" />
+  <meta property="og:description" content="The aging report says 9,800, the balance sheet says 10,650. Paste the open invoices, list the known differences and the sheet tells you whether anything is still unexplained. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to reconcile the AR aging report to the balance sheet in Google Sheets",
+    "description": "Paste the open invoices and credits from the accounts receivable aging report into an Open tab with Customer, Invoice, Invoice date and Open amount. A MAP check flags blank customers or invoice numbers, duplicate invoices, bad dates, dates after the as-of date, bad amounts and zero balances. Helper columns give days outstanding and an aging bucket. A Recon tab lists the known reconciling items. A Report tab totals the buckets, compares the aging total with the receivables balance on the balance sheet, subtracts the reconciling items and shows the unexplained difference, a status and the invoices over 60 days.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Open invoices", "text": "Paste Customer, Invoice, Invoice date and Open amount into A:D of the Open tab. E1 checks each row, F1 gives days outstanding and G1 the aging bucket."},
+      {"@type": "HowToStep", "name": "Reconciling items", "text": "List each known difference between the ledger and the aging report on the Recon tab with a signed amount. C1 checks each row."},
+      {"@type": "HowToStep", "name": "Report", "text": "Report!B1 holds the as-of date and B2 the receivables balance. B4:B13 total the buckets, the aging total, the difference, the reconciling items and the unexplained amount; B14:B15 count problem rows and give a status."},
+      {"@type": "HowToStep", "name": "Old invoices", "text": "A17 lists invoices over 60 days, oldest first, for follow-up."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Why doesn't my AR aging match the balance sheet?", "acceptedAnswer": {"@type": "Answer", "text": "The usual causes are journal entries posted straight to accounts receivable (they change the balance but are not invoices), payments posted to the receivables account but not applied to an invoice, an aging report run for a different date than the balance sheet, and invoices dated after the as-of date. Each one is a reconciling item you can list and explain."}},
+      {"@type": "Question", "name": "How often should I reconcile receivables?", "acceptedAnswer": {"@type": "Answer", "text": "Every month end, before you close the month. A difference found the month it happens is usually one entry; a difference left for a year is a clean-up job."}},
+      {"@type": "Question", "name": "Should customer credits be in the aging?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Unapplied credit notes and overpayments reduce the receivables balance, so leave them in as negative amounts. The sheet puts them in their own Credit bucket so they don't hide inside the 0-30 day total."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to reconcile the AR aging report to the balance sheet in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> paste the open invoices from the aging report onto an <code>Open</code> tab and bucket them by days outstanding. Take the aging total away from the receivables balance on the balance sheet, then list the entries that explain the gap (journal entries posted to receivables, unapplied payments) on a <code>Recon</code> tab. When the items add up to the difference, the unexplained amount is 0 and receivables are reconciled.</p>
+  </div>
+
+  <h2>1. The open invoices</h2>
+  <p>Run the accounts receivable aging report for the same date as the balance sheet and paste it onto a tab named <code>Open</code>, with <em>Customer, Invoice, Invoice date, Open amount</em> in A1:D1. Keep unapplied credits as negative amounts. A small agency at 31 December:</p>
+  <table>
+    <tr><th>Customer</th><th>Invoice</th><th>Invoice date</th><th>Open amount</th></tr>
+    <tr><td>Harbor Dental</td><td>1041</td><td>2026-12-18</td><td>2,400</td></tr>
+    <tr><td>Harbor Dental</td><td>1032</td><td>2026-11-20</td><td>1,150</td></tr>
+    <tr><td>Pine Studio</td><td>1038</td><td>2026-12-05</td><td>3,200</td></tr>
+    <tr><td>Pine Studio</td><td>1019</td><td>2026-09-15</td><td>800</td></tr>
+    <tr><td>Lakeview Cafe</td><td>1027</td><td>2026-10-22</td><td>1,600</td></tr>
+    <tr><td>Lakeview Cafe</td><td>CR-7</td><td>2026-12-10</td><td>-300</td></tr>
+    <tr><td>Northside Gym</td><td>1043</td><td>2026-12-29</td><td>950</td></tr>
+  </table>
+  <p>Three helper columns, one formula each in row 1. They read the as-of date from the report in step 3:</p>
+  <pre>E1 ={"Check"; MAP(A2:A, B2:B, C2:C, D2:D, LAMBDA(cu, inv, dt, amt,
+      IF(AND(cu="", inv="", dt="", amt=""), "",
+      IF(cu="", "Check customer",
+      IF(inv="", "Check invoice number",
+      IF(COUNTIF(B2:B, inv)&gt;1, "Duplicate invoice",
+      IF(NOT(ISNUMBER(dt)), "Check date",
+      IF(AND(Report!$B$1&lt;&gt;"", dt&gt;Report!$B$1), "After the as-of date",
+      IF(NOT(ISNUMBER(amt)), "Check amount",
+      IF(amt=0, "Zero balance: remove the row", "OK"))))))))))}
+F1 ={"Days"; MAP(E2:E, C2:C, LAMBDA(e, dt, IF(OR(e&lt;&gt;"OK", Report!$B$1=""), "", Report!$B$1-dt)))}
+G1 ={"Bucket"; MAP(E2:E, D2:D, F2:F, LAMBDA(e, amt, d, IF(OR(e&lt;&gt;"OK", d=""), "",
+      IF(amt&lt;0, "Credit", IF(d&lt;=30, "0-30", IF(d&lt;=60, "31-60", IF(d&lt;=90, "61-90", "Over 90")))))))}</pre>
+  <p>Format F as a plain number, not a date. An invoice dated after the as-of date is flagged rather than dropped: it means the aging was run for a different date than the balance sheet, and the fix is to run it again for the right date.</p>
+
+  <h2>2. The reconciling items</h2>
+  <p>On a tab named <code>Recon</code>, put <em>Item, Amount</em> in A1:B1. Each line is something in the receivables account on the balance sheet that the aging report doesn't show, or the other way round. Enter it with the sign that takes the aging total to the balance sheet figure:</p>
+  <pre>C1 ={"Check"; MAP(A2:A, B2:B, LAMBDA(it, amt, IF(AND(it="", amt=""), "",
+      IF(it="", "Describe the item", IF(NOT(ISNUMBER(amt)), "Check amount", "OK")))))}</pre>
+  <table>
+    <tr><th>Item</th><th>Amount</th></tr>
+    <tr><td>Invoice 1044 posted in the ledger on 31 Dec, not in the aging export</td><td>1,200</td></tr>
+    <tr><td>Pine Studio payment posted to receivables in the ledger, not yet applied to an invoice</td><td>-350</td></tr>
+  </table>
+
+  <h2>3. The report</h2>
+  <p>On a tab named <code>Report</code>, labels in A:</p>
+  <pre>B1  As-of date:                      2026-12-31
+B2  Receivables per balance sheet:   10650
+B4  Open items:        =COUNTIF(Open!E2:E, "OK")
+B5  0-30 days:         =SUMIFS(Open!D2:D, Open!G2:G, "0-30")
+B6  31-60 days:        =SUMIFS(Open!D2:D, Open!G2:G, "31-60")
+B7  61-90 days:        =SUMIFS(Open!D2:D, Open!G2:G, "61-90")
+B8  Over 90 days:      =SUMIFS(Open!D2:D, Open!G2:G, "Over 90")
+B9  Customer credits:  =SUMIFS(Open!D2:D, Open!G2:G, "Credit")
+B10 Aging total:       =SUM(B5:B9)
+B11 Difference:        =IF(B2="", "", ROUND(B2-B10, 2))
+B12 Reconciling items: =SUMIFS(Recon!B2:B, Recon!C2:C, "OK")
+B13 Unexplained:       =IF(B2="", "", ROUND(B11-B12, 2))
+B14 Problem rows:      =SUMPRODUCT((Open!E2:E&lt;&gt;"")*(Open!E2:E&lt;&gt;"OK"))
+                        +SUMPRODUCT((Recon!C2:C&lt;&gt;"")*(Recon!C2:C&lt;&gt;"OK"))
+B15 Status: =IF(B14&gt;0, "Fix the problem rows first",
+             IF(B1="", "Enter the as-of date",
+             IF(B4=0, "Paste the open invoices from the aging report",
+             IF(B2="", "Enter the receivables balance from the balance sheet",
+             IF(B13=0, "Reconciled: aging plus items equals the balance sheet",
+             "Unexplained difference of "&amp;TEXT(B13, "#,##0.00")&amp;": find it before you close the month")))))</pre>
+  <p>The problem count uses <code>SUMPRODUCT</code> because <code>COUNTIFS(…, "&lt;&gt;")</code> counts the blank strings MAP returns down the empty rows. The invoices over 60 days, oldest first, in A17:</p>
+  <pre>A17 =IF(B7+B8=0, "Nothing over 60 days", VSTACK({"Customer", "Invoice", "Days", "Open amount"},
+      SORT(FILTER({Open!A2:A, Open!B2:B, Open!F2:F, Open!D2:D}, (Open!G2:G="61-90")+(Open!G2:G="Over 90")), 3, FALSE)))</pre>
+  <table>
+    <tr><th>Line</th><th>Amount</th></tr>
+    <tr><td>0-30 days</td><td>6,550</td></tr>
+    <tr><td>31-60 days</td><td>1,150</td></tr>
+    <tr><td>61-90 days</td><td>1,600</td></tr>
+    <tr><td>Over 90 days</td><td>800</td></tr>
+    <tr><td>Customer credits</td><td>-300</td></tr>
+    <tr><td>Aging total</td><td>9,800</td></tr>
+    <tr><td>Difference (10,650 on the balance sheet)</td><td>850</td></tr>
+    <tr><td>Reconciling items</td><td>850</td></tr>
+    <tr><td>Unexplained</td><td>0</td></tr>
+  </table>
+  <p>The status reads <em>Reconciled: aging plus items equals the balance sheet</em>, and the follow-up list shows Pine Studio 1019 (107 days, 800) and Lakeview Cafe 1027 (70 days, 1,600). The reconciliation is done, but the two items still need action in the books: apply the 350 payment to a Pine Studio invoice, and find out why invoice 1044 is missing from the aging export.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Delete the unapplied payment line from Recon. Reconciling items drop to 1,200 and the status reads <em>Unexplained difference of -350.00: find it before you close the month</em>.</li>
+    <li>Change the as-of date to 2026-11-30. The four December rows read <em>After the as-of date</em>, the days and buckets move (invoice 1019 drops to 61-90 at 76 days) and the status reads <em>Fix the problem rows first</em>.</li>
+    <li>Copy invoice number 1041 onto a second row, clear a customer name, type <em>n/a</em> as an amount, set an invoice to 0 and type <em>x</em> as a Recon amount. The rows read <em>Duplicate invoice</em> (both rows), <em>Check customer</em>, <em>Check amount</em>, <em>Zero balance: remove the row</em> and <em>Check amount</em>; B14 counts 6 and the status reads <em>Fix the problem rows first</em>.</li>
+    <li>Clear the balance sheet figure in B2. The difference and unexplained cells go blank and the status reads <em>Enter the receivables balance from the balance sheet</em>.</li>
+    <li>Clear every row. The totals read 0, A17 reads <em>Nothing over 60 days</em> and the status reads <em>Paste the open invoices from the aging report</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Journal entries to receivables.</strong> A write-off or correction posted as a journal entry changes the balance but never appears on the aging. Post write-offs against the invoice (a credit note) instead, or list the entry as a reconciling item until you do.</li>
+    <li><strong>Different dates.</strong> The aging run "today" includes payments received after month end. Run both reports for the same date, or the difference is just timing.</li>
+    <li><strong>Payments sitting in undeposited funds.</strong> A payment received but not yet deposited is still applied to the invoice, so it reduces the aging but not the bank. That is a bank reconciliation question, not a receivables one.</li>
+    <li><strong>#REF! in E1 to G1, C1 or A17.</strong> Something is typed in the range the formula spills into. Clear the cells under or beside it.</li>
+  </ul>
+  <p>Next steps: build the aging itself with the <a href="accounts-receivable-aging-report-google-sheets.html">accounts receivable aging report guide</a>, and tie out the other balance sheet accounts with the <a href="balance-sheet-reconciliation-google-sheets.html">balance sheet reconciliation guide</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="accounts-receivable-aging-report-google-sheets.html">How to Make an Accounts Receivable Aging Report in Google Sheets</a></li><li><a href="balance-sheet-reconciliation-google-sheets.html">How to Reconcile Every Balance Sheet Account in Google Sheets</a></li><li><a href="write-off-bad-debts-google-sheets.html">How to Write Off Bad Debts in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="reconcile-ar-aging-to-balance-sheet-google-sheets.html">Guide: AR aging to balance sheet</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
