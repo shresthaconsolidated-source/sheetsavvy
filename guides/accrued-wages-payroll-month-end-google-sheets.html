@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Accrue Wages at Month End in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Accrue wages earned but not yet paid at month end in Google Sheets: workdays since the last pay run, hourly and salaried staff, a check and the journal entry. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/accrued-wages-payroll-month-end-google-sheets.html" />
+  <meta property="og:title" content="How to Accrue Wages at Month End in Google Sheets" />
+  <meta property="og:description" content="Your last pay run covered the 26th, but the month ends on the 31st. Work out the wages your staff earned in between, compare it to the books and get the entry. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to accrue wages at month end in Google Sheets",
+    "description": "List each employee on a Staff tab with pay type (Hourly or Salary), rate, hours per day and the date their last pay run covered. A MAP check flags missing names, duplicates, wrong pay types, bad rates, missing hours and monthly salaries typed as annual. NETWORKDAYS counts the workdays between the paid-through date and the period end, a day cost (hourly rate times hours, or annual salary divided by 260) gives the accrual, and a status reads Accrue, Paid through period end, Paid ahead or Over N workdays. A Report tab totals the accrual, compares it to the accrued wages already on the books and builds the adjusting journal entry, which flips when the books are too high.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Staff tab", "text": "Put Employee, Pay type, Rate, Hours per day and Paid through in A1:E1. Rate is the hourly rate or the annual salary. Paid through is the last day your most recent pay run covered."},
+      {"@type": "HowToStep", "name": "Check each row", "text": "F1 uses MAP to check every row: employee name, duplicates, pay type Hourly or Salary, a positive rate, hours per day for hourly staff and an annual (not monthly) salary."},
+      {"@type": "HowToStep", "name": "Workdays and accrual", "text": "G1 counts workdays from the day after Paid through to the period end with NETWORKDAYS. H1 gives the day cost, I1 the accrued wages rounded to cents and J1 a status."},
+      {"@type": "HowToStep", "name": "Report", "text": "Enter the period end, a flag threshold in workdays and the accrued wages already on the books. The report shows employees, workdays, accrued wages, the adjustment, problems, rows to check and a status."},
+      {"@type": "HowToStep", "name": "Journal entry", "text": "D1 builds the entry: debit wages expense and credit accrued wages payable for the adjustment, flipped if the books are too high. Reverse it on the first day of the next month."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What are accrued wages?", "acceptedAnswer": {"@type": "Answer", "text": "Wages your staff have earned by the end of the month that you haven't paid yet, because the pay run that covers those days falls in the next month. On accrual books they are an expense of the month they were worked in and a liability until payday."}},
+      {"@type": "Question", "name": "How do I calculate accrued wages?", "acceptedAnswer": {"@type": "Answer", "text": "Count the workdays between the last day your most recent pay run covered and the month end, then multiply by each person's day cost: hourly rate times usual hours per day, or annual salary divided by 260 workdays. Add the rows up."}},
+      {"@type": "Question", "name": "Why reverse the accrual on the first of the month?", "acceptedAnswer": {"@type": "Answer", "text": "When the next payroll is recorded it books the full pay run as wages expense. Reversing the accrual on the 1st takes the already-accrued part back out, so those days aren't counted twice."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to accrue wages at month end in Google Sheets</h1>
+  <p class="muted">Updated 2 January 2027 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list each employee with their pay type, rate and the last day your most recent pay run covered. <code>NETWORKDAYS</code> counts the workdays from the day after that date to the month end, and the day cost (hourly rate × hours per day, or annual salary ÷ 260) turns those days into wages earned but not yet paid. Compare the total to the accrued wages already on your books and post the difference: debit wages expense, credit accrued wages payable, reversed on the 1st.</p>
+  </div>
+
+  <h2>1. The staff list</h2>
+  <p>On a tab named <code>Staff</code>, put <em>Employee, Pay type, Rate, Hours per day, Paid through</em> in A1:E1. Pay type is <em>Hourly</em> or <em>Salary</em>. Rate is the hourly rate or the annual salary. Hours per day is the usual daily hours for hourly staff (leave it blank for salaried staff). Paid through is the last day covered by the most recent pay run, taken from your payroll provider's report. A small office on 31 December:</p>
+  <table>
+    <tr><th>Employee</th><th>Pay type</th><th>Rate</th><th>Hours per day</th><th>Paid through</th></tr>
+    <tr><td>Maria Lopez</td><td>Hourly</td><td>24.00</td><td>8</td><td>2026-12-26</td></tr>
+    <tr><td>James Carter</td><td>Hourly</td><td>19.50</td><td>6</td><td>2026-12-26</td></tr>
+    <tr><td>Priya Nair</td><td>Salary</td><td>62,000</td><td></td><td>2026-12-15</td></tr>
+    <tr><td>Tom Reed</td><td>Salary</td><td>48,000</td><td></td><td>2026-12-31</td></tr>
+  </table>
+  <p>The hourly staff are paid weekly through Saturday, Priya semi-monthly (her pay run for the 16th to the 31st lands in January) and Tom monthly on the last day. Five formulas, one per column, all in row 1:</p>
+  <pre>F1 ={"Check"; MAP(A2:A, B2:B, C2:C, D2:D, E2:E, LAMBDA(em, ty, rt, hd, pt, IF(AND(em="", ty="", rt="", hd="", pt=""), "", IF(em="", "Check employee", IF(COUNTIF(A2:A, em)&gt;1, "Duplicate employee", IF(ISNA(MATCH(ty, {"Hourly";"Salary"}, 0)), "Pay type must be Hourly or Salary", IF(OR(NOT(ISNUMBER(rt)), rt&lt;=0), "Check rate", IF(AND(ty="Hourly", OR(NOT(ISNUMBER(hd)), hd&lt;=0, hd&gt;24)), "Hours per day needed", IF(AND(ty="Salary", rt&lt;10000), "Salary is the annual amount", IF(NOT(ISNUMBER(pt)), "Check paid-through date", "OK"))))))))))}
+
+G1 ={"Workdays unpaid"; MAP(F2:F, E2:E, LAMBDA(k, pt, IF(OR(k&lt;&gt;"OK", Report!$B$1=""), "", IF(pt&gt;=Report!$B$1, 0, NETWORKDAYS(pt+1, Report!$B$1)))))}
+
+H1 ={"Day cost"; MAP(F2:F, B2:B, C2:C, D2:D, LAMBDA(k, ty, rt, hd, IF(k&lt;&gt;"OK", "", IF(ty="Hourly", rt*hd, rt/260))))}
+
+I1 ={"Accrued"; MAP(G2:G, H2:H, LAMBDA(d, dc, IF(d="", "", ROUND(d*dc, 2))))}
+
+J1 ={"Status"; MAP(F2:F, G2:G, E2:E, LAMBDA(k, d, pt, IF(OR(k&lt;&gt;"OK", d=""), "", IF(d=0, IF(pt&gt;Report!$B$1, "Paid ahead: check the date", "Paid through period end"), IF(d&gt;Report!$B$2, "Over "&amp;Report!$B$2&amp;" workdays: missed pay run?", "Accrue")))))}</pre>
+  <p>Every row reads <em>OK</em>. Maria and James have 4 unpaid workdays (Monday 28 to Thursday 31 December): 4 × 24 × 8 = 768.00 and 4 × 19.50 × 6 = 468.00. Priya has 12 workdays from the 16th: 62,000 ÷ 260 = 238.46 a day, 2,861.54. Tom reads <em>Paid through period end</em> and accrues 0. <code>MAP</code> is used instead of <code>ARRAYFORMULA</code> because <code>NETWORKDAYS</code> and <code>COUNTIF</code> don't return one answer per row inside an array formula.</p>
+
+  <h2>2. The report and the entry</h2>
+  <p>On a tab named <code>Report</code>, put the inputs in B1:B3 and labels in column A:</p>
+  <pre>B1  Period end:                  2026-12-31
+B2  Flag after (workdays):       15
+B3  Accrued wages on the books:  3500
+B5  Employees:        =COUNTIF(Staff!F2:F, "OK")
+B6  Workdays unpaid:  =SUM(Staff!G2:G)
+B7  Accrued wages:    =SUM(Staff!I2:I)
+B8  Adjustment:       =ROUND(B7-N(B3), 2)
+B9  Problem rows:     =SUMPRODUCT((Staff!F2:F&lt;&gt;"")*(Staff!F2:F&lt;&gt;"OK"))
+B10 To check:         =COUNTIF(Staff!J2:J, "Over*")+COUNTIF(Staff!J2:J, "Paid ahead*")
+B11 Status:           =IF(B9&gt;0, "Fix the problem rows first", IF(B1="", "Enter the period end date",
+                        IF(B5=0, "List each employee and the date they were last paid through",
+                        IF(B8=0, "Books match: no entry needed", "Post the entry in D1 for "&amp;TEXT(ABS(B8), "#,##0.00")))))</pre>
+  <pre>D1 =IF(OR(B9&gt;0, B1="", B5=0, B8=0), "No entry", {"Account", "Debit", "Credit"; "Wages expense", MAX(B8, 0), MAX(-B8, 0); "Accrued wages payable", MAX(-B8, 0), MAX(B8, 0); "Memo: reverse on the 1st", "", ""})</pre>
+  <table>
+    <tr><th>Employees</th><th>Workdays</th><th>Accrued wages</th><th>On the books</th><th>Adjustment</th><th>Problems</th><th>To check</th></tr>
+    <tr><td>4</td><td>20</td><td>4,097.54</td><td>3,500.00</td><td>597.54</td><td>0</td><td>0</td></tr>
+  </table>
+  <p>B11 reads <em>Post the entry in D1 for 597.54</em> and D1 spills:</p>
+  <table>
+    <tr><th>Account</th><th>Debit</th><th>Credit</th></tr>
+    <tr><td>Wages expense</td><td>597.54</td><td>0</td></tr>
+    <tr><td>Accrued wages payable</td><td>0</td><td>597.54</td></tr>
+    <tr><td>Memo: reverse on the 1st</td><td></td><td></td></tr>
+  </table>
+  <p>Leave B3 blank the first time you do this: <code>N()</code> treats it as 0 and the entry is the full 4,097.54.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type 4,500 as the books balance. The adjustment reads −402.46 and D1 flips: debit accrued wages payable, credit wages expense 402.46. Type 4,097.54 and B11 reads <em>Books match: no entry needed</em> and D1 reads <em>No entry</em>.</li>
+    <li>Change Maria's paid-through date to 2026-12-04. She now has 19 workdays and 3,648.00, and reads <em>Over 15 workdays: missed pay run?</em>: either a pay run is missing from the list or she wasn't paid. Accrued wages jump to 6,977.54.</li>
+    <li>Type 2027-01-02 as Tom's paid-through date. He reads <em>Paid ahead: check the date</em> and accrues 0; B10 counts him. Set the period end to 2026-11-30 with the December dates still in place and all four rows read <em>Paid ahead</em>: a sign the list is from the wrong month.</li>
+    <li>Add Maria twice, type <em>hourly</em> with a blank hours column, a salary of 5,200 (a monthly figure) and an hourly employee with no hours. The rows read <em>Duplicate employee</em>, <em>Salary is the annual amount</em> and <em>Hours per day needed</em>, B9 counts 4 problems, B11 reads <em>Fix the problem rows first</em> and D1 shows <em>No entry</em>.</li>
+    <li>Clear B1: the workday and accrual columns go blank and B11 reads <em>Enter the period end date</em>. Clear the staff rows: B11 reads <em>List each employee and the date they were last paid through</em>.</li>
+  </ul>
+
+  <h2>Booking it</h2>
+  <p>Post the D1 entry dated the last day of the month, and reverse it on the 1st. When the January pay run is recorded in full as wages expense, the reversal takes the December part back out, so December carries the days worked in December and January doesn't count them twice. If you don't use reversing entries, type the accrual already on the books into B3 each month and post only the difference, as above.</p>
+  <p>This sheet accrues gross wages only. If your payroll provider's report shows other employer costs for the same pay run, accrue them the same way from that report, or ask the person who prepares your payroll which ones belong in the month.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Holidays in the gap.</strong> <code>NETWORKDAYS</code> counts Monday to Friday. For salaried staff that's right (they're paid for holidays). For hourly staff who don't work holidays, add a holiday list as the third argument: <code>NETWORKDAYS(pt+1, Report!$B$1, Report!$F$2:$F$10)</code>.</li>
+    <li><strong>Staff who work weekends or shifts.</strong> Use <code>NETWORKDAYS.INTL</code> with their weekend pattern, or replace the day count with the actual hours from the timesheet for those rows.</li>
+    <li><strong>Salary divided by 260 vs by 12.</strong> 260 workdays a year gives the same cost for every workday. Dividing the monthly salary by the workdays in that month gives slightly different numbers month to month; pick one and keep it.</li>
+    <li><strong>Overtime, bonuses and commissions.</strong> The sheet accrues regular pay. Add any overtime, bonus or commission already earned in the month but paid next month to the entry as its own line, from the timesheet or the commission report.</li>
+    <li><strong>#REF! in F1 to J1 or D1.</strong> Something is typed where the formula spills. Clear the cells under it.</li>
+  </ul>
+  <p>Next steps: keep the other month-end accruals in one place with the <a href="accrued-expenses-schedule-google-sheets.html">accrued expenses schedule</a>, and work through the rest of the close with the <a href="month-end-close-checklist-google-sheets.html">month-end close checklist</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="accrued-expenses-schedule-google-sheets.html">How to Make an Accrued Expenses Schedule in Google Sheets</a></li><li><a href="pto-accrual-tracker-google-sheets.html">How to Track PTO Accrual and the Vacation Liability in Google Sheets</a></li><li><a href="journal-entry-template-google-sheets.html">How to Make a Journal Entry Template in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="accrued-wages-payroll-month-end-google-sheets.html">Guide: accrued wages</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2027 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
