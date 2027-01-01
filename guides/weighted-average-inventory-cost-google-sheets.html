@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Calculate Weighted Average Inventory Cost and Cost of Goods Sold in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Weighted average cost per item in Google Sheets: opening stock plus purchases, cost of goods sold, ending inventory, a books check and the entry. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/weighted-average-inventory-cost-google-sheets.html" />
+  <meta property="og:title" content="How to Calculate Weighted Average Inventory Cost and Cost of Goods Sold in Google Sheets" />
+  <meta property="og:description" content="Cost every unit sold at the average cost of everything available in the month: opening stock plus purchases, cost of goods sold, ending inventory value and the entry to fix your books. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "HowTo", "name": "How to calculate weighted average inventory cost and cost of goods sold in Google Sheets", "description": "Keep an Opening tab with each item's units and value at the start of the month, a Purchases tab with Date, Item, Qty, Total cost and Ref, and a Sales tab with Date, Item and Qty sold. Each item's weighted average cost is (opening value + purchase cost) divided by (opening units + units bought). Units sold times that average is cost of goods sold; what is left is ending inventory. A report checks every row, compares the value with the books and builds the adjusting entry.", "tool": [{"@type": "HowToTool", "name": "Google Sheets"}], "step": [{"@type": "HowToStep", "name": "Opening stock, purchases and sales", "text": "Opening tab: Item, Opening qty, Opening value. Purchases tab: Date, Item, Qty, Total cost, Ref. Sales tab: Date, Item, Qty sold. Row checks catch bad dates, quantities and costs, duplicate items and refs, rows outside the period and sales of items you never had."}, {"@type": "HowToStep", "name": "Average cost per item", "text": "One formula in A15 of the Report tab lists every item with opening units and value, units and cost bought, the weighted average cost, units sold, cost of goods sold, units on hand and value."}, {"@type": "HowToStep", "name": "Report and entry", "text": "Pick From and To, type the inventory balance from your books, and read cost of goods sold, on-hand value, problems and the status. D1 builds the entry between cost of goods sold and inventory."}]}
+  </script>
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the weighted average cost method?", "acceptedAnswer": {"@type": "Answer", "text": "Every unit of an item available in the period carries the same cost: the value of opening stock plus everything bought, divided by the units. Units sold are costed at that average, and the units left are valued at it too. It smooths out price changes, so it sits between FIFO and LIFO when prices move."}}, {"@type": "Question", "name": "Is this periodic or perpetual average cost?", "acceptedAnswer": {"@type": "Answer", "text": "Periodic: one average per item for the whole period. Accounting software like QuickBooks Online recalculates the average after every purchase (perpetual), so its figure can differ by a little when prices change inside the month. Monthly periods keep the gap small; for a true match, run the report for shorter periods."}}, {"@type": "Question", "name": "Why doesn't my inventory value match the books?", "acceptedAnswer": {"@type": "Answer", "text": "Usually a purchase posted to an expense account instead of inventory, a sale whose cost was never moved to cost of goods sold, or an opening balance that was never carried from last month. Fix the problem rows first; if the units are right and the books still differ, post the difference between inventory and cost of goods sold."}}]}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to calculate weighted average inventory cost and cost of goods sold in Google Sheets</h1>
+  <p class="muted">Updated 2 January 2027 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> for each item, add the opening inventory value to the cost of everything bought in the period, and divide by opening units plus units bought. That is the weighted average cost. Units sold times the average is cost of goods sold; units left times the average is ending inventory. In Google Sheets, <code>SUMIFS</code> inside one <code>MAP</code> does it for every item at once.</p>
+  </div>
+
+  <h2>1. Opening stock, purchases and sales</h2>
+  <p>On a tab named <code>Opening</code>, put <em>Item, Opening qty, Opening value</em> in A1:C1: what was on the shelf on the first day of the period and what the books say it cost. Use last month's ending figures from the report below.</p>
+  <table>
+    <tr><th>Item</th><th>Opening qty</th><th>Opening value</th></tr>
+    <tr><td>Widget</td><td>40</td><td>88.00</td></tr>
+    <tr><td>Gadget</td><td>20</td><td>210.00</td></tr>
+  </table>
+  <p>On a tab named <code>Purchases</code>, put <em>Date, Item, Qty, Total cost, Ref</em> in A1:E1, one row per delivery at its total landed cost (freight included). Rows from other months can stay; they are skipped.</p>
+  <table>
+    <tr><th>Date</th><th>Item</th><th>Qty</th><th>Total cost</th><th>Ref</th></tr>
+    <tr><td>2026-12-03</td><td>Widget</td><td>100</td><td>240.00</td><td>PO-201</td></tr>
+    <tr><td>2026-12-10</td><td>Gadget</td><td>30</td><td>345.00</td><td>PO-202</td></tr>
+    <tr><td>2026-12-18</td><td>Widget</td><td>60</td><td>162.00</td><td>PO-203</td></tr>
+    <tr><td>2026-11-25</td><td>Widget</td><td>50</td><td>110.00</td><td>PO-199</td></tr>
+  </table>
+  <p>On a tab named <code>Sales</code>, put <em>Date, Item, Qty sold</em> in A1:C1 (daily or weekly totals per item are fine):</p>
+  <table>
+    <tr><th>Date</th><th>Item</th><th>Qty sold</th></tr>
+    <tr><td>2026-12-05</td><td>Widget</td><td>70</td></tr>
+    <tr><td>2026-12-12</td><td>Gadget</td><td>25</td></tr>
+    <tr><td>2026-12-20</td><td>Widget</td><td>50</td></tr>
+    <tr><td>2026-11-28</td><td>Widget</td><td>30</td></tr>
+  </table>
+
+  <h2>2. Check every row</h2>
+  <p>One check formula per tab. They use the From and To dates in B1:B2 of the Report tab.</p>
+  <pre>Opening!D1 ={&quot;Check&quot;; MAP(A2:A, B2:B, C2:C, LAMBDA(itm, qty, val, 
+  IF(AND(itm=&quot;&quot;, qty=&quot;&quot;, val=&quot;&quot;), &quot;&quot;, 
+  IF(itm=&quot;&quot;, &quot;Check item&quot;, 
+  IF(OR(NOT(ISNUMBER(qty)), qty&lt;0), &quot;Check qty&quot;, 
+  IF(OR(NOT(ISNUMBER(val)), val&lt;0), &quot;Check value&quot;, 
+  IF(COUNTIF(A2:A, itm)&gt;1, &quot;Duplicate item&quot;, 
+  IF(AND(qty=0, val&lt;&gt;0), &quot;Value with no units&quot;, &quot;OK&quot;))))))))}
+
+Purchases!F1 ={&quot;Check&quot;; MAP(A2:A, B2:B, C2:C, D2:D, E2:E, LAMBDA(dt, itm, qty, cost, ref, 
+  IF(AND(dt=&quot;&quot;, itm=&quot;&quot;, qty=&quot;&quot;), &quot;&quot;, 
+  IF(NOT(ISNUMBER(dt)), &quot;Check date&quot;, 
+  IF(itm=&quot;&quot;, &quot;Check item&quot;, 
+  IF(OR(NOT(ISNUMBER(qty)), qty&lt;=0), &quot;Check qty&quot;, 
+  IF(OR(NOT(ISNUMBER(cost)), cost&lt;0), &quot;Check cost&quot;, 
+  IF(AND(ref&lt;&gt;&quot;&quot;, COUNTIF(E2:E, ref)&gt;1), &quot;Duplicate ref&quot;, 
+  IF(OR(dt&lt;Report!B1, dt&gt;Report!B2), &quot;Outside period&quot;, &quot;OK&quot;)))))))))}
+
+Sales!D1 ={&quot;Check&quot;; MAP(A2:A, B2:B, C2:C, LAMBDA(dt, itm, qty, 
+  IF(AND(dt=&quot;&quot;, itm=&quot;&quot;, qty=&quot;&quot;), &quot;&quot;, 
+  IF(NOT(ISNUMBER(dt)), &quot;Check date&quot;, 
+  IF(itm=&quot;&quot;, &quot;Check item&quot;, 
+  IF(OR(NOT(ISNUMBER(qty)), qty&lt;=0), &quot;Check qty&quot;, 
+  IF(OR(dt&lt;Report!B1, dt&gt;Report!B2), &quot;Outside period&quot;, 
+  IF(COUNTIFS(Opening!A2:A, itm, Opening!D2:D, &quot;OK&quot;)+COUNTIFS(Purchases!B2:B, itm, Purchases!F2:F, &quot;OK&quot;)=0, &quot;Item not in Opening or Purchases&quot;, &quot;OK&quot;))))))))}</pre>
+  <p>The November purchase and sale read <em>Outside period</em> and are left out; everything else reads <em>OK</em>. Only <em>OK</em> rows feed the report.</p>
+
+  <h2>3. Average cost per item</h2>
+  <p>On a tab named <code>Report</code>, one formula in A15 builds the whole item table:</p>
+  <pre>A15 =ARRAYFORMULA(LET(a, VSTACK(IFERROR(FILTER(Opening!A2:A, Opening!D2:D=&quot;OK&quot;), &quot;&quot;), IFERROR(FILTER(Purchases!B2:B, Purchases!F2:F=&quot;OK&quot;), &quot;&quot;)),
+  u, IFERROR(UNIQUE(FILTER(a, a&lt;&gt;&quot;&quot;)), &quot;None&quot;),
+  oq, MAP(u, LAMBDA(itm, SUMIFS(Opening!B2:B, Opening!A2:A, itm, Opening!D2:D, &quot;OK&quot;))),
+  ov, MAP(u, LAMBDA(itm, SUMIFS(Opening!C2:C, Opening!A2:A, itm, Opening!D2:D, &quot;OK&quot;))),
+  bq, MAP(u, LAMBDA(itm, SUMIFS(Purchases!C2:C, Purchases!B2:B, itm, Purchases!F2:F, &quot;OK&quot;))),
+  bc, MAP(u, LAMBDA(itm, SUMIFS(Purchases!D2:D, Purchases!B2:B, itm, Purchases!F2:F, &quot;OK&quot;))),
+  sold, MAP(u, LAMBDA(itm, SUMIFS(Sales!C2:C, Sales!B2:B, itm, Sales!D2:D, &quot;OK&quot;))),
+  avg, IFERROR((ov+bc)/(oq+bq), 0),
+  cogs, ROUND(sold*avg, 2),
+  VSTACK({&quot;Item&quot;, &quot;Opening qty&quot;, &quot;Opening value&quot;, &quot;Bought qty&quot;, &quot;Bought cost&quot;, &quot;Average cost&quot;, &quot;Sold&quot;, &quot;Cost of goods sold&quot;, &quot;On hand&quot;, &quot;Value&quot;},
+  HSTACK(u, oq, ov, bq, bc, ROUND(avg, 4), sold, cogs, oq+bq-sold, ROUND(ov+bc-cogs, 2)))))</pre>
+  <table>
+    <tr><th>Item</th><th>Opening qty</th><th>Opening value</th><th>Bought qty</th><th>Bought cost</th><th>Average cost</th><th>Sold</th><th>Cost of goods sold</th><th>On hand</th><th>Value</th></tr>
+    <tr><td>Widget</td><td>40</td><td>88.00</td><td>160</td><td>402.00</td><td>2.45</td><td>120</td><td>294.00</td><td>80</td><td>196.00</td></tr>
+    <tr><td>Gadget</td><td>20</td><td>210.00</td><td>30</td><td>345.00</td><td>11.10</td><td>25</td><td>277.50</td><td>25</td><td>277.50</td></tr>
+  </table>
+  <p>Read the widget row: 40 units worth 88.00 on hand, 160 bought for 402.00, so 200 units cost 490.00, or 2.45 each. 120 were sold at 2.45 = 294.00 and the 80 left are worth 196.00. Value is worked out as (opening value + bought cost − cost of goods sold), so rounding never leaves a stray cent between the two.</p>
+
+  <h2>4. The report and the entry</h2>
+  <p>Labels in column A, values in B:</p>
+  <pre>B1  From:                      2026-12-01
+B2  To:                        2026-12-31
+B3  Inventory in the books:    500
+B5  Units sold in period:      =SUMIFS(Sales!C2:C, Sales!D2:D, &quot;OK&quot;)
+B6  Cost of goods sold:        =SUM(H16:H)
+B7  Units on hand at To:       =SUM(I16:I)
+B8  Inventory value:           =SUM(J16:J)
+B9  Problems:                  =SUMPRODUCT((Opening!D2:D&lt;&gt;&quot;&quot;)*(Opening!D2:D&lt;&gt;&quot;OK&quot;))
+                                 + SUMPRODUCT((Purchases!F2:F&lt;&gt;&quot;&quot;)*(Purchases!F2:F&lt;&gt;&quot;OK&quot;)*(Purchases!F2:F&lt;&gt;&quot;Outside period&quot;))
+                                 + SUMPRODUCT((Sales!D2:D&lt;&gt;&quot;&quot;)*(Sales!D2:D&lt;&gt;&quot;OK&quot;)*(Sales!D2:D&lt;&gt;&quot;Outside period&quot;))
+                                 + COUNTIF(I16:I, &quot;&lt;0&quot;)
+B10 Books minus average cost:  =IF(B3=&quot;&quot;, &quot;&quot;, ROUND(B3-B8, 2))
+B11 Status:                    =IF(OR(NOT(ISNUMBER(B1)), NOT(ISNUMBER(B2))), &quot;Enter From and To in B1:B2&quot;, 
+                                 IF(B1&gt;B2, &quot;From is after To&quot;, 
+                                 IF(A16=&quot;None&quot;, &quot;Add opening balances and purchases&quot;, 
+                                 IF(B9&gt;0, &quot;Problems to fix first: &quot;&amp;B9, 
+                                 IF(B3=&quot;&quot;, &quot;Enter the books inventory in B3&quot;, 
+                                 IF(B10=0, &quot;Books match average cost&quot;, &quot;Post the entry in D1&quot;))))))</pre>
+  <p>December reads 145 units sold, cost of goods sold <strong>571.50</strong>, 105 units on hand worth <strong>473.50</strong>, 0 problems. The books say 500, so B10 is 26.50 and B11 reads <em>Post the entry in D1</em>:</p>
+  <pre>D1 =IF(B11&lt;&gt;&quot;Post the entry in D1&quot;, &quot;No entry needed: &quot;&amp;B11,
+     LET(x, ABS(B10), hi, B10&gt;0,
+     VSTACK({&quot;Account&quot;, &quot;Debit&quot;, &quot;Credit&quot;},
+      {IF(hi, &quot;Cost of goods sold&quot;, &quot;Inventory&quot;), x, &quot;&quot;},
+      {IF(hi, &quot;Inventory&quot;, &quot;Cost of goods sold&quot;), &quot;&quot;, x})))</pre>
+  <table>
+    <tr><th>Account</th><th>Debit</th><th>Credit</th></tr>
+    <tr><td>Cost of goods sold</td><td>26.50</td><td></td></tr>
+    <tr><td>Inventory</td><td></td><td>26.50</td></tr>
+  </table>
+  <p>Next month, copy the On hand and Value columns into the Opening tab as the new opening balances.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type 473.50 in B3. B10 reads 0, B11 <em>Books match average cost</em> and D1 <em>No entry needed</em>.</li>
+    <li>Type 450. The entry flips: debit Inventory 23.50, credit Cost of goods sold 23.50.</li>
+    <li>Clear B3. B11 asks for the books balance and D1 builds nothing.</li>
+    <li>Change the 20 December widget sale to 150. Widgets on hand go to −20, which counts as a problem, and B11 reads <em>Problems to fix first: 1</em>. Selling more than you had means a purchase is missing or the opening count is wrong.</li>
+    <li>Give two purchases the same ref, type <em>sixty</em> as a quantity, add a second Widget row to Opening and sell a <em>Gizmo</em>. Both refs read <em>Duplicate ref</em>, the quantity <em>Check qty</em>, both Widget opening rows <em>Duplicate item</em>, and the widget and gizmo sales read <em>Item not in Opening or Purchases</em> because no good widget rows are left: 9 problems including negative gadget stock, and no entry.</li>
+    <li>Clear From. B11 reads <em>Enter From and To in B1:B2</em>. Clear all three tabs and the item table reads <em>None</em> with zeros, and B11 asks for opening balances and purchases instead of posting the whole books balance.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>The average moves every month.</strong> That's expected: each month's opening value carries last month's average into the new one. If it jumps, look for a purchase entered with the unit price in the Total cost column.</li>
+    <li><strong>Your software's figure is a little different.</strong> QuickBooks Online and most inventory apps update the average after every purchase (perpetual), this sheet uses one average for the month (periodic). When prices rise mid-month the gap is usually a few dollars; post the difference only if it is material to you, or run weekly periods.</li>
+    <li><strong>Returns.</strong> A customer return that goes back on the shelf: enter it as a negative sale. Goods sent back to a supplier: reduce that purchase's quantity and cost.</li>
+    <li><strong>#REF! in a check column or A15.</strong> Something is typed in the range the formula spills into. Clear the cells under it.</li>
+    <li><strong>FIFO instead of average.</strong> Pick one method and keep it. For first-in first-out costing, use the <a href="fifo-inventory-cost-of-goods-sold-google-sheets.html">FIFO inventory guide</a>.</li>
+  </ul>
+  <p>Next steps: spread freight into unit costs with the <a href="landed-cost-allocation-freight-to-inventory-google-sheets.html">landed cost guide</a>, and check counts with the <a href="inventory-shrinkage-count-variance-report-google-sheets.html">inventory shrinkage report</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="fifo-inventory-cost-of-goods-sold-google-sheets.html">How to Calculate FIFO Inventory Cost and Cost of Goods Sold in Google Sheets</a></li><li><a href="cost-of-goods-sold-from-inventory-counts-google-sheets.html">How to Calculate Cost of Goods Sold from Inventory Counts in Google Sheets</a></li><li><a href="inventory-tracker-google-sheets.html">How to Track Inventory in Google Sheets (with Reorder Flags)</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="weighted-average-inventory-cost-google-sheets.html">Guide: weighted average inventory cost</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
