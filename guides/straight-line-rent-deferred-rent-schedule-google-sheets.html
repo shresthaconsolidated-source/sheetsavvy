@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Build a Straight-Line Rent and Deferred Rent Schedule in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Turn a lease with free months and yearly rent increases into a straight-line rent schedule in Google Sheets: monthly expense, deferred rent balance, gap and overlap checks, and the month-end journal entry. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/straight-line-rent-deferred-rent-schedule-google-sheets.html" />
+  <meta property="og:title" content="How to Build a Straight-Line Rent and Deferred Rent Schedule in Google Sheets" />
+  <meta property="og:description" content="Free months and rent steps in, straight-line expense, deferred rent balance and the monthly journal entry out. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to build a straight-line rent and deferred rent schedule in Google Sheets",
+  "description": "List the lease's rent steps (free months included), let a formula build the month-by-month schedule with the straight-line expense and the deferred rent balance, then read the month-end journal entry.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Rent steps", "text": "Steps tab From/To/Monthly rent, one row per rent level including free months at 0, with a D1 MAP Check (from date on the 1st of a month, to date, rent, overlapping steps)."},
+    {"@type": "HowToStep", "name": "Schedule", "text": "Report A14 LET + SEQUENCE + MAP + SCAN table: month, cash rent, straight-line expense (total rent divided by lease months, rounded on the running total so it ties to the cent), difference, deferred rent balance and a Free / No step note."},
+    {"@type": "HowToStep", "name": "Report and journal entry", "text": "Report B1 as-of date, B2:B11 steps, lease months, total rent, straight-line rent, cash and expense this month, deferred rent at month end, months with no step, problem rows and status; D1 journal entry: rent expense, bank, and the difference to deferred rent."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What is straight-line rent?", "acceptedAnswer": {"@type": "Answer", "text": "Straight-line rent spreads the total rent you will pay over the whole lease evenly, one equal expense per month, even when the cash rent changes because of free months or yearly increases. Add up every payment in the lease, divide by the number of months, and that is the monthly rent expense."}},
+    {"@type": "Question", "name": "What is deferred rent?", "acceptedAnswer": {"@type": "Answer", "text": "Deferred rent is the running difference between the straight-line expense booked so far and the cash rent paid so far. With free months at the start it is a liability that builds up while you pay nothing and winds back down to zero as the later, higher payments exceed the expense."}},
+    {"@type": "Question", "name": "Does straight-line rent still apply under ASC 842?", "acceptedAnswer": {"@type": "Answer", "text": "Under ASC 842 an operating lease also goes on the balance sheet as a right-of-use asset and a lease liability, but the expense on the P&L is still a single straight-line lease cost. This schedule gives that monthly figure. Whether your books need the full ASC 842 entries is a question for your accountant."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to build a straight-line rent and deferred rent schedule in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list the lease's rent steps on one tab (free months at 0, then each rent level with its from and to dates). A formula builds the whole schedule month by month: cash rent, the straight-line expense (total rent over the lease divided by the number of months), the difference, and the deferred rent balance. A report reads this month's figures and writes the journal entry: rent expense, bank, and the difference to deferred rent. With the sample 36-month lease (3 free months, then 2,000, 2,060 and 2,121.80): 68,181.60 of rent in total, 1,893.93 a month of expense, and a deferred rent liability of 4,727.20 at 31 December 2026 that runs down to zero at the end of the lease.</p>
+  </div>
+
+  <h2>1. The rent steps</h2>
+  <p>On a tab named <code>Steps</code>, put <em>From, To, Monthly rent</em> in A1:C1 and one row for each rent level in the lease. Free or rent-abated months get their own row with 0. Each From date is the 1st of a month, and To is any date in the step's last month (the last day reads best). Sample (a 3-year office lease starting 1 January 2026):</p>
+  <table>
+    <tr><th>From</th><th>To</th><th>Monthly rent</th></tr>
+    <tr><td>1 Jan 2026</td><td>31 Mar 2026</td><td>0.00</td></tr>
+    <tr><td>1 Apr 2026</td><td>31 Dec 2026</td><td>2,000.00</td></tr>
+    <tr><td>1 Jan 2027</td><td>31 Dec 2027</td><td>2,060.00</td></tr>
+    <tr><td>1 Jan 2028</td><td>31 Dec 2028</td><td>2,121.80</td></tr>
+  </table>
+  <p>D1 checks every row; only OK rows count anywhere else. Two steps covering the same month are flagged on both rows, since that month's rent would be counted twice:</p>
+  <pre>D1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,LAMBDA(a,b,c,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check from date&quot;,IF(DAY(a)&lt;&gt;1,&quot;From must be the 1st of a month&quot;,IF(OR(NOT(ISNUMBER(b)),b&lt;a),&quot;Check to date&quot;,IF(OR(NOT(ISNUMBER(c)),c&lt;0),&quot;Check rent&quot;,IF(COUNTIFS(A2:A,&quot;&lt;=&quot;&amp;b,B2:B,&quot;&gt;=&quot;&amp;a)&gt;1,&quot;Overlaps another step&quot;,&quot;OK&quot;))))))))}</pre>
+  <p>Use only the base rent here. Pass-through charges such as common area costs or utilities change every month and are booked as they are billed, not straight-lined.</p>
+
+  <h2>2. The schedule</h2>
+  <p>Make a tab named <code>Report</code>. In A14, this formula builds one row per month from the first From date to the last To date:</p>
+  <pre>A14 =IF(COUNTIF(Steps!D2:D,&quot;OK&quot;)=0,&quot;&quot;,LET(startm,EOMONTH(MINIFS(Steps!A2:A,Steps!D2:D,&quot;OK&quot;),-1)+1,n,DATEDIF(startm,EOMONTH(MAXIFS(Steps!B2:B,Steps!D2:D,&quot;OK&quot;),0),&quot;m&quot;)+1,idx,SEQUENCE(n),months,MAP(idx,LAMBDA(k,EDATE(startm,k-1))),cash,MAP(months,LAMBDA(m,SUMIFS(Steps!C2:C,Steps!D2:D,&quot;OK&quot;,Steps!A2:A,&quot;&lt;=&quot;&amp;m,Steps!B2:B,&quot;&gt;=&quot;&amp;m))),covered,MAP(months,LAMBDA(m,COUNTIFS(Steps!D2:D,&quot;OK&quot;,Steps!A2:A,&quot;&lt;=&quot;&amp;m,Steps!B2:B,&quot;&gt;=&quot;&amp;m))),total,SUM(cash),paid,SCAN(0,cash,LAMBDA(acc,x,acc+x)),expense,MAP(idx,LAMBDA(k,ROUND(total*k/n,2)-ROUND(total*(k-1)/n,2))),diff,MAP(expense,cash,LAMBDA(e,c,ROUND(e-c,2))),bal,MAP(idx,paid,LAMBDA(k,p,ROUND(ROUND(total*k/n,2)-p,2))),note,MAP(cash,covered,LAMBDA(c,v,IF(v=0,&quot;No step&quot;,IF(c=0,&quot;Free&quot;,&quot;&quot;)))),VSTACK({&quot;Month&quot;,&quot;Cash rent&quot;,&quot;Expense&quot;,&quot;Difference&quot;,&quot;Deferred rent&quot;,&quot;Note&quot;},HSTACK(months,cash,expense,diff,bal,note))))</pre>
+  <p>Format A15:A as <em>Format › Number › Custom date</em> <code>mmm yyyy</code>. The expense in each month is the rounded running total minus the previous rounded running total, so most months show 1,893.93 and every third one 1,893.94, and the 36 months add up to exactly 68,181.60 with the deferred rent landing on 0.00 in the last month instead of a few cents off.</p>
+  <table>
+    <tr><th>Month</th><th>Cash rent</th><th>Expense</th><th>Difference</th><th>Deferred rent</th><th>Note</th></tr>
+    <tr><td>Jan 2026</td><td>0</td><td>1,893.93</td><td>1,893.93</td><td>1,893.93</td><td>Free</td></tr>
+    <tr><td>Feb 2026</td><td>0</td><td>1,893.94</td><td>1,893.94</td><td>3,787.87</td><td>Free</td></tr>
+    <tr><td>Mar 2026</td><td>0</td><td>1,893.93</td><td>1,893.93</td><td>5,681.80</td><td>Free</td></tr>
+    <tr><td>Apr 2026</td><td>2,000.00</td><td>1,893.93</td><td>-106.07</td><td>5,575.73</td><td></td></tr>
+    <tr><td>…</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Dec 2026</td><td>2,000.00</td><td>1,893.93</td><td>-106.07</td><td>4,727.20</td><td></td></tr>
+    <tr><td>Jan 2027</td><td>2,060.00</td><td>1,893.93</td><td>-166.07</td><td>4,561.13</td><td></td></tr>
+    <tr><td>…</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Jan 2028</td><td>2,121.80</td><td>1,893.93</td><td>-227.87</td><td>2,506.53</td><td></td></tr>
+    <tr><td>…</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Dec 2028</td><td>2,121.80</td><td>1,893.93</td><td>-227.87</td><td>0.00</td><td></td></tr>
+  </table>
+  <p>The deferred rent climbs during the free months (you're booking expense but paying nothing), peaks at 5,681.80 at the end of March 2026, and shrinks every month after that because the cash rent is higher than the expense. A month that falls between steps shows <em>No step</em>: usually a typo in a To date.</p>
+
+  <h2>3. The report</h2>
+  <p>Type the month-end date in B1 (31 Dec 2026 here), labels in A1:A11 and these formulas in B2:B11:</p>
+  <pre>B2 Rent steps:                     =COUNTIF(Steps!D2:D,&quot;OK&quot;)
+B3 Lease months:                   =IF(B2=0,0,DATEDIF(EOMONTH(MINIFS(Steps!A2:A,Steps!D2:D,&quot;OK&quot;),-1)+1,EOMONTH(MAXIFS(Steps!B2:B,Steps!D2:D,&quot;OK&quot;),0),&quot;m&quot;)+1)
+B4 Total rent over the lease:      =SUM(B15:B)
+B5 Straight-line rent per month:   =IF(B3=0,0,ROUND(B4/B3,2))
+B6 Cash rent this month:           =IF(NOT(ISNUMBER(B1)),0,IFERROR(XLOOKUP(EOMONTH(B1,-1)+1,A15:A,B15:B),0))
+B7 Rent expense this month:        =IF(NOT(ISNUMBER(B1)),0,IFERROR(XLOOKUP(EOMONTH(B1,-1)+1,A15:A,C15:C),0))
+B8 Deferred rent at month end:     =IF(OR(NOT(ISNUMBER(B1)),B2=0),0,IF(EOMONTH(B1,-1)+1&lt;A15,0,XLOOKUP(EOMONTH(B1,-1)+1,A15:A,E15:E,0,-1)))
+B9 Months with no rent step:       =COUNTIF(F15:F,&quot;No step&quot;)
+B10 Problem rows:                   =SUMPRODUCT((Steps!D2:D&lt;&gt;&quot;&quot;)*(Steps!D2:D&lt;&gt;&quot;OK&quot;))
+B11 Status:                         =IF(NOT(ISNUMBER(B1)),&quot;Type the as-of date in B1&quot;,IF(B2=0,&quot;No rent steps yet&quot;,IF(B10&gt;0,&quot;Problem rows to fix: &quot;&amp;B10,IF(B9&gt;0,&quot;Months with no rent step: &quot;&amp;B9,IF(B8&gt;0,&quot;Deferred rent liability &quot;&amp;TEXT(B8,&quot;#,##0.00&quot;),IF(B8&lt;0,&quot;Prepaid rent asset &quot;&amp;TEXT(-B8,&quot;#,##0.00&quot;),&quot;No deferred rent&quot;))))))</pre>
+  <p>B6 to B8 look up the month that contains the B1 date; before the lease starts and after it ends they read 0. With the sample data: 4 steps, 36 months, 68,181.60 in total, 1,893.93 a month, 2,000.00 paid and 1,893.93 expensed in December, 4,727.20 of deferred rent, no gaps and no problem rows, and B11 reads <em>Deferred rent liability 4,727.20</em>. That is the balance your <em>Deferred rent</em> account should show on the balance sheet at 31 December 2026.</p>
+
+  <h2>4. The month-end journal entry</h2>
+  <p>Book the expense at the straight-line amount, the bank at what was actually paid, and the difference to deferred rent. In D1:</p>
+  <pre>D1 =IF(OR(NOT(ISNUMBER(B1)),B6+B7=0),&quot;No rent this month&quot;,LET(posted,TEXT(EOMONTH(B1,0),&quot;d mmm yyyy&quot;),gap,ROUND(B7-B6,2),VSTACK({&quot;Date&quot;,&quot;Account&quot;,&quot;Debit&quot;,&quot;Credit&quot;,&quot;Memo&quot;},FILTER(VSTACK(HSTACK(posted,&quot;Rent expense&quot;,B7,&quot;&quot;,&quot;Straight-line rent&quot;),HSTACK(posted,&quot;Deferred rent&quot;,IF(gap&lt;0,-gap,&quot;&quot;),IF(gap&gt;0,gap,&quot;&quot;),IF(gap&gt;0,&quot;Expense above cash paid&quot;,&quot;Cash paid above expense&quot;)),HSTACK(posted,&quot;Bank&quot;,&quot;&quot;,B6,&quot;Rent paid&quot;)),VSTACK(B7,ABS(gap),B6)&gt;0),HSTACK(&quot;&quot;,&quot;Total&quot;,B7+MAX(0,-gap),B6+MAX(0,gap),&quot;&quot;))))</pre>
+  <table>
+    <tr><th>Date</th><th>Account</th><th>Debit</th><th>Credit</th><th>Memo</th></tr>
+    <tr><td>31 Dec 2026</td><td>Rent expense</td><td>1,893.93</td><td></td><td>Straight-line rent</td></tr>
+    <tr><td>31 Dec 2026</td><td>Deferred rent</td><td>106.07</td><td></td><td>Cash paid above expense</td></tr>
+    <tr><td>31 Dec 2026</td><td>Bank</td><td></td><td>2,000.00</td><td>Rent paid</td></tr>
+    <tr><td></td><td>Total</td><td>2,000.00</td><td>2,000.00</td><td></td></tr>
+  </table>
+  <p>In a free month there is no bank line: rent expense 1,893.93 on the debit side and deferred rent 1,893.93 on the credit side. If the rent payment is already in the books from the bank feed (debited to rent expense), post only the adjustment instead: the difference between the expense and the cash, against deferred rent.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with the From date typed as <em>yesterday</em>, a From date of 15 January, a To date before its From date, a rent of -5, a rent of <em>abc</em> and a step from 1 Dec 2028 to 31 Jan 2029. They read <em>Check from date</em>, <em>From must be the 1st of a month</em>, <em>Check to date</em>, <em>Check rent</em> (twice) and <em>Overlaps another step</em>, which also appears on the 2028 row it collides with; B10 counts 7 and B11 reads <em>Problem rows to fix: 7</em>.</li>
+    <li>Delete the 2027 row. Its 12 months read <em>No step</em> with 0 cash rent, B9 shows 12 and B11 reads <em>Months with no rent step: 12</em> instead of reporting a deferred rent figure built on a lease that is missing a year.</li>
+    <li>Change B1 to 31 Mar 2026: 0 paid, 1,893.93 expensed, 5,681.80 deferred, and the entry has no bank line. On 15 Feb 2026 the entry is dated 28 Feb 2026 and shows 1,893.94. On 31 Dec 2028 deferred rent reads 0 and B11 <em>No deferred rent</em>.</li>
+    <li>Change B1 to 30 Nov 2025 (before the lease) or 15 Jan 2030 (after it): every monthly figure is 0 and D1 reads <em>No rent this month</em>.</li>
+    <li>Clear B1: B11 reads <em>Type the as-of date in B1</em>. Clear the <code>Steps</code> tab: B11 reads <em>No rent steps yet</em>, the schedule disappears and every total is 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>The lease starts mid-month.</strong> Put the partial first month in as its own step from the 1st with the prorated amount you actually pay, or start the schedule on the 1st of the following month and book the stub period by hand.</li>
+    <li><strong>A tenant improvement allowance or a cash incentive from the landlord.</strong> Enter it as a negative step amount only if it comes off the rent; a separate payment needs its own treatment, so ask your accountant how they want it shown.</li>
+    <li><strong>Percentage increases.</strong> Work each year's rent out from the lease and round it the way the landlord bills it; the schedule uses exactly what you type.</li>
+    <li><strong>The lease is extended.</strong> Add the new steps and the schedule recalculates from the start of the lease. Book the change in deferred rent for past months as a one-off adjustment in the month of the extension, not by rewriting closed months.</li>
+    <li><strong>#REF! in D, A14 or D1.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: spread other up-front payments with <a href="prepaid-expense-amortization-schedule-google-sheets.html">a prepaid expense amortization schedule</a>, post the same entry every month with <a href="recurring-journal-entries-schedule-google-sheets.html">a recurring journal entries schedule</a>, and tie the deferred rent balance out at month end with <a href="balance-sheet-reconciliation-google-sheets.html">a balance sheet reconciliation</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="prepaid-expense-amortization-schedule-google-sheets.html">How to Make a Prepaid Expense Amortization Schedule in Google Sheets</a></li><li><a href="accrued-expenses-schedule-google-sheets.html">How to Make an Accrued Expenses Schedule in Google Sheets</a></li><li><a href="rent-roll-google-sheets.html">How to Make a Rent Roll in Google Sheets That Flags Missing Rent</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="straight-line-rent-deferred-rent-schedule-google-sheets.html">Guide: straight-line rent</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2027 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
