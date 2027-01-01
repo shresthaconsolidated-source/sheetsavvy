@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Accrue Goods Received but Not Yet Billed (GRNI) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Accrue goods received but not yet billed (GRNI) at month end in Google Sheets: accrual list, bills to chase, and the journal entry. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/goods-received-not-invoiced-grni-accrual-google-sheets.html" />
+  <meta property="og:title" content="How to Accrue Goods Received but Not Yet Billed (GRNI) in Google Sheets" />
+  <meta property="og:description" content="Stock arrived in December, the supplier's bill hasn't. List every receipt, let the sheet work out what to accrue at month end, which bills to chase, and the entry to post. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to accrue goods received but not yet billed (GRNI) in Google Sheets",
+    "description": "Keep a Receipts tab with Received date, Supplier, PO ref, Received value, Bill date and Bill amount. A MAP check flags bad dates, missing supplier or PO, duplicate PO refs and bill amounts with no bill date. A status column compares each receipt with the month-end date on a Report tab: Accrue (received, bill not in yet or dated after month end), Billed or After as-of. The report totals what to accrue, counts bills to chase, shows price differences on billed lines, compares with the accrual already in the books and builds the journal entry, with a list of open receipts oldest first.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Receipts tab", "text": "List every delivery with Received, Supplier, PO ref, Received value (at the PO price), Bill date and Bill amount in A1:F1. Leave the bill columns blank until the bill arrives."},
+      {"@type": "HowToStep", "name": "Check and status", "text": "G1 checks each row. H1 reads Accrue, Billed or After as-of against the month-end date in Report!B1. I1 to K1 give the accrual, the price difference on billed lines and the days waiting."},
+      {"@type": "HowToStep", "name": "Report", "text": "Report!B1:B3 hold the month-end date, the chase limit in days and the accrual already in the books. B5:B12 give receipts, received not billed, lines to accrue, bills to chase, price differences, problem rows, the adjustment and a status."},
+      {"@type": "HowToStep", "name": "Journal entry", "text": "D1 builds the entry: debit inventory (or purchases) and credit accrued purchases for the adjustment, reversed on the first day of next month. It waits until there are no problem rows."},
+      {"@type": "HowToStep", "name": "Chase list", "text": "A14 lists every receipt to accrue, oldest first, with Chase the bill once it has waited longer than the limit in B2."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is goods received not invoiced (GRNI)?", "acceptedAnswer": {"@type": "Answer", "text": "Stock or supplies you have received and own at month end, where the supplier's bill hasn't arrived or is dated next month. You owe the money already, so the cost and the liability belong in this month's books as an accrual."}},
+      {"@type": "Question", "name": "Why reverse the accrual next month?", "acceptedAnswer": {"@type": "Answer", "text": "When the real bill arrives you enter it as normal. Reversing the accrual on day one of the new month stops the cost being counted twice. Next month you rebuild the list from scratch."}},
+      {"@type": "Question", "name": "What if the bill is for a different amount than the PO?", "acceptedAnswer": {"@type": "Answer", "text": "Accrue at the PO price, since that is the best figure you have. When the bill lands, the Price diff column shows the gap so you can query the supplier or accept the new price."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to accrue goods received but not yet billed (GRNI) in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list every delivery on a <code>Receipts</code> tab with its PO value and, once it arrives, the bill date. At month end the sheet marks each receipt <em>Accrue</em> (received, no bill yet, or a bill dated next month), <em>Billed</em> or <em>After as-of</em>, totals what to accrue, lists the bills to chase and builds the entry: debit inventory (or purchases), credit accrued purchases, reversed on the 1st. Without it, December's stock sits in the warehouse while its cost lands in January.</p>
+  </div>
+
+  <h2>1. The receipts</h2>
+  <p>On a tab named <code>Receipts</code>, put <em>Received, Supplier, PO ref, Received value, Bill date, Bill amount</em> in A1:F1. Received value is quantity received times the PO price. Leave the two bill columns blank until the bill comes in. A small wholesaler at 31 December:</p>
+  <table>
+    <tr><th>Received</th><th>Supplier</th><th>PO ref</th><th>Received value</th><th>Bill date</th><th>Bill amount</th></tr>
+    <tr><td>2026-11-18</td><td>Northline Paper</td><td>PO-2201</td><td>1,240.00</td><td>2026-11-25</td><td>1,240.00</td></tr>
+    <tr><td>2026-12-02</td><td>Acme Packaging</td><td>PO-2214</td><td>860.00</td><td>2026-12-10</td><td>885.00</td></tr>
+    <tr><td>2026-12-09</td><td>Brightway Foods</td><td>PO-2219</td><td>2,150.00</td><td></td><td></td></tr>
+    <tr><td>2026-11-20</td><td>Coastal Supply</td><td>PO-2196</td><td>475.00</td><td></td><td></td></tr>
+    <tr><td>2026-12-22</td><td>Northline Paper</td><td>PO-2230</td><td>1,310.00</td><td>2027-01-06</td><td>1,310.00</td></tr>
+    <tr><td>2026-12-28</td><td>Acme Packaging</td><td>PO-2233</td><td>390.00</td><td></td><td></td></tr>
+    <tr><td>2027-01-03</td><td>Brightway Foods</td><td>PO-2238</td><td>720.00</td><td></td><td></td></tr>
+  </table>
+  <p>Five helper columns, one formula each in row 1. G checks the row; H compares it with the month-end date in <code>Report!B1</code>:</p>
+  <pre>G1 ={"Check"; MAP(A2:A, B2:B, C2:C, D2:D, E2:E, F2:F, LAMBDA(a, b, c, d, e, f,
+      IF(AND(a="", b="", c="", d="", e="", f=""), "",
+      IF(NOT(ISNUMBER(a)), "Check receipt date",
+      IF(b="", "No supplier",
+      IF(c="", "No PO ref",
+      IF(COUNTIF(C2:C, c)&gt;1, "Duplicate PO ref",
+      IF(OR(NOT(ISNUMBER(d)), d&lt;=0), "Check received value",
+      IF(AND(e="", f&lt;&gt;""), "Bill amount but no bill date",
+      IF(AND(e&lt;&gt;"", NOT(ISNUMBER(e))), "Check bill date",
+      IF(AND(e&lt;&gt;"", OR(NOT(ISNUMBER(f)), f&lt;=0)), "Check bill amount", "OK")))))))))))}
+H1 ={"Status"; MAP(G2:G, A2:A, E2:E, LAMBDA(g, a, e,
+      IF(OR(g&lt;&gt;"OK", NOT(ISNUMBER(Report!$B$1))), "",
+      IF(a&gt;Report!$B$1, "After as-of",
+      IF(OR(e="", e&gt;Report!$B$1), "Accrue", "Billed")))))}
+I1 ={"Accrual"; MAP(H2:H, D2:D, LAMBDA(h, d, IF(h="Accrue", d, "")))}
+J1 ={"Price diff"; MAP(H2:H, D2:D, F2:F, LAMBDA(h, d, f, IF(h="Billed", ROUND(f-d, 2), "")))}
+K1 ={"Days waiting"; MAP(H2:H, A2:A, LAMBDA(h, a, IF(h="Accrue", Report!$B$1-a, "")))}</pre>
+  <p>With 2026-12-31 in Report!B1, every row reads <em>OK</em>. PO-2201 and PO-2214 are <em>Billed</em> (PO-2214's bill came in 25.00 over the PO). PO-2219, PO-2196, PO-2233 and PO-2230 read <em>Accrue</em>: PO-2230's bill is dated 6 January, so at 31 December it's still unbilled. PO-2238 arrived on 3 January and reads <em>After as-of</em>. Days waiting are 22, 41, 9 and 3.</p>
+
+  <h2>2. The report and the entry</h2>
+  <p>On a tab named <code>Report</code>, labels in A, values in B:</p>
+  <pre>B1  As-of date (month end):            2026-12-31
+B2  Chase the bill after (days):       30
+B3  Accrual already in the books:      0
+B5  Receipts up to the as-of date:     =COUNTIF(Receipts!H2:H, "Accrue")+COUNTIF(Receipts!H2:H, "Billed")
+B6  Received, not billed:              =SUM(Receipts!I2:I)
+B7  Lines to accrue:                   =COUNTIF(Receipts!H2:H, "Accrue")
+B8  Waiting longer than B2 days:       =COUNTIFS(Receipts!K2:K, "&gt;"&amp;B2)
+B9  Price differences on billed lines: =SUM(Receipts!J2:J)
+B10 Problem rows:                      =SUMPRODUCT((Receipts!G2:G&lt;&gt;"")*(Receipts!G2:G&lt;&gt;"OK"))
+B11 Adjustment needed:                 =ROUND(B6-N(B3), 2)
+B12 Status:  =IF(NOT(ISNUMBER(B1)), "Enter the as-of date in B1",
+               IF(B10&gt;0, "Fix the problem rows first",
+               IF(B11=0, "Books match", "Post the entry in D1")))</pre>
+  <p>The problem count uses <code>SUMPRODUCT</code> rather than <code>COUNTIFS(…, "&lt;&gt;")</code>: the blank strings that MAP returns down the empty rows count as "not empty" in COUNTIFS, which gave 992 problems in testing.</p>
+  <p>The entry in D1, which waits until the status says to post:</p>
+  <pre>D1 =IF(B12&lt;&gt;"Post the entry in D1", "No entry needed: "&amp;B12,
+     LET(x, ABS(B11), up, B11&gt;0,
+     VSTACK({"Account", "Debit", "Credit"},
+       {IF(up, "Inventory (or purchases)", "Accrued purchases (received not billed)"), x, ""},
+       {IF(up, "Accrued purchases (received not billed)", "Inventory (or purchases)"), "", x},
+       {"Memo: received not billed at "&amp;TEXT(B1, "yyyy-mm-dd")&amp;"; reverse on "&amp;TEXT(B1+1, "yyyy-mm-dd"), "", ""})))</pre>
+  <table>
+    <tr><th>Receipts</th><th>Received, not billed</th><th>Lines</th><th>To chase</th><th>Price diffs</th><th>Problems</th><th>Adjustment</th><th>Status</th></tr>
+    <tr><td>6</td><td>4,325.00</td><td>4</td><td>1</td><td>25.00</td><td>0</td><td>4,325.00</td><td>Post the entry in D1</td></tr>
+  </table>
+  <p>2,150 + 475 + 1,310 + 390 = 4,325.00. D1 reads: debit <em>Inventory (or purchases)</em> 4,325.00, credit <em>Accrued purchases (received not billed)</em> 4,325.00, memo "reverse on 2027-01-01". Use inventory if you track stock on the balance sheet, or the purchases / supplies expense account if you expense it when it arrives.</p>
+  <p>The chase list in A14, oldest first:</p>
+  <pre>A14 =IF(B7=0, "Nothing to accrue",
+      VSTACK({"Received", "Supplier", "PO ref", "Value", "Days waiting", "Action"},
+      SORT(FILTER({TEXT(Receipts!A2:A, "yyyy-mm-dd"), Receipts!B2:B, Receipts!C2:C, Receipts!D2:D, Receipts!K2:K,
+                   IF(Receipts!K2:K&gt;B2, "Chase the bill", "Waiting")},
+                  Receipts!H2:H="Accrue"), 5, FALSE)))</pre>
+  <table>
+    <tr><th>Received</th><th>Supplier</th><th>PO ref</th><th>Value</th><th>Days waiting</th><th>Action</th></tr>
+    <tr><td>2026-11-20</td><td>Coastal Supply</td><td>PO-2196</td><td>475.00</td><td>41</td><td>Chase the bill</td></tr>
+    <tr><td>2026-12-09</td><td>Brightway Foods</td><td>PO-2219</td><td>2,150.00</td><td>22</td><td>Waiting</td></tr>
+    <tr><td>2026-12-22</td><td>Northline Paper</td><td>PO-2230</td><td>1,310.00</td><td>9</td><td>Waiting</td></tr>
+    <tr><td>2026-12-28</td><td>Acme Packaging</td><td>PO-2233</td><td>390.00</td><td>3</td><td>Waiting</td></tr>
+  </table>
+  <p>A bill missing for 41 days is worth a call: it may have gone to the wrong inbox, or the delivery was never meant to be billed (a replacement for damaged stock).</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type 4,600 in B3 (last month's accrual never reversed, plus a bit). The adjustment reads -275.00 and D1 flips: debit accrued purchases 275.00, credit inventory 275.00.</li>
+    <li>Type 4,325 in B3. The status reads <em>Books match</em> and D1 reads <em>No entry needed: Books match</em>.</li>
+    <li>Change B1 to 2026-11-30. Only PO-2201 (billed) and PO-2196 (accrue 475.00, 10 days) fall inside November; the rest read <em>After as-of</em>, and D1 posts 475.00 with "reverse on 2026-12-01".</li>
+    <li>Type PO-2214 on the Brightway row, a bill amount with no bill date on PO-2233, <em>n/a</em> as a value and clear a receipt date. Both PO-2214 rows read <em>Duplicate PO ref</em>, and the others read <em>Bill amount but no bill date</em>, <em>Check received value</em> and <em>Check receipt date</em>. B10 counts 5 problems and D1 waits: <em>Fix the problem rows first</em>.</li>
+    <li>Clear B1. Every status goes blank, the status reads <em>Enter the as-of date in B1</em> and the chase list reads <em>Nothing to accrue</em>.</li>
+    <li>Clear all receipts. Everything reads 0, D1 reads <em>No entry needed: Books match</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Part deliveries on one PO.</strong> The duplicate check wants one row per PO ref. Add a suffix per delivery (PO-2219-1, PO-2219-2) and match each part bill to its row.</li>
+    <li><strong>The bill was entered but dated in the old month after you closed.</strong> The row reads <em>Billed</em> and drops out of the accrual, which is right: the bill itself is now in that month. Post the accrual from the sheet as it stood, or rerun it after the late bill is in.</li>
+    <li><strong>Double-counted cost in January.</strong> The accrual wasn't reversed. Reverse it on the 1st; B3 then goes back to 0 for the next month end.</li>
+    <li><strong>#REF! in G1 to K1, D1 or A14.</strong> Something is typed in the range the formula spills into. Clear the cells under or beside it.</li>
+  </ul>
+  <p>Next steps: match the bills when they do arrive with the <a href="three-way-match-po-receipt-bill-google-sheets.html">three-way match guide</a>, and pick up other month-end accruals with the <a href="accrued-expenses-schedule-google-sheets.html">accrued expenses schedule</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="three-way-match-po-receipt-bill-google-sheets.html">How to Do a Three-Way Match (PO, Receipt, Bill) in Google Sheets</a></li><li><a href="accrued-expenses-schedule-google-sheets.html">How to Make an Accrued Expenses Schedule in Google Sheets</a></li><li><a href="month-end-close-checklist-google-sheets.html">Month-End Close Checklist in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="goods-received-not-invoiced-grni-accrual-google-sheets.html">Guide: received not billed</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
