@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to find duplicate vendor names in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Find the same vendor spelled three ways (Home Depot, THE HOME DEPOT #4521, Home Depot Inc) in Google Sheets, pick one name and see the spend that was split. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/find-duplicate-vendor-names-google-sheets.html" />
+  <meta property="og:title" content="How to find duplicate vendor names in Google Sheets" />
+  <meta property="og:description" content="Home Depot, THE HOME DEPOT #4521 and Home Depot Inc are one vendor. Build a match key, pick one name, see the spend that was split across spellings and rename the rest. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to find duplicate vendor names in Google Sheets",
+  "description": "List every vendor name with its spend on a Vendors tab, plus an optional Same as column for names the formula can't join on its own. A key column lowercases each name and strips punctuation, card prefixes like SQ * and TST*, store numbers and words like Inc, LLC, Co and The. Names with the same key are one vendor; the one with the most spend becomes the Keep as name and every other spelling reads Merge into that name. A report counts names, distinct vendors, names to merge, duplicate groups, the spend sitting under other spellings and problem rows, and lists each group with its other spellings and total spend.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Vendor list",
+      "text": "Put Vendor, Spend and Same as in A1:C1 of a tab named Vendors, one row per vendor name from your spend-by-vendor report or transaction export."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Match key",
+      "text": "D1 builds a key from each name (or from Same as when filled): lowercase, card prefixes, store numbers, punctuation and company words removed, spaces dropped."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Keep as and status",
+      "text": "E1 picks the name with the most spend in each key group, skipping names with * or #. F1 reads Unique, Keep, Merge into the kept name, Listed N times or Check name."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Report",
+      "text": "B1 to B7 give names, distinct vendors, names to merge, groups, spend under other names, problems and a status; A8 lists each group with its other spellings and total spend."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Rename",
+      "text": "Use the Vendors tab as a VLOOKUP to replace each transaction's vendor with the Keep as name, then update the vendor list in your books."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+  {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why do duplicate vendor names matter?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Spend by vendor comes out split across spellings, so your biggest suppliers look smaller than they are, bank rules stop matching, and a vendor statement never ties to one account. Cleaning the list once makes every vendor report and reconciliation after it easier."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Will this merge two different businesses by mistake?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It can when two names only differ by a word it ignores, such as Smith Co and Smith Inc being two separate firms. Read the Other spellings column before you rename anything, and type the right name in Same as to split them or join them by hand."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I rename the vendors in my transactions?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Keep the Vendors tab as a lookup. In your transaction sheet add a column with =IFERROR(VLOOKUP(B2,Vendors!A:E,5,FALSE),B2) and fill it down; it shows the Keep as name for every line. Paste it over the old vendor column as values, or update the names in your accounting software with the same list."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to find duplicate vendor names in Google Sheets</h1>
+  <p class="muted">Updated 2 January 2027 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> paste every vendor name and its spend on a <code>Vendors</code> tab. One formula builds a match key from each name: lowercase, no punctuation, no card prefixes like <em>SQ *</em>, no store numbers, no <em>Inc</em>, <em>LLC</em>, <em>Co</em> or <em>The</em>. Names with the same key are the same vendor. The spelling with the most spend becomes the name you keep, every other spelling reads <em>Merge into …</em>, and a report shows how much spend was hiding under other names.</p>
+  </div>
+
+  <h2>1. The vendor list</h2>
+  <p>Export a spend-by-vendor report (or the unique payees from your bank and card exports) onto a tab named <code>Vendors</code>, with <em>Vendor, Spend, Same as</em> in A1:C1. Leave <em>Same as</em> blank unless you already know two names are one vendor that no formula could guess, such as <em>AMZN Mktp US</em> and <em>Amazon</em>. A small office's list:</p>
+  <table>
+    <tr><th>Vendor</th><th>Spend</th><th>Same as</th></tr>
+    <tr><td>Home Depot</td><td>1,240.50</td><td></td></tr>
+    <tr><td>The Home Depot #4521</td><td>310.00</td><td></td></tr>
+    <tr><td>HOME DEPOT INC</td><td>88.20</td><td></td></tr>
+    <tr><td>Amazon.com</td><td>640.00</td><td></td></tr>
+    <tr><td>Amazon</td><td>1,905.75</td><td></td></tr>
+    <tr><td>AMZN Mktp US</td><td>212.40</td><td>Amazon</td></tr>
+    <tr><td>Staples</td><td>180.00</td><td></td></tr>
+    <tr><td>Staples Inc.</td><td>95.00</td><td></td></tr>
+    <tr><td>Sq *Blue Bottle Coffee</td><td>42.50</td><td></td></tr>
+    <tr><td>Blue Bottle Coffee</td><td>18.00</td><td></td></tr>
+    <tr><td>Comcast</td><td>240.00</td><td></td></tr>
+    <tr><td>Ledger &amp; Co</td><td>450.00</td><td></td></tr>
+    <tr><td>Ledger and Company</td><td>450.00</td><td></td></tr>
+    <tr><td>Harbor Insurance LLC</td><td>1,200.00</td><td></td></tr>
+    <tr><td>Adobe</td><td>59.99</td><td></td></tr>
+  </table>
+
+  <h2>2. The match key</h2>
+  <p>In D1 (it fills the whole column, so keep D empty below it):</p>
+  <pre>={"Key";ARRAYFORMULA(IF(A2:A="","",REGEXREPLACE(REGEXREPLACE(REGEXREPLACE(REGEXREPLACE(REGEXREPLACE(REGEXREPLACE(LOWER(IF(C2:C&lt;&gt;"",C2:C,A2:A)),"^(sq|tst|pp|paypal|sp|pos) ?\*",""),"(#|\bno\.? ?|\bstore ?)\d+",""),"&amp;"," and "),"[^a-z0-9]+"," "),"\b(the|inc|incorporated|llc|pllc|ltd|limited|co|corp|corporation|company|lp|com|net|www|us|usa)\b",""),"\s+","")))}</pre>
+  <p>Reading it from the inside: lowercase the name (or the <em>Same as</em> name when there is one), drop a card prefix such as <em>SQ *</em>, <em>TST*</em> or <em>PAYPAL *</em>, drop store numbers (<em>#4521</em>, <em>store 88</em>), turn <em>&amp;</em> into <em>and</em>, replace punctuation with spaces, remove company words (<em>the, inc, llc, ltd, co, corp, company, com, us</em>), then remove the spaces. <em>The Home Depot #4521</em> and <em>HOME DEPOT INC</em> both become <code>homedepot</code>; <em>Ledger &amp; Co</em> and <em>Ledger and Company</em> both become <code>ledgerand</code>.</p>
+
+  <h2>3. Which name to keep</h2>
+  <p>E1 picks one name per key: the spelling with the most spend, skipping names that contain <em>*</em> or <em>#</em> (those are bank descriptors, not names). F1 says what to do with each row:</p>
+  <pre>={"Keep as";MAP(A2:A,D2:D,LAMBDA(n,k,IF(OR(n="",k=""),"",ARRAYFORMULA(LET(m,FILTER(A2:A,D2:D=k),s,FILTER(IF(ISNUMBER(B2:B),B2:B,0)-IF(REGEXMATCH(A2:A,"[*#]"),1E+12,0),D2:D=k),INDEX(m,MATCH(MAX(s),s,0)))))))}
+={"Status";MAP(A2:A,D2:D,E2:E,LAMBDA(n,k,e,IF(n="","",IF(k="","Check name",IF(COUNTIF(A2:A,n)&gt;1,"Listed "&amp;COUNTIF(A2:A,n)&amp;" times",IF(COUNTIF(D2:D,k)=1,"Unique",IF(n=e,"Keep","Merge into "&amp;e)))))))}</pre>
+  <p>With the sample, Home Depot, Amazon, Staples, Blue Bottle Coffee and Ledger &amp; Co read <em>Keep</em>; seven rows read <em>Merge into …</em>; Comcast, Harbor Insurance LLC and Adobe read <em>Unique</em>. <em>Sq *Blue Bottle Coffee</em> has more spend than <em>Blue Bottle Coffee</em> but loses because of the asterisk.</p>
+
+  <h2>4. The report</h2>
+  <p>On a tab named <code>Report</code>, labels in A1:A7 and formulas in B1:B7:</p>
+  <pre>B1 Names:                   =COUNTA(Vendors!A2:A)
+B2 Distinct vendors:        =IFERROR(ROWS(UNIQUE(FILTER(Vendors!D2:D,Vendors!D2:D&lt;&gt;""))),0)
+B3 Names to merge:          =COUNTIF(Vendors!F2:F,"Merge into*")
+B4 Duplicate groups:        =IFERROR(ROWS(UNIQUE(FILTER(Vendors!E2:E,LEFT(Vendors!F2:F,10)="Merge into"))),0)
+B5 Spend under other names: =SUMIFS(Vendors!B2:B,Vendors!F2:F,"Merge into*")
+B6 Problems:                =COUNTIF(Vendors!F2:F,"Check name")+COUNTIF(Vendors!F2:F,"Listed*")
+B7 Status:                  =IF(B1=0,"Paste the vendor list",IF(B6&gt;0,B6&amp;" names to check",IF(B3=0,"No duplicates found",B3&amp;" names to merge into "&amp;B4&amp;" vendors")))</pre>
+  <p>The sample gives 15 names, 8 distinct vendors, 7 names to merge into 5 vendors, 1,838.10 of spend under other spellings and 0 problems. Then the group list in A8:</p>
+  <pre>A8 =LET(keep,IFERROR(UNIQUE(FILTER(Vendors!E2:E,LEFT(Vendors!F2:F,10)="Merge into")),""),IF(INDEX(keep,1)="",{"Keep as","Names","Other spellings","Total spend";"No duplicates","","",""},VSTACK({"Keep as","Names","Other spellings","Total spend"},HSTACK(keep,MAP(keep,LAMBDA(x,COUNTIF(Vendors!E2:E,x))),MAP(keep,LAMBDA(x,TEXTJOIN(", ",TRUE,FILTER(Vendors!A2:A,Vendors!E2:E=x,Vendors!A2:A&lt;&gt;x)))),MAP(keep,LAMBDA(x,SUMIFS(Vendors!B2:B,Vendors!E2:E,x)))))))</pre>
+  <table>
+    <tr><th>Keep as</th><th>Names</th><th>Other spellings</th><th>Total spend</th></tr>
+    <tr><td>Home Depot</td><td>3</td><td>The Home Depot #4521, HOME DEPOT INC</td><td>1,638.70</td></tr>
+    <tr><td>Amazon</td><td>3</td><td>Amazon.com, AMZN Mktp US</td><td>2,758.15</td></tr>
+    <tr><td>Staples</td><td>2</td><td>Staples Inc.</td><td>275.00</td></tr>
+    <tr><td>Blue Bottle Coffee</td><td>2</td><td>Sq *Blue Bottle Coffee</td><td>60.50</td></tr>
+    <tr><td>Ledger &amp; Co</td><td>2</td><td>Ledger and Company</td><td>900.00</td></tr>
+  </table>
+  <p>Amazon is the biggest vendor at 2,758.15, but a report by name showed it as 1,905.75 with two smaller vendors under it. That is the point of the exercise: spend by vendor, vendor statements and bank rules only work once every vendor has one name.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add a second <em>Adobe</em> row. Both read <em>Listed 2 times</em>, B6 counts 2 problems and B7 reads <em>2 names to check</em>. Delete one and the report goes back to normal.</li>
+    <li>Add a row named <em>Inc.</em>. Its key is empty, so it reads <em>Check name</em> instead of joining another vendor.</li>
+    <li>Clear <em>Same as</em> on <em>AMZN Mktp US</em>. It becomes its own vendor (<em>Unique</em>), Amazon drops to 2 names and 2,545.75, and distinct vendors goes to 9.</li>
+    <li>Add <em>home depot store 88</em> with 20.00. It joins Home Depot (4 names, 1,658.70) because the store number is dropped.</li>
+    <li>Keep only Comcast and Adobe. B7 reads <em>No duplicates found</em> and A8 reads <em>No duplicates</em>. Clear the list and B7 reads <em>Paste the vendor list</em>.</li>
+  </ul>
+
+  <h2>Renaming the vendors</h2>
+  <p>Use the Vendors tab as a lookup. In your transaction sheet, next to the vendor in column B:</p>
+  <pre>=IFERROR(VLOOKUP(B2, Vendors!A:E, 5, FALSE), B2)</pre>
+  <p>Fill it down, check a few lines, then paste it over the old vendor column as values. Then merge the vendors in your accounting software from the same list (QuickBooks Online merges a vendor when you rename it to an existing vendor's name; Xero has a Merge option on the contact), so bank rules and reports use one name from now on.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Two different businesses joined.</strong> <em>Smith Co</em> and <em>Smith Inc</em> can be separate firms. Read the Other spellings column before you rename anything, and type a distinct name in <em>Same as</em> for one of them to keep them apart.</li>
+    <li><strong>Obvious duplicates not joined.</strong> Abbreviations (<em>AMZN</em>, <em>Intl</em>) and extra words (<em>Costco Wholesale</em>) give different keys. Type the name you want in <em>Same as</em>.</li>
+    <li><strong>A word you need is removed.</strong> The list in the fourth REGEXREPLACE (<em>the|inc|…|us|usa</em>) drops whole words only. Take out any word that is part of real names in your list.</li>
+    <li><strong>#REF! in D1, E1 or F1.</strong> Something is typed in the column the formula fills. Clear the cells under it.</li>
+  </ul>
+  <p>Next steps: see where the money goes with the <a href="spend-by-vendor-report-google-sheets.html">spend by vendor report</a>, and find repeated payments with the <a href="find-duplicate-transactions-google-sheets.html">duplicate transactions guide</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="spend-by-vendor-report-google-sheets.html">Spend by vendor report in Google Sheets</a></li><li><a href="find-duplicate-transactions-google-sheets.html">Find duplicate transactions in Google Sheets</a></li><li><a href="vendor-statement-reconciliation-google-sheets.html">Vendor statement reconciliation in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="spend-by-vendor-report-google-sheets.html">Guide: spend by vendor</a> · <a href="find-duplicate-vendor-names-google-sheets.html">Guide: duplicate vendor names</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2027 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
