@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Build a WIP Schedule (Percentage of Completion, Over and Under Billings) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Build a work-in-progress (WIP) schedule in Google Sheets: percent complete by cost-to-cost, earned revenue, overbillings and underbillings, loss jobs, and the month-end adjusting entry. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/wip-schedule-percentage-of-completion-google-sheets.html" />
+  <meta property="og:title" content="How to Build a WIP Schedule (Percentage of Completion) in Google Sheets" />
+  <meta property="og:description" content="Jobs in, percent complete, earned revenue, over and under billings, loss jobs and the adjusting entry out. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to build a WIP schedule (percentage of completion, over and under billings) in Google Sheets",
+  "description": "List each open job with its contract price, estimated total cost, cost to date and billed to date; formulas work out percent complete, earned revenue, over or under billing, gross profit and any loss to book now, and a report writes the month-end adjusting entry.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Jobs", "text": "Jobs tab A:E Job/Contract price/Estimated total cost/Cost to date/Billed to date, with an F1 MAP Check (name, duplicate, price, estimate, cost, billed, cost above estimate)."},
+    {"@type": "HowToStep", "name": "Job columns", "text": "G1 percent complete = cost to date / estimated cost, H1 earned revenue, I1 over (under) billed = billed - earned, J1 gross profit to date, K1 loss to book now for jobs estimated to lose money, L1 position."},
+    {"@type": "HowToStep", "name": "Report and entry", "text": "Report B1 period end, B2:B13 totals, overbillings, underbillings, gross profit, loss, problem rows and status; D1 adjusting entry to contract revenue, billings in excess of costs, costs in excess of billings and the loss provision."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What is a WIP schedule?", "acceptedAnswer": {"@type": "Answer", "text": "A work-in-progress schedule lists every open job with its contract price, estimated cost, cost to date and billings to date. It works out how complete each job is, how much revenue has been earned, and whether you have billed ahead of the work (overbilled) or behind it (underbilled)."}},
+    {"@type": "Question", "name": "What is the difference between overbilling and underbilling?", "acceptedAnswer": {"@type": "Answer", "text": "Overbilling means you have invoiced more than the revenue earned so far; the excess is a liability called billings in excess of costs and estimated earnings. Underbilling means the work done is worth more than you have invoiced; the gap is an asset called costs and estimated earnings in excess of billings."}},
+    {"@type": "Question", "name": "How is percent complete calculated?", "acceptedAnswer": {"@type": "Answer", "text": "The common cost-to-cost method divides cost to date by the estimated total cost of the job. A job with 27,000 spent of a 36,000 estimate is 75% complete, so 75% of its contract price counts as earned revenue."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to build a WIP schedule (percentage of completion, over and under billings) in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list every open job with its contract price, estimated total cost, cost to date and billed to date. Percent complete is cost to date divided by estimated cost; earned revenue is that percentage of the contract price; billed minus earned is the overbilling (a liability) or underbilling (an asset). A job whose estimated cost is above its price loses money, and the whole expected loss is booked now. With the five sample jobs at 31 December 2026: 129,400 earned against 139,500 billed, 18,300 overbilled, 8,200 underbilled, and a 1,200 loss to book on one job.</p>
+  </div>
+
+  <h2>1. The jobs</h2>
+  <p>On a tab named <code>Jobs</code>, put <em>Job, Contract price, Estimated total cost, Cost to date, Billed to date</em> in A1:E1 and one row per open job. Cost to date and billed to date come from your books at the period end (job cost reports, or the sum of bills and invoices tagged to the job). Sample:</p>
+  <table>
+    <tr><th>Job</th><th>Contract price</th><th>Estimated total cost</th><th>Cost to date</th><th>Billed to date</th></tr>
+    <tr><td>Kitchen remodel - Lee</td><td>48,000</td><td>36,000</td><td>27,000</td><td>30,000</td></tr>
+    <tr><td>Office fit-out - Northway</td><td>120,000</td><td>96,000</td><td>24,000</td><td>45,000</td></tr>
+    <tr><td>Deck - Patel</td><td>18,500</td><td>14,200</td><td>14,200</td><td>18,500</td></tr>
+    <tr><td>Retail storefront - Kim</td><td>62,000</td><td>65,000</td><td>39,000</td><td>35,000</td></tr>
+    <tr><td>Bathroom - Ortiz</td><td>22,000</td><td>15,400</td><td>5,390</td><td>11,000</td></tr>
+  </table>
+
+  <h2>2. The job columns</h2>
+  <p>Paste these in F1 to L1. F checks every row, and only OK rows are measured; a blank cost or billed figure counts as 0, so a job that hasn't started yet is fine:</p>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,LAMBDA(job,price,est,cost,billed,IF(AND(job=&quot;&quot;,price=&quot;&quot;,est=&quot;&quot;,cost=&quot;&quot;,billed=&quot;&quot;),&quot;&quot;,IF(TRIM(job)=&quot;&quot;,&quot;Job name missing&quot;,IF(COUNTIF(A2:A,job)&gt;1,&quot;Duplicate job&quot;,IF(OR(NOT(ISNUMBER(price)),price&lt;=0),&quot;Check contract price&quot;,IF(OR(NOT(ISNUMBER(est)),est&lt;=0),&quot;Check estimated cost&quot;,IF(AND(cost&lt;&gt;&quot;&quot;,OR(NOT(ISNUMBER(cost)),cost&lt;0)),&quot;Check cost to date&quot;,IF(AND(billed&lt;&gt;&quot;&quot;,OR(NOT(ISNUMBER(billed)),billed&lt;0)),&quot;Check billed to date&quot;,IF(N(cost)&gt;est,&quot;Cost above estimate: update it&quot;,&quot;OK&quot;))))))))))}
+G1 ={&quot;% complete&quot;;MAP(C2:C,D2:D,F2:F,LAMBDA(c,d,f,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(N(d)/c,4))))}
+H1 ={&quot;Earned revenue&quot;;MAP(B2:B,G2:G,F2:F,LAMBDA(b,g,f,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(b*g,2))))}
+I1 ={&quot;Over (under) billed&quot;;MAP(E2:E,H2:H,F2:F,LAMBDA(e,h,f,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(N(e)-h,2))))}
+J1 ={&quot;Gross profit to date&quot;;MAP(D2:D,H2:H,F2:F,LAMBDA(d,h,f,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(h-N(d),2))))}
+K1 ={&quot;Loss to book now&quot;;MAP(B2:B,C2:C,J2:J,F2:F,LAMBDA(b,c,j,f,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(c&gt;b,ROUND(c-b+j,2),0))))}
+L1 ={&quot;Position&quot;;MAP(B2:B,C2:C,I2:I,F2:F,LAMBDA(b,c,i,f,IF(f&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(c&gt;b,&quot;Loss job, &quot;,&quot;&quot;)&amp;IF(i&gt;0,&quot;Overbilled&quot;,IF(i&lt;0,&quot;Underbilled&quot;,&quot;Even&quot;)))))}</pre>
+  <p>Format G as a percentage. Result:</p>
+  <table>
+    <tr><th>Job</th><th>% complete</th><th>Earned revenue</th><th>Over (under) billed</th><th>Gross profit to date</th><th>Loss to book now</th><th>Position</th></tr>
+    <tr><td>Kitchen remodel - Lee</td><td>75%</td><td>36,000</td><td>-6,000</td><td>9,000</td><td>0</td><td>Underbilled</td></tr>
+    <tr><td>Office fit-out - Northway</td><td>25%</td><td>30,000</td><td>15,000</td><td>6,000</td><td>0</td><td>Overbilled</td></tr>
+    <tr><td>Deck - Patel</td><td>100%</td><td>18,500</td><td>0</td><td>4,300</td><td>0</td><td>Even</td></tr>
+    <tr><td>Retail storefront - Kim</td><td>60%</td><td>37,200</td><td>-2,200</td><td>-1,800</td><td>1,200</td><td>Loss job, Underbilled</td></tr>
+    <tr><td>Bathroom - Ortiz</td><td>35%</td><td>7,700</td><td>3,300</td><td>2,310</td><td>0</td><td>Overbilled</td></tr>
+  </table>
+  <p>The Kim job is priced at 62,000 but now expected to cost 65,000: a 3,000 loss. Percent-complete accounting has only shown 1,800 of it so far (60% done), so K books the other 1,200 now. Once the job is finished, K drops back to 0 because the whole loss is already in the job's numbers.</p>
+
+  <h2>3. The report</h2>
+  <p>Make a tab named <code>Report</code>. Type the period end in B1 (31 Dec 2026), labels in A1:A13 and these formulas in B2:B13:</p>
+  <pre>B2 Jobs:                       =COUNTIF(Jobs!F2:F,&quot;OK&quot;)
+B3 Contract value:             =SUMIFS(Jobs!B2:B,Jobs!F2:F,&quot;OK&quot;)
+B4 Estimated cost:             =SUMIFS(Jobs!C2:C,Jobs!F2:F,&quot;OK&quot;)
+B5 Cost to date:               =SUMIFS(Jobs!D2:D,Jobs!F2:F,&quot;OK&quot;)
+B6 Earned revenue:             =SUM(Jobs!H2:H)
+B7 Billed to date:             =SUMIFS(Jobs!E2:E,Jobs!F2:F,&quot;OK&quot;)
+B8 Overbillings (liability):   =SUMIF(Jobs!I2:I,&quot;&gt;0&quot;)
+B9 Underbillings (asset):      =-SUMIF(Jobs!I2:I,&quot;&lt;0&quot;)
+B10 Gross profit earned:        =ROUND(B6-B5,2)
+B11 Loss to book now:           =SUM(Jobs!K2:K)
+B12 Problem rows:               =SUMPRODUCT((Jobs!F2:F&lt;&gt;&quot;&quot;)*(Jobs!F2:F&lt;&gt;&quot;OK&quot;))
+B13 Status:                     =IF(B2=0,&quot;No jobs yet&quot;,IF(B12&gt;0,&quot;Problem rows to fix: &quot;&amp;B12,&quot;Net &quot;&amp;IF(B8-B9&gt;=0,&quot;overbilled &quot;,&quot;underbilled &quot;)&amp;TEXT(ABS(B8-B9),&quot;#,##0.00&quot;)&amp;IF(B11&gt;0,&quot;, loss to book &quot;&amp;TEXT(B11,&quot;#,##0.00&quot;),&quot;&quot;)))</pre>
+  <p>With the sample data: 5 jobs, 270,500 of contracts, 226,600 of estimated cost, 109,590 spent, 129,400 earned, 139,500 billed, 18,300 overbilled, 8,200 underbilled, 19,810 of gross profit earned and 1,200 of loss to book; B13 reads <em>Net overbilled 10,100.00, loss to book 1,200.00</em>. Overbillings and underbillings are kept apart on purpose: they go to two different balance sheet lines and are never netted.</p>
+
+  <h2>4. The month-end adjusting entry</h2>
+  <p>If your invoices post straight to contract revenue and job costs post as they come in, this entry moves revenue to what was earned. In D1:</p>
+  <pre>D1 =IF(B2=0,&quot;No jobs yet&quot;,IF(B8+B9+B11=0,&quot;No adjustment needed&quot;,LET(dt,IF(ISNUMBER(B1),TEXT(B1,&quot;d mmm yyyy&quot;),&quot;Period end&quot;),ov,B8,un,B9,ls,B11,VSTACK({&quot;Date&quot;,&quot;Account&quot;,&quot;Debit&quot;,&quot;Credit&quot;,&quot;Memo&quot;},FILTER(VSTACK(HSTACK(dt,&quot;Contract revenue&quot;,ov,&quot;&quot;,&quot;Billed ahead of the work&quot;),HSTACK(dt,&quot;Billings in excess of costs&quot;,&quot;&quot;,ov,&quot;Overbillings&quot;),HSTACK(dt,&quot;Costs in excess of billings&quot;,un,&quot;&quot;,&quot;Underbillings&quot;),HSTACK(dt,&quot;Contract revenue&quot;,&quot;&quot;,un,&quot;Work done, not yet billed&quot;),HSTACK(dt,&quot;Cost of revenue&quot;,ls,&quot;&quot;,&quot;Expected loss on contracts&quot;),HSTACK(dt,&quot;Provision for contract losses&quot;,&quot;&quot;,ls,&quot;Full expected loss&quot;)),VSTACK(ov,ov,un,un,ls,ls)&gt;0),HSTACK(&quot;&quot;,&quot;Total&quot;,ov+un+ls,ov+un+ls,&quot;&quot;)))))</pre>
+  <table>
+    <tr><th>Date</th><th>Account</th><th>Debit</th><th>Credit</th><th>Memo</th></tr>
+    <tr><td>31 Dec 2026</td><td>Contract revenue</td><td>18,300</td><td></td><td>Billed ahead of the work</td></tr>
+    <tr><td>31 Dec 2026</td><td>Billings in excess of costs</td><td></td><td>18,300</td><td>Overbillings</td></tr>
+    <tr><td>31 Dec 2026</td><td>Costs in excess of billings</td><td>8,200</td><td></td><td>Underbillings</td></tr>
+    <tr><td>31 Dec 2026</td><td>Contract revenue</td><td></td><td>8,200</td><td>Work done, not yet billed</td></tr>
+    <tr><td>31 Dec 2026</td><td>Cost of revenue</td><td>1,200</td><td></td><td>Expected loss on contracts</td></tr>
+    <tr><td>31 Dec 2026</td><td>Provision for contract losses</td><td></td><td>1,200</td><td>Full expected loss</td></tr>
+    <tr><td></td><td>Total</td><td>27,700</td><td>27,700</td><td></td></tr>
+  </table>
+  <p>Reverse it on the 1st of the next month and post a fresh one at the next month end, so the balance sheet always shows the current WIP position and nothing builds up. After the entry, revenue for the open jobs equals the 129,400 earned. If the entry comes out empty, D1 reads <em>No adjustment needed</em>.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with no job name, a second <em>Deck - Patel</em>, a contract price of 0, an estimate of <em>abc</em>, a cost to date of -5, billed to date of <em>x</em>, and a job with 900 spent against an 800 estimate. They read <em>Job name missing</em>, <em>Duplicate job</em> (on both Patel rows), <em>Check contract price</em>, <em>Check estimated cost</em>, <em>Check cost to date</em>, <em>Check billed to date</em> and <em>Cost above estimate: update it</em>; B12 counts 8 and B13 reads <em>Problem rows to fix: 8</em>.</li>
+    <li>Add a new job with a price and estimate but no cost or billing yet: it reads OK, 0% complete, Even, and changes no totals except contract value and estimated cost.</li>
+    <li>Leave only the finished Patel job: B13 reads <em>Net overbilled 0.00</em> and D1 <em>No adjustment needed</em>.</li>
+    <li>Clear B1: the entry dates read <em>Period end</em>. Clear the <code>Jobs</code> tab: B13 and D1 read <em>No jobs yet</em> and every total is 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Cost above estimate.</strong> Percent complete can't pass 100%, so the row is held out until you update the estimate to what the job will really cost. This is usually the first sign of a loss job.</li>
+    <li><strong>Change orders.</strong> Add approved change orders to both the contract price and the estimated cost as soon as they are signed; leave unapproved ones out.</li>
+    <li><strong>Materials bought but not installed.</strong> Cost-to-cost counts every cost as progress, so a big delivery sitting on site overstates percent complete. Leave uninstalled materials out of cost to date until they go in.</li>
+    <li><strong>Retainage.</strong> Billed to date is the full amount invoiced, including retainage the customer is holding back; retainage receivable is tracked separately.</li>
+    <li><strong>#REF! in F to L or D1.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: see what each job made once it closes with <a href="project-profitability-google-sheets.html">a project profitability report</a>, book work done but not invoiced on service jobs with <a href="unbilled-work-accrued-revenue-google-sheets.html">an unbilled work tracker</a>, and tie the WIP accounts out at month end with <a href="balance-sheet-reconciliation-google-sheets.html">a balance sheet reconciliation</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="project-profitability-google-sheets.html">Project profitability in Google Sheets</a></li><li><a href="deferred-revenue-schedule-google-sheets.html">Deferred revenue schedule in Google Sheets</a></li><li><a href="unbilled-work-accrued-revenue-google-sheets.html">Unbilled work and accrued revenue in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="wip-schedule-percentage-of-completion-google-sheets.html">Guide: WIP schedule</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2027 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
