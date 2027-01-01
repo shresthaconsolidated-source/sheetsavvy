@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Deposits Paid to Suppliers (Vendor Prepayments) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Track deposits paid to suppliers before delivery in Google Sheets: the prepayment still held as an asset, what was applied, refunded or lost. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/supplier-deposits-vendor-prepayments-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Deposits Paid to Suppliers (Vendor Prepayments) in Google Sheets" />
+  <meta property="og:description" content="A supplier deposits tracker: the prepayments you still hold, what to apply or chase, a status for every order and a check against the books. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to track deposits paid to suppliers in Google Sheets",
+  "description": "List each deposit paid to a supplier with its PO reference and expected delivery date, and each use of it (applied to the bill, refunded or written off) on a second tab. A Report tab shows the prepayments still held, a status for every order and checks against the order list and the books.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Deposits paid",
+      "text": "Deposits tab Date paid/Supplier/PO ref/Amount/Expected delivery; F1 MAP Check column (Check date, Check amount, No PO ref, Check delivery date, Possible duplicate, PO ref on two suppliers)."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Applied, refunded or written off",
+      "text": "Used tab Date/PO ref/Amount/Type (Applied, Refunded, Written off); E1 MAP Check column incl. Check type and PO not found."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Summary",
+      "text": "Report B1 as-of date, B2 days after delivery before an order is flagged, B3 supplier deposits balance in the books; B5:B13 paid, applied, refunded, written off, deposits held, POs to act on, problem rows, a list check and a books check."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Order list",
+      "text": "Report A15 LET + MAP lists every PO with paid, used, held, delivery date and a status: Settled, Waiting for delivery, Delivered: apply to the bill, Delivered n days ago: apply or chase refund, Over-applied by X."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is a deposit paid to a supplier an expense?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not when you pay it. Until the goods or services arrive, the supplier owes you either the order or the money back, so bookkeepers record it as a current asset (supplier deposits or prepayments to vendors). When the bill arrives you apply the deposit against it, and the cost lands in inventory or expenses in the month of the bill."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do you record a supplier deposit when the bill arrives?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Enter the full bill as usual, then apply the deposit to it, so accounts payable drops by the deposit and the supplier deposits account goes down by the same amount. Only the remaining balance is paid. In QuickBooks Online this is usually done by applying a vendor credit or prepayment to the bill."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What if the supplier never delivers or goes out of business?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Chase the refund first. If the money cannot be recovered, record a write-off: debit an expense such as loss on supplier deposits and credit the supplier deposits account, so the asset no longer shows money you will not get back."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track deposits paid to suppliers (vendor prepayments) in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> keep two lists. One has every deposit you pay a supplier before delivery (date, supplier, PO reference, amount, expected delivery). The other has what happened to it: applied to the supplier's bill, refunded, or written off. Deposits paid minus those three is money the suppliers still owe you in goods or cash, an asset, not an expense. Give each order a status so nothing is forgotten, and compare the total with the supplier deposits account in your books. With the sample data, 11,400.00 was paid, 5,450.00 is still held, one delivered order is 41 days old with its deposit unused, and the books are 400.00 too high because a write-off was never posted.</p>
+  </div>
+
+  <h2>1. Deposits paid</h2>
+  <p>On a tab named <code>Deposits</code>, put <em>Date paid, Supplier, PO ref, Amount, Expected delivery</em> in A1:E1, one row per payment. An order paid in two instalments gets two rows with the same PO reference. Sample (a small furniture shop ordering from makers):</p>
+  <table>
+    <tr><th>Date paid</th><th>Supplier</th><th>PO ref</th><th>Amount</th><th>Expected delivery</th></tr>
+    <tr><td>2026-08-10</td><td>Oakline Mills</td><td>PO-201</td><td>2,400.00</td><td>2026-10-05</td></tr>
+    <tr><td>2026-09-02</td><td>Oakline Mills</td><td>PO-201</td><td>1,600.00</td><td>2026-10-05</td></tr>
+    <tr><td>2026-09-20</td><td>Brightcraft</td><td>PO-202</td><td>900.00</td><td>2026-11-15</td></tr>
+    <tr><td>2026-10-15</td><td>Harbor Textiles</td><td>PO-203</td><td>750.00</td><td>2026-11-20</td></tr>
+    <tr><td>2026-11-10</td><td>Northwind Lighting</td><td>PO-204</td><td>1,200.00</td><td>2027-02-10</td></tr>
+    <tr><td>2026-12-03</td><td>Oakline Mills</td><td>PO-205</td><td>3,000.00</td><td>2027-03-15</td></tr>
+    <tr><td>2026-11-25</td><td>Kessler Glass</td><td>PO-206</td><td>500.00</td><td>2026-12-18</td></tr>
+    <tr><td>2026-09-12</td><td>Verde Ceramics</td><td>PO-207</td><td>650.00</td><td>2026-11-01</td></tr>
+    <tr><td>2026-10-01</td><td>Alder &amp; Co</td><td>PO-208</td><td>400.00</td><td>2026-12-01</td></tr>
+  </table>
+  <p>F1 checks each row. Only OK rows count:</p>
+  <pre>F1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,LAMBDA(a,b,c,d,e,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(OR(NOT(ISNUMBER(d)),d&lt;=0),&quot;Check amount&quot;,IF(c=&quot;&quot;,&quot;No PO ref&quot;,IF(NOT(ISNUMBER(e)),&quot;Check delivery date&quot;,IF(COUNTIFS(A2:A,a,C2:C,c,D2:D,d)&gt;1,&quot;Possible duplicate&quot;,IF(COUNTIFS(C2:C,c,B2:B,&quot;&lt;&gt;&quot;&amp;b)&gt;0,&quot;PO ref on two suppliers&quot;,&quot;OK&quot;)))))))))}</pre>
+
+  <h2>2. Applied, refunded or written off</h2>
+  <p>On a tab named <code>Used</code>, put <em>Date, PO ref, Amount, Type</em> in A1:D1. Type is one of <em>Applied</em> (taken off the supplier's bill), <em>Refunded</em> (the supplier paid it back) or <em>Written off</em> (the money is lost, for example the supplier closed). A data validation dropdown on column D keeps the spelling right.</p>
+  <table>
+    <tr><th>Date</th><th>PO ref</th><th>Amount</th><th>Type</th></tr>
+    <tr><td>2026-10-08</td><td>PO-201</td><td>4,000.00</td><td>Applied</td></tr>
+    <tr><td>2026-11-18</td><td>PO-202</td><td>900.00</td><td>Applied</td></tr>
+    <tr><td>2026-11-05</td><td>PO-207</td><td>650.00</td><td>Refunded</td></tr>
+    <tr><td>2026-12-05</td><td>PO-208</td><td>400.00</td><td>Written off</td></tr>
+  </table>
+  <pre>E1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,LAMBDA(a,b,c,d,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check date&quot;,IF(OR(NOT(ISNUMBER(c)),c&lt;=0),&quot;Check amount&quot;,IF(ISNA(MATCH(d,{&quot;Applied&quot;,&quot;Refunded&quot;,&quot;Written off&quot;},0)),&quot;Check type&quot;,IF(COUNTIFS(Deposits!C2:C,b,Deposits!F2:F,&quot;OK&quot;)=0,&quot;PO not found&quot;,&quot;OK&quot;)))))))}</pre>
+
+  <h2>3. Summary</h2>
+  <p>On a tab named <code>Report</code>, put <em>As of</em> in A1 and the reporting date in B1 (31 December 2026 here, usually a month end). In A2 put <em>Flag deliveries older than (days)</em> and 30 in B2. In A3 put <em>Supplier deposits in the books</em> and the balance of that account on your balance sheet in B3 (5,850.00 here). Labels in A5:A13, formulas in B5:B13:</p>
+  <pre>B5  Deposits paid:              =SUMIFS(Deposits!D2:D,Deposits!F2:F,&quot;OK&quot;,Deposits!A2:A,&quot;&lt;=&quot;&amp;$B$1)
+B6  Applied to bills:           =SUMIFS(Used!C2:C,Used!E2:E,&quot;OK&quot;,Used!D2:D,&quot;Applied&quot;,Used!A2:A,&quot;&lt;=&quot;&amp;$B$1)
+B7  Refunded:                   =SUMIFS(Used!C2:C,Used!E2:E,&quot;OK&quot;,Used!D2:D,&quot;Refunded&quot;,Used!A2:A,&quot;&lt;=&quot;&amp;$B$1)
+B8  Written off:                =SUMIFS(Used!C2:C,Used!E2:E,&quot;OK&quot;,Used!D2:D,&quot;Written off&quot;,Used!A2:A,&quot;&lt;=&quot;&amp;$B$1)
+B9  Deposits held (asset):      =ROUND(B5-B6-B7-B8,2)
+B10 POs to act on:              =COUNTIF(G16:G,&quot;Delivered*&quot;)+COUNTIF(G16:G,&quot;Over-applied*&quot;)
+B11 Problem rows:               =SUMPRODUCT((Deposits!F2:F&lt;&gt;&quot;&quot;)*(Deposits!F2:F&lt;&gt;&quot;OK&quot;))+SUMPRODUCT((Used!E2:E&lt;&gt;&quot;&quot;)*(Used!E2:E&lt;&gt;&quot;OK&quot;))
+B12 List check:                 =IF(ROUND(SUM(E16:E)-B9,2)=0,&quot;Agrees&quot;,&quot;Off by &quot;&amp;TEXT(SUM(E16:E)-B9,&quot;#,##0.00&quot;))
+B13 Books check:                =IF(B3=&quot;&quot;,&quot;Enter the books balance in B3&quot;,IF(ROUND(B3-B9,2)=0,&quot;Matches the books&quot;,&quot;Books &quot;&amp;IF(B3&gt;B9,&quot;higher&quot;,&quot;lower&quot;)&amp;&quot; by &quot;&amp;TEXT(ABS(B3-B9),&quot;#,##0.00&quot;)))</pre>
+  <p>With the sample data: paid 11,400.00, applied 4,900.00, refunded 650.00, written off 400.00, so 5,450.00 is still held. <em>Agrees</em> means the order list below adds up to the same figure. <em>Books higher by 400.00</em> is the Alder &amp; Co deposit: it was written off in the tracker but never in the books. The fix is one entry: debit an expense such as loss on supplier deposits 400.00, credit supplier deposits 400.00.</p>
+
+  <h2>4. A status for every order</h2>
+  <p>In A15:</p>
+  <pre>A15 =IF(COUNTIFS(Deposits!F2:F,&quot;OK&quot;,Deposits!A2:A,&quot;&lt;=&quot;&amp;B1)=0,&quot;No deposits yet&quot;,LET(asof,B1,po,SORT(UNIQUE(FILTER(Deposits!C2:C,Deposits!F2:F=&quot;OK&quot;,Deposits!A2:A&lt;=asof))),sup,MAP(po,LAMBDA(x,XLOOKUP(x,Deposits!C2:C,Deposits!B2:B))),paid,MAP(po,LAMBDA(x,SUMIFS(Deposits!D2:D,Deposits!C2:C,x,Deposits!F2:F,&quot;OK&quot;,Deposits!A2:A,&quot;&lt;=&quot;&amp;asof))),usd,MAP(po,LAMBDA(x,SUMIFS(Used!C2:C,Used!B2:B,x,Used!E2:E,&quot;OK&quot;,Used!A2:A,&quot;&lt;=&quot;&amp;asof))),dd,MAP(po,LAMBDA(x,MAXIFS(Deposits!E2:E,Deposits!C2:C,x,Deposits!F2:F,&quot;OK&quot;))),held,MAP(paid,usd,LAMBDA(p,q,ROUND(p-q,2))),st,MAP(held,dd,LAMBDA(h,d,IF(h&lt;0,&quot;Over-applied by &quot;&amp;TEXT(-h,&quot;#,##0.00&quot;),IF(h=0,&quot;Settled&quot;,IF(d&lt;=asof-B2,&quot;Delivered &quot;&amp;(asof-d)&amp;&quot; days ago: apply or chase refund&quot;,IF(d&lt;=asof,&quot;Delivered: apply to the bill&quot;,&quot;Waiting for delivery&quot;)))))),VSTACK({&quot;PO&quot;,&quot;Supplier&quot;,&quot;Paid&quot;,&quot;Used&quot;,&quot;Held&quot;,&quot;Delivery&quot;,&quot;Status&quot;},HSTACK(po,sup,paid,usd,held,MAP(dd,LAMBDA(d,TEXT(d,&quot;yyyy-mm-dd&quot;))),st))))</pre>
+  <table>
+    <tr><th>PO</th><th>Supplier</th><th>Paid</th><th>Used</th><th>Held</th><th>Delivery</th><th>Status</th></tr>
+    <tr><td>PO-201</td><td>Oakline Mills</td><td>4,000.00</td><td>4,000.00</td><td>0.00</td><td>2026-10-05</td><td>Settled</td></tr>
+    <tr><td>PO-202</td><td>Brightcraft</td><td>900.00</td><td>900.00</td><td>0.00</td><td>2026-11-15</td><td>Settled</td></tr>
+    <tr><td>PO-203</td><td>Harbor Textiles</td><td>750.00</td><td>0.00</td><td>750.00</td><td>2026-11-20</td><td>Delivered 41 days ago: apply or chase refund</td></tr>
+    <tr><td>PO-204</td><td>Northwind Lighting</td><td>1,200.00</td><td>0.00</td><td>1,200.00</td><td>2027-02-10</td><td>Waiting for delivery</td></tr>
+    <tr><td>PO-205</td><td>Oakline Mills</td><td>3,000.00</td><td>0.00</td><td>3,000.00</td><td>2027-03-15</td><td>Waiting for delivery</td></tr>
+    <tr><td>PO-206</td><td>Kessler Glass</td><td>500.00</td><td>0.00</td><td>500.00</td><td>2026-12-18</td><td>Delivered: apply to the bill</td></tr>
+    <tr><td>PO-207</td><td>Verde Ceramics</td><td>650.00</td><td>650.00</td><td>0.00</td><td>2026-11-01</td><td>Settled</td></tr>
+    <tr><td>PO-208</td><td>Alder &amp; Co</td><td>400.00</td><td>400.00</td><td>0.00</td><td>2026-12-01</td><td>Settled</td></tr>
+  </table>
+  <ul>
+    <li><strong>Waiting for delivery</strong>: the order is still due. Nothing to do.</li>
+    <li><strong>Delivered: apply to the bill</strong>: the delivery date has passed, within the days in B2. When the bill comes in, apply the deposit so you only pay the balance.</li>
+    <li><strong>Delivered n days ago: apply or chase refund</strong>: older than B2 and the deposit is untouched. Usually the bill was paid in full without taking the deposit off (ask the supplier for a credit), or the order was cancelled and the refund never arrived.</li>
+    <li><strong>Over-applied by X</strong>: more was taken off bills than you paid in. Check the bill.</li>
+  </ul>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Change B1 to 30 November 2026. The Oakline PO-205 deposit drops out (paid in December), paid is 8,400.00, held 2,850.00, Harbor Textiles reads <em>Delivered: apply to the bill</em>, Kessler and Alder &amp; Co read <em>Waiting for delivery</em>, and it still reads <em>Agrees</em>.</li>
+    <li>Change the Brightcraft application to 1,100.00. PO-202 reads <em>Over-applied by 200.00</em>, held falls to 5,250.00 and POs to act on is 3.</li>
+    <li>Type the Harbor Textiles date as text (<em>15.10.2026</em>), enter the Kessler deposit twice, type <em>Refund</em> instead of <em>Refunded</em> and apply 100.00 to a PO-299 that does not exist. The rows read <em>Check date</em>, <em>Possible duplicate</em> (both Kessler rows), <em>Check type</em> and <em>PO not found</em>: 5 problem rows, and Verde Ceramics shows as <em>Delivered 60 days ago</em> because its refund no longer counts.</li>
+    <li>Change the second PO-201 row's supplier to <em>Oakline Mills Ltd</em>. Both rows read <em>PO ref on two suppliers</em>, and the PO-201 application reads <em>PO not found</em> until the name is fixed.</li>
+    <li>Apply 750.00 to PO-203 and 500.00 to PO-206 in late December and clear B3. Every delivered order reads <em>Settled</em>, POs to act on is 0, held is 4,200.00 (the two orders still to come) and the books check asks for the balance.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Deposits posted straight to expenses or inventory.</strong> The month you paid looks worse than it was and the month of delivery looks better. Post deposits to a supplier deposits (prepayments) asset account and move them when the bill arrives.</li>
+    <li><strong>The bill was paid in full.</strong> If the deposit was not taken off, you have paid twice. The status <em>Delivered n days ago</em> is the usual sign; ask the supplier for a credit or refund.</li>
+    <li><strong>Held does not match the books.</strong> Run B1 at the balance sheet date. A difference usually means a deposit was expensed, a refund went to income, or a write-off was recorded in only one place.</li>
+    <li><strong>Dates show as numbers like 46357.</strong> Format the column as a date.</li>
+    <li><strong>#REF! in F, E or A15.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: track what customers pay you in advance with <a href="customer-deposits-tracker-google-sheets.html">a customer deposits tracker</a>, spread prepaid costs such as insurance over the months they cover with <a href="prepaid-expense-amortization-schedule-google-sheets.html">a prepaid expense schedule</a>, and add the held balance to <a href="balance-sheet-reconciliation-google-sheets.html">your balance sheet reconciliation</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="customer-deposits-tracker-google-sheets.html">How to Track Customer Deposits in Google Sheets</a></li><li><a href="prepaid-expense-amortization-schedule-google-sheets.html">How to Make a Prepaid Expense Amortization Schedule in Google Sheets</a></li><li><a href="vendor-credits-tracker-google-sheets.html">How to Track Vendor Credits in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="supplier-deposits-vendor-prepayments-tracker-google-sheets.html">Guide: supplier deposits</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2027 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
