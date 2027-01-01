@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Calculate FIFO Inventory Cost and Cost of Goods Sold in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="FIFO cost of goods sold and ending inventory in Google Sheets: purchase layers used oldest first, any period, a books check and the entry. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/fifo-inventory-cost-of-goods-sold-google-sheets.html" />
+  <meta property="og:title" content="How to Calculate FIFO Inventory Cost and Cost of Goods Sold in Google Sheets" />
+  <meta property="og:description" content="Cost every sale at the price of the oldest stock you still have: FIFO layers, cost of goods sold for any period, ending inventory value and the entry to fix your books. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "HowTo", "name": "How to calculate FIFO inventory cost and cost of goods sold in Google Sheets", "description": "Keep a Purchases tab with Date, Item, Qty, Unit cost and Ref, and a Sales tab with Date, Item and Qty sold. Each purchase is a cost layer. For every layer, the units of the same item bought earlier tell you where it sits in the queue; units sold before the period and by the end of the period are taken oldest first, so each layer shows what it gave up in the period, its cost, what is left and its value. A report gives FIFO cost of goods sold, units and value on hand, a units tie-out, problem rows, the difference to the books and the adjusting entry.", "tool": [{"@type": "HowToTool", "name": "Google Sheets"}], "step": [{"@type": "HowToStep", "name": "Purchases and sales", "text": "Put Date, Item, Qty, Unit cost, Ref in A1:E1 of a Purchases tab and Date, Item, Qty sold in A1:C1 of a Sales tab. Row checks catch bad dates, quantities, costs, duplicate refs, unknown items and sales of stock you had not bought yet."}, {"@type": "HowToStep", "name": "Queue each layer", "text": "G1 totals the units of the same item bought earlier (same-day purchases in row order). H1 and I1 take the units sold before the period and by the end of the period from the oldest layer first with MIN and MAX."}, {"@type": "HowToStep", "name": "Cost and what is left", "text": "J1 multiplies units used in the period by the layer's unit cost; K1 and L1 give units and value left at the end of the period."}, {"@type": "HowToStep", "name": "Report and entry", "text": "Pick From and To, type the inventory balance from your books, and read FIFO cost of goods sold, on-hand value, a units tie-out, problems and the status. D1 builds the entry between cost of goods sold and inventory."}]}
+  </script>
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is FIFO inventory costing?", "acceptedAnswer": {"@type": "Answer", "text": "First in, first out: each unit you sell is costed at the price of the oldest units you still have. When prices rise, FIFO gives a lower cost of goods sold and a higher ending inventory than average cost, because the cheaper old stock is used up first."}}, {"@type": "Question", "name": "Can Google Sheets do FIFO without a script?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Treat every purchase as a layer. If you know how many units of the same item were bought before a layer and how many units have been sold, the units taken from that layer are MAX(0, MIN(layer qty, units sold minus units bought earlier)). MAP and SUMIFS do that for every row with no Apps Script."}}, {"@type": "Question", "name": "Why doesn't my FIFO inventory value match my books?", "acceptedAnswer": {"@type": "Answer", "text": "Usually a purchase posted to an expense account instead of inventory, a sale whose cost was never moved to cost of goods sold, or the books using average cost. Fix the problem rows first; if the units tie and the books still differ, post the difference between inventory and cost of goods sold."}}]}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to calculate FIFO inventory cost and cost of goods sold in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 7-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> treat every purchase as a cost layer. For each layer, add up the units of the same item bought before it; the units it gives up are <code>MAX(0, MIN(layer qty, units sold − units bought earlier))</code>. Do that once for sales before your period and once for sales up to the end of it, and the difference is what the layer gave up in the period. Multiply by the layer's unit cost for FIFO cost of goods sold, and what's left times its cost is your ending inventory. No script needed.</p>
+  </div>
+
+  <h2>1. Purchases and sales</h2>
+  <p>On a tab named <code>Purchases</code>, put <em>Date, Item, Qty, Unit cost, Ref</em> in A1:E1, one row per delivery at its landed unit cost. Rows don't need to be sorted. A small shop with two products:</p>
+  <table>
+    <tr><th>Date</th><th>Item</th><th>Qty</th><th>Unit cost</th><th>Ref</th></tr>
+    <tr><td>2026-11-05</td><td>Widget</td><td>100</td><td>2.00</td><td>PO-101</td></tr>
+    <tr><td>2026-11-03</td><td>Gadget</td><td>40</td><td>10.00</td><td>PO-100</td></tr>
+    <tr><td>2026-11-20</td><td>Widget</td><td>50</td><td>2.40</td><td>PO-102</td></tr>
+    <tr><td>2026-12-01</td><td>Gadget</td><td>40</td><td>11.00</td><td>PO-103</td></tr>
+    <tr><td>2026-12-10</td><td>Widget</td><td>80</td><td>2.50</td><td>PO-104</td></tr>
+  </table>
+  <p>On a tab named <code>Sales</code>, put <em>Date, Item, Qty sold</em> in A1:C1 (a daily or weekly total per item is fine):</p>
+  <table>
+    <tr><th>Date</th><th>Item</th><th>Qty sold</th></tr>
+    <tr><td>2026-11-10</td><td>Gadget</td><td>25</td></tr>
+    <tr><td>2026-11-15</td><td>Widget</td><td>60</td></tr>
+    <tr><td>2026-11-28</td><td>Widget</td><td>70</td></tr>
+    <tr><td>2026-12-05</td><td>Gadget</td><td>30</td></tr>
+    <tr><td>2026-12-15</td><td>Widget</td><td>60</td></tr>
+  </table>
+  <p>Prices went up in December, which is exactly when the costing method matters.</p>
+
+  <h2>2. Queue each layer oldest first</h2>
+  <p>Seven formulas in row 1 of the Purchases tab, columns F to L. F checks the row, G finds the layer's place in the queue, H and I take units from it, J to L give the cost and what's left:</p>
+  <pre>F1 ={&quot;Check&quot;; MAP(A2:A, B2:B, C2:C, D2:D, E2:E, LAMBDA(d, i, q, c, r,
+  IF(AND(d=&quot;&quot;, i=&quot;&quot;, q=&quot;&quot;), &quot;&quot;,
+  IF(NOT(ISNUMBER(d)), &quot;Check date&quot;,
+  IF(i=&quot;&quot;, &quot;Check item&quot;,
+  IF(OR(NOT(ISNUMBER(q)), q&lt;=0), &quot;Check qty&quot;,
+  IF(OR(NOT(ISNUMBER(c)), c&lt;0), &quot;Check cost&quot;,
+  IF(AND(r&lt;&gt;&quot;&quot;, COUNTIF(E2:E, r)&gt;1), &quot;Duplicate ref&quot;, &quot;OK&quot;))))))))}
+
+G1 ={&quot;Bought earlier&quot;; MAP(A2:A, B2:B, C2:C, F2:F, SEQUENCE(ROWS(A2:A)), LAMBDA(d, i, q, f, n,
+  IF(f&lt;&gt;&quot;OK&quot;, &quot;&quot;, SUMIFS(C2:C, B2:B, i, F2:F, &quot;OK&quot;, A2:A, &quot;&lt;&quot;&amp;d)
+   + SUMIFS(C2:INDEX(C2:C, n), B2:INDEX(B2:B, n), i, F2:INDEX(F2:F, n), &quot;OK&quot;, A2:INDEX(A2:A, n), d) - q)))}
+
+H1 ={&quot;Used before&quot;; MAP(B2:B, C2:C, F2:F, G2:G, LAMBDA(i, q, f, e,
+  IF(f&lt;&gt;&quot;OK&quot;, &quot;&quot;, MAX(0, MIN(q, SUMIFS(Sales!C2:C, Sales!B2:B, i, Sales!A2:A, &quot;&lt;&quot;&amp;Report!B1) - e)))))}
+
+I1 ={&quot;Used in period&quot;; MAP(B2:B, C2:C, F2:F, G2:G, H2:H, LAMBDA(i, q, f, e, h,
+  IF(f&lt;&gt;&quot;OK&quot;, &quot;&quot;, MAX(0, MIN(q, SUMIFS(Sales!C2:C, Sales!B2:B, i, Sales!A2:A, &quot;&lt;=&quot;&amp;Report!B2) - e)) - h)))}
+
+J1 ={&quot;Cost in period&quot;; ARRAYFORMULA(IF(F2:F&lt;&gt;&quot;OK&quot;, &quot;&quot;, ROUND(I2:I*D2:D, 2)))}
+
+K1 ={&quot;Left at end&quot;; ARRAYFORMULA(IF(F2:F&lt;&gt;&quot;OK&quot;, &quot;&quot;, IF(A2:A&gt;Report!B2, 0, C2:C-H2:H-I2:I)))}
+
+L1 ={&quot;Value left&quot;; ARRAYFORMULA(IF(F2:F&lt;&gt;&quot;OK&quot;, &quot;&quot;, ROUND(K2:K*D2:D, 2)))}</pre>
+  <p>G adds purchases of the same item on earlier dates, plus same-day purchases in rows above (the <code>INDEX</code> range stops at the row itself, and <code>- q</code> takes the row back out). H and I use the From and To dates on the Report tab. With From 2026-12-01 and To 2026-12-31:</p>
+  <table>
+    <tr><th>Ref</th><th>Bought earlier</th><th>Used before</th><th>Used in period</th><th>Cost in period</th><th>Left at end</th><th>Value left</th></tr>
+    <tr><td>PO-101</td><td>0</td><td>100</td><td>0</td><td>0.00</td><td>0</td><td>0.00</td></tr>
+    <tr><td>PO-100</td><td>0</td><td>25</td><td>15</td><td>150.00</td><td>0</td><td>0.00</td></tr>
+    <tr><td>PO-102</td><td>100</td><td>30</td><td>20</td><td>48.00</td><td>0</td><td>0.00</td></tr>
+    <tr><td>PO-103</td><td>40</td><td>0</td><td>15</td><td>165.00</td><td>25</td><td>275.00</td></tr>
+    <tr><td>PO-104</td><td>150</td><td>0</td><td>40</td><td>100.00</td><td>40</td><td>100.00</td></tr>
+  </table>
+  <p>Read PO-102: 100 widgets were bought before it. 130 were sold in November, so 30 came from PO-102 before the period; 190 were sold by 31 December, so 50 had gone by then and 20 of them in December, at 2.40 = 48.00. PO-104 gave up the other 40 December widgets at 2.50, and 40 are still on the shelf worth 100.00.</p>
+  <p>The Sales tab gets one check in D1:</p>
+  <pre>D1 ={&quot;Check&quot;; MAP(A2:A, B2:B, C2:C, LAMBDA(d, i, q,
+  IF(AND(d=&quot;&quot;, i=&quot;&quot;, q=&quot;&quot;), &quot;&quot;,
+  IF(NOT(ISNUMBER(d)), &quot;Check date&quot;,
+  IF(OR(NOT(ISNUMBER(q)), q&lt;=0), &quot;Check qty&quot;,
+  IF(COUNTIFS(Purchases!B2:B, i, Purchases!F2:F, &quot;OK&quot;)=0, &quot;Item not in Purchases&quot;,
+  IF(d&gt;Report!B2, &quot;After period&quot;,
+  IF(SUMIFS(C2:C, B2:B, i, A2:A, &quot;&lt;=&quot;&amp;d) &gt; SUMIFS(Purchases!C2:C, Purchases!B2:B, i, Purchases!F2:F, &quot;OK&quot;, Purchases!A2:A, &quot;&lt;=&quot;&amp;d), &quot;Sold more than bought by this date&quot;,
+  IF(d&lt;Report!B1, &quot;Before period&quot;, &quot;OK&quot;)))))))))}</pre>
+  <p>November sales read <em>Before period</em>, December ones <em>OK</em>. <em>Sold more than bought by this date</em> means a purchase is missing or dated late, which would make FIFO pull cost from a delivery that hadn't arrived.</p>
+
+  <h2>3. The report and the entry</h2>
+  <p>On a tab named <code>Report</code>, labels in A, values in B:</p>
+  <pre>B1  From:                      2026-12-01
+B2  To:                        2026-12-31
+B3  Inventory in the books:    400
+B5  Units sold in period:      =SUMPRODUCT((Sales!D2:D=&quot;OK&quot;)*N(+Sales!C2:C))
+B6  Units taken from layers:   =SUM(Purchases!I2:I)
+B7  FIFO cost of goods sold:   =SUM(Purchases!J2:J)
+B8  Average cost per unit:     =IFERROR(ROUND(B7/B6, 4), 0)
+B9  Units on hand at To:       =SUM(Purchases!K2:K)
+B10 Inventory value (FIFO):    =SUM(Purchases!L2:L)
+B11 Problem rows:              =SUMPRODUCT((Purchases!F2:F&lt;&gt;&quot;&quot;)*(Purchases!F2:F&lt;&gt;&quot;OK&quot;))
+                                + SUMPRODUCT((Sales!D2:D&lt;&gt;&quot;&quot;)*(Sales!D2:D&lt;&gt;&quot;OK&quot;)*(Sales!D2:D&lt;&gt;&quot;Before period&quot;)*(Sales!D2:D&lt;&gt;&quot;After period&quot;))
+B12 Books minus FIFO:          =IF(B3=&quot;&quot;, &quot;&quot;, ROUND(B3-B10, 2))
+B13 Status:                    =IF(OR(NOT(ISNUMBER(B1)), NOT(ISNUMBER(B2))), &quot;Enter From and To in B1:B2&quot;,
+                                 IF(B1&gt;B2, &quot;From is after To&quot;,
+                                 IF(B11&gt;0, B11&amp;&quot; problem rows: fix them first&quot;,
+                                 IF(B5&lt;&gt;B6, &quot;Units don&#x27;t tie: &quot;&amp;B5&amp;&quot; sold vs &quot;&amp;B6&amp;&quot; from layers&quot;,
+                                 IF(B3=&quot;&quot;, &quot;Enter the books inventory in B3&quot;,
+                                 IF(B12=0, &quot;Books match FIFO&quot;, &quot;Post the entry in D1&quot;))))))</pre>
+  <p>December reads 90 units sold, 90 from layers, FIFO cost of goods sold <strong>463.00</strong> (5.1444 a unit), 65 units on hand worth <strong>375.00</strong>, 0 problems. The books say 400, so B12 is 25.00 and B13 reads <em>Post the entry in D1</em>:</p>
+  <pre>D1 =IF(B13&lt;&gt;&quot;Post the entry in D1&quot;, &quot;No entry needed: &quot;&amp;B13,
+     LET(x, ABS(B12), hi, B12&gt;0,
+     VSTACK({&quot;Account&quot;, &quot;Debit&quot;, &quot;Credit&quot;},
+      {IF(hi, &quot;Cost of goods sold&quot;, &quot;Inventory&quot;), x, &quot;&quot;},
+      {IF(hi, &quot;Inventory&quot;, &quot;Cost of goods sold&quot;), &quot;&quot;, x})))</pre>
+  <table>
+    <tr><th>Account</th><th>Debit</th><th>Credit</th></tr>
+    <tr><td>Cost of goods sold</td><td>25.00</td><td></td></tr>
+    <tr><td>Inventory</td><td></td><td>25.00</td></tr>
+  </table>
+  <p>A per-item table below the report shows where the numbers come from:</p>
+  <pre>A15 ={&quot;Item&quot;, &quot;Sold in period&quot;, &quot;FIFO cost&quot;, &quot;On hand&quot;, &quot;Value&quot;;
+      LET(u, IFERROR(UNIQUE(FILTER(Purchases!B2:B, Purchases!F2:F=&quot;OK&quot;)), &quot;None&quot;),
+      HSTACK(u,
+       MAP(u, LAMBDA(i, SUMIFS(Purchases!I2:I, Purchases!B2:B, i))),
+       MAP(u, LAMBDA(i, SUMIFS(Purchases!J2:J, Purchases!B2:B, i))),
+       MAP(u, LAMBDA(i, SUMIFS(Purchases!K2:K, Purchases!B2:B, i))),
+       MAP(u, LAMBDA(i, SUMIFS(Purchases!L2:L, Purchases!B2:B, i)))))}</pre>
+  <table>
+    <tr><th>Item</th><th>Sold in period</th><th>FIFO cost</th><th>On hand</th><th>Value</th></tr>
+    <tr><td>Widget</td><td>60</td><td>148.00</td><td>40</td><td>100.00</td></tr>
+    <tr><td>Gadget</td><td>30</td><td>315.00</td><td>25</td><td>275.00</td></tr>
+  </table>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type 375 in B3. B12 reads 0, B13 <em>Books match FIFO</em> and D1 <em>No entry needed</em>.</li>
+    <li>Type 350. The entry flips: debit Inventory 25.00, credit Cost of goods sold 25.00.</li>
+    <li>Change the period to November and clear B3. Cost of goods sold is 522.00 for 155 units (100 widgets at 2.00, 30 at 2.40, 25 gadgets at 10.00), 35 units worth 198.00 are left, December sales read <em>After period</em>, and B13 asks for the books balance.</li>
+    <li>Change the 15 November widget sale to 120. Three sales read <em>Sold more than bought by this date</em>, B5 drops to 30 while B6 shows 70, and B13 reads <em>3 problem rows: fix them first</em>, so no entry is built from bad layers.</li>
+    <li>Give two purchases the same ref, type <em>forty</em> as a quantity and sell a <em>Gizmo</em>. Both refs read <em>Duplicate ref</em>, the quantity <em>Check qty</em>, the gizmo <em>Item not in Purchases</em>, and the other sales follow because the purchases behind them no longer count: 8 problem rows.</li>
+    <li>Add a January purchase of 30 widgets. It joins the queue behind PO-104 (230 bought earlier) but adds nothing to December: on hand stays 65 and value 375.00.</li>
+    <li>Clear From. B13 reads <em>Enter From and To in B1:B2</em> and D1 builds nothing. Clear both tabs and the item table reads <em>None</em> with zeros instead of an error.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Returns from customers.</strong> Enter a return as a negative sale only if the goods go back on the shelf at their original cost; otherwise leave it out of Sales and book it separately. Returns to suppliers: reduce that purchase's quantity.</li>
+    <li><strong>Freight and duties on a delivery.</strong> Spread them into the unit cost of that layer (landed cost), or FIFO will understate what the stock really cost.</li>
+    <li><strong>Units tie but the value is off by a lot.</strong> A purchase was probably booked straight to an expense or to cost of goods sold. Find it in the ledger before posting D1, then post D1 for what is left.</li>
+    <li><strong>#REF! in F1 to L1 or D1.</strong> Something is typed in the range the formula spills into. Clear the cells under it.</li>
+    <li><strong>Average cost instead of FIFO.</strong> Pick one method and keep it. If your software uses average cost, compare this report with the <a href="cost-of-goods-sold-from-inventory-counts-google-sheets.html">cost of goods sold from inventory counts</a> instead of posting the FIFO difference.</li>
+  </ul>
+  <p>Next steps: check the counts behind the units with the <a href="inventory-shrinkage-count-variance-report-google-sheets.html">inventory shrinkage report</a>, and see margin per product in the <a href="gross-margin-by-product-google-sheets.html">gross margin by product report</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="cost-of-goods-sold-from-inventory-counts-google-sheets.html">How to Calculate Cost of Goods Sold from Inventory Counts in Google Sheets</a></li><li><a href="inventory-tracker-google-sheets.html">How to Track Inventory in Google Sheets (with Reorder Flags)</a></li><li><a href="inventory-shrinkage-count-variance-report-google-sheets.html">How to Make an Inventory Shrinkage (Count Variance) Report in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="fifo-inventory-cost-of-goods-sold-google-sheets.html">Guide: FIFO inventory cost</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
