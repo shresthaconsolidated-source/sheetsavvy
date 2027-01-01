@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Accrue Interest on Loans at Month End in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Work out interest owed but not yet paid on every loan at month end in Google Sheets: days since the last payment, actual/365 or 360, a check against the books and the entry. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/accrued-interest-on-loans-month-end-google-sheets.html" />
+  <meta property="og:title" content="How to Accrue Interest on Loans at Month End in Google Sheets" />
+  <meta property="og:description" content="Loan payments rarely land on the last day of the month. List each loan with its balance, rate, day basis and paid-through date, and the sheet works out the interest built up since, compares it with the books and builds the accrual entry. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to accrue interest on loans at month end in Google Sheets",
+    "description": "Keep a Loans tab with Loan, Balance, Annual rate, Day basis (360 or 365) and Paid-through date. A MAP check flags missing names, duplicates, bad balances, rates typed as whole numbers, wrong day bases and bad dates. Helper columns count the days from the paid-through date to the period end, work out the accrued interest and flag loans with no payment for too long. A Report tab totals the accrual, compares it with the accrued interest in the books and builds the journal entry.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Loans tab", "text": "List each loan with Loan, Balance, Annual rate, Day basis and Paid through in A1:E1."},
+      {"@type": "HowToStep", "name": "Check and accrual", "text": "F1 checks each row, G1 counts the days since the paid-through date, H1 works out balance x rate / day basis x days and I1 notes Accrue, Paid through period end or a missed payment."},
+      {"@type": "HowToStep", "name": "Report", "text": "Report!B1:B3 hold the period end, the days after which to flag a loan and the accrued interest already in the books. B5:B11 give loans, balance, accrued interest, the adjustment, problem rows, loans to check and a status."},
+      {"@type": "HowToStep", "name": "Journal entry", "text": "D1 builds the entry between interest expense and accrued interest payable, flipping when the books are too high. Reverse it on the first day of the next month."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is accrued interest on a loan?", "acceptedAnswer": {"@type": "Answer", "text": "Interest builds up every day, but the lender only collects it on the payment date. Accrued interest is the interest for the days between the last payment and the month end. Booking it puts that month's full interest cost on that month's profit and loss."}},
+      {"@type": "Question", "name": "Should I use 360 or 365 days?", "acceptedAnswer": {"@type": "Answer", "text": "Use whatever the loan agreement or lender statement says. Many business loans and credit lines use actual/360, which gives slightly more interest than actual/365. If the statement doesn't say, divide one month's interest charge by balance x rate x days and see which fits."}},
+      {"@type": "Question", "name": "Why reverse the accrual on the 1st?", "acceptedAnswer": {"@type": "Answer", "text": "The next payment will contain this interest. Reversing the accrual on the first day of the next month lets you book the whole payment as usual without counting the interest twice."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to accrue interest on loans at month end in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list each loan on a <code>Loans</code> tab with its balance, annual rate, day basis (360 or 365) and the date interest is paid through. The sheet counts the days from that date to the month end, works out <em>balance × rate ÷ day basis × days</em> for each loan, flags loans with no payment for too long, compares the total with the accrued interest in the books and builds the entry. Reverse it on the 1st so the next payment isn't counted twice.</p>
+  </div>
+
+  <h2>1. The loans</h2>
+  <p>On a tab named <code>Loans</code>, put <em>Loan, Balance, Annual rate, Day basis, Paid through</em> in A1:E1. Balance is the principal after the last payment, from the lender statement. Paid through is the date interest was last paid up to, usually the last payment date. Format column C as a percent. A small firm's four loans on 31 December:</p>
+  <table>
+    <tr><th>Loan</th><th>Balance</th><th>Annual rate</th><th>Day basis</th><th>Paid through</th></tr>
+    <tr><td>Bank term loan</td><td>48,500.00</td><td>7.50%</td><td>365</td><td>2026-12-15</td></tr>
+    <tr><td>Equipment loan</td><td>22,000.00</td><td>6.25%</td><td>360</td><td>2026-12-05</td></tr>
+    <tr><td>Line of credit</td><td>15,000.00</td><td>9.75%</td><td>365</td><td>2026-11-30</td></tr>
+    <tr><td>Van loan</td><td>18,400.00</td><td>5.90%</td><td>365</td><td>2026-12-31</td></tr>
+  </table>
+  <p>Four helper columns, one formula each in row 1:</p>
+  <pre>F1 ={"Check"; MAP(A2:A, B2:B, C2:C, D2:D, E2:E, LAMBDA(n, bal, rt, basis, pt,
+      IF(AND(n="", bal="", rt="", basis="", pt=""), "",
+      IF(n="", "Loan name missing",
+      IF(COUNTIF(A2:A, n)&gt;1, "Duplicate loan",
+      IF(OR(NOT(ISNUMBER(bal)), bal&lt;0), "Check balance",
+      IF(OR(NOT(ISNUMBER(rt)), rt&lt;0), "Check rate",
+      IF(rt&gt;1, "Rate typed as a whole number: use 7.5%",
+      IF(AND(basis&lt;&gt;360, basis&lt;&gt;365), "Day basis must be 360 or 365",
+      IF(NOT(ISNUMBER(pt)), "Check paid-through date", "OK"))))))))))}
+G1 ={"Days"; MAP(E2:E, F2:F, LAMBDA(pt, ok,
+      IF(OR(ok&lt;&gt;"OK", NOT(ISNUMBER(Report!B1))), "", MAX(0, Report!B1-pt))))}
+H1 ={"Accrued"; MAP(B2:B, C2:C, D2:D, G2:G, LAMBDA(bal, rt, basis, days,
+      IF(days="", "", ROUND(bal*rt/basis*days, 2))))}
+I1 ={"Note"; MAP(G2:G, LAMBDA(days, IF(days="", "",
+      IF(days=0, "Paid through period end",
+      IF(days&gt;Report!B2, "Over "&amp;Report!B2&amp;" days: missed payment?", "Accrue")))))}</pre>
+  <p>Don't name a LAMBDA argument <code>c</code> or <code>r</code>: Sheets reads those as column and row references and the formula won't parse. The four loans read 16, 26, 31 and 0 days, and the accruals 159.45 (48,500 × 7.5% ÷ 365 × 16), 99.31 (22,000 × 6.25% ÷ 360 × 26), 124.21 and 0. The van loan was paid on the 31st, so it reads <em>Paid through period end</em>.</p>
+
+  <h2>2. The report and the entry</h2>
+  <p>On a tab named <code>Report</code>, labels in A, values in B:</p>
+  <pre>B1  Period end:                  2026-12-31
+B2  Flag after (days):           45
+B3  Accrued interest in books:   0
+B5  Loans:             =COUNTIF(Loans!F2:F, "OK")
+B6  Balance:           =SUMIFS(Loans!B2:B, Loans!F2:F, "OK")
+B7  Accrued interest:  =SUM(Loans!H2:H)
+B8  Adjustment:        =ROUND(B7-N(B3), 2)
+B9  Problem rows:      =SUMPRODUCT((Loans!F2:F&lt;&gt;"")*(Loans!F2:F&lt;&gt;"OK"))
+B10 Loans to check:    =COUNTIF(Loans!I2:I, "Over*")
+B11 Status:  =IF(NOT(ISNUMBER(B1)), "Enter the period end in B1",
+               IF(B9&gt;0, "Fix the problem rows first",
+               IF(B8=0, "Books match", "Post the entry in D1")))</pre>
+  <p>The problem count uses <code>SUMPRODUCT</code> because <code>COUNTIFS(…, "&lt;&gt;")</code> counts the blank strings MAP returns down the empty rows.</p>
+  <p>The entry in D1:</p>
+  <pre>D1 =IF(B11&lt;&gt;"Post the entry in D1", "No entry needed: "&amp;B11,
+     LET(x, ABS(B8), up, B8&gt;0,
+     VSTACK({"Account", "Debit", "Credit"},
+       {IF(up, "Interest expense", "Accrued interest payable"), x, ""},
+       {IF(up, "Accrued interest payable", "Interest expense"), "", x},
+       {"Memo: interest accrued to "&amp;TEXT(B1, "yyyy-mm-dd")&amp;", reverse on the 1st", "", ""})))</pre>
+  <table>
+    <tr><th>Loans</th><th>Balance</th><th>Accrued</th><th>Books</th><th>Adjustment</th><th>Problems</th><th>To check</th><th>Status</th></tr>
+    <tr><td>4</td><td>103,900.00</td><td>382.97</td><td>0.00</td><td>382.97</td><td>0</td><td>0</td><td>Post the entry in D1</td></tr>
+  </table>
+  <p>D1 reads: debit <em>Interest expense</em> 382.97, credit <em>Accrued interest payable</em> 382.97, with the memo to reverse it on 1 January. When the January payments arrive, book them as usual; the reversal cancels the December part.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type 400 in B3 (last month's accrual was never reversed and is still sitting there). The adjustment reads -17.03 and D1 flips: debit <em>Accrued interest payable</em> 17.03, credit <em>Interest expense</em> 17.03.</li>
+    <li>Type 382.97 in B3. The status reads <em>Books match</em> and D1 reads <em>No entry needed: Books match</em>.</li>
+    <li>Change the line of credit's paid-through date to 2026-11-01. It reads 60 days, 240.41 and <em>Over 45 days: missed payment?</em>; B10 counts 1 and the accrual rises to 499.17. Check the statement: either a payment is missing from the books or the lender hasn't been paid.</li>
+    <li>Type 2027-01-15 as the van loan's paid-through date (paid ahead). Days can't go below 0, so it reads 0 and <em>Paid through period end</em>.</li>
+    <li>Type 7.5 instead of 7.5% as a rate, -5 as a balance, 366 as a day basis and a loan name twice. The rows read <em>Rate typed as a whole number: use 7.5%</em>, <em>Check balance</em>, <em>Day basis must be 360 or 365</em> and <em>Duplicate loan</em> on both copies; B9 counts them and D1 waits: <em>Fix the problem rows first</em>.</li>
+    <li>Clear B1. Days and accruals go blank and the status reads <em>Enter the period end in B1</em>. Clear every loan: everything reads 0 and <em>Books match</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>The accrual doesn't match the next statement exactly.</strong> Lenders round daily or use a slightly different balance after a mid-month draw. A few cents or dollars off is normal; the reversal and the real payment settle it.</li>
+    <li><strong>Balance changed during the month.</strong> On a credit line with draws and repayments, split the period: add one row per balance change with its own paid-through date, or use the average daily balance from the statement.</li>
+    <li><strong>Accrual keeps growing every month.</strong> The previous accrual was never reversed. Post the reversal, or let the B3 check flip the entry as above.</li>
+    <li><strong>#REF! in F1 to I1 or D1.</strong> Something is typed in the range the formula spills into. Clear the cells under or beside it.</li>
+  </ul>
+  <p>Next steps: split each payment into principal and interest with the <a href="loan-payment-principal-interest-split-google-sheets.html">loan principal and interest guide</a>, and list the other month-end accruals with the <a href="accrued-expenses-schedule-google-sheets.html">accrued expenses schedule</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="loan-payment-principal-interest-split-google-sheets.html">How to Split Loan Payments into Principal and Interest in Google Sheets</a></li><li><a href="accrued-expenses-schedule-google-sheets.html">How to Make an Accrued Expenses Schedule in Google Sheets</a></li><li><a href="line-of-credit-tracker-google-sheets.html">How to Track a Business Line of Credit in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="accrued-interest-on-loans-month-end-google-sheets.html">Guide: accrued interest</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
