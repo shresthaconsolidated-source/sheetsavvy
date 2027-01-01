@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Estimate an Allowance for Doubtful Accounts in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Estimate the allowance for doubtful accounts from your AR aging in Google Sheets: a reserve rate per age bucket, specific reserves, the month-end adjustment. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/allowance-for-doubtful-accounts-google-sheets.html" />
+  <meta property="og:title" content="How to Estimate an Allowance for Doubtful Accounts in Google Sheets" />
+  <meta property="og:description" content="Not every open invoice will be paid. Age them, apply a reserve rate per bucket, reserve the known bad ones in full, and get the month-end entry. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to estimate an allowance for doubtful accounts in Google Sheets",
+    "description": "Paste open invoices into an Aging tab with Customer, Invoice, Invoice date and Open amount. A MAP check flags missing or duplicate invoice numbers, bad dates and amounts, invoices after the as-of date and zero balances. Helper columns give days outstanding, an age bucket (0-30, 31-60, 61-90, 91-120, Over 120 or Credit), an optional specific reserve percentage and the reserve per invoice. A Report tab holds the reserve rate per bucket, totals open amounts and reserves per bucket, gives the required allowance, the adjustment against the allowance on the books, a status, the journal entry and a list of invoices over 90 days.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Open invoices", "text": "Paste open invoices into an Aging tab with Customer, Invoice, Invoice date and Open amount in A1:D1. Credits are negative."},
+      {"@type": "HowToStep", "name": "Check, days and bucket", "text": "E1 checks each row, F1 gives days outstanding at the as-of date and G1 the age bucket. Type a specific reserve percentage in H for an invoice you know is in trouble."},
+      {"@type": "HowToStep", "name": "Reserve per invoice", "text": "I1 multiplies each open amount by its bucket rate from the Report tab, or by the specific percentage when one is typed. Credits and problem rows get no reserve."},
+      {"@type": "HowToStep", "name": "Summary and adjustment", "text": "The Report tab totals open amounts and reserves per bucket, gives the required allowance, the adjustment against the allowance on the books, problem rows and a status."},
+      {"@type": "HowToStep", "name": "Book it", "text": "Debit bad debt expense and credit the allowance for doubtful accounts by the adjustment; if the required allowance is lower than the books, the entry flips."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is an allowance for doubtful accounts?", "acceptedAnswer": {"@type": "Answer", "text": "A contra account that sits under accounts receivable on the balance sheet. It holds your estimate of the open invoices you won't collect, so receivables show what you expect to collect and the expense lands in the month the sale was made, not months later when you give up on it."}},
+      {"@type": "Question", "name": "What reserve rates should I use per aging bucket?", "acceptedAnswer": {"@type": "Answer", "text": "Use your own history: of the invoices that were 61-90 days old a year ago, what share did you never collect? Without history, many small businesses start around 1% for current, 5% for 31-60, 15% for 61-90, 40% for 91-120 and 75% over 120, then adjust once they have a year of data. Ask your accountant which rates they want you to use."}},
+      {"@type": "Question", "name": "What is the difference between the allowance and writing off a bad debt?", "acceptedAnswer": {"@type": "Answer", "text": "The allowance is an estimate booked each month: debit bad debt expense, credit the allowance. A write-off removes one specific invoice you've given up on: debit the allowance, credit accounts receivable. The write-off itself doesn't change profit, because the expense was already booked through the allowance."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to estimate an allowance for doubtful accounts in Google Sheets</h1>
+  <p class="muted">Updated 2 January 2027 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> paste your open invoices into an <code>Aging</code> tab, let one formula work out each invoice's days outstanding and age bucket, and multiply the open amount by a reserve rate for that bucket (say 1% for current, 75% for over 120 days). Reserve the invoices you already know are bad at 100%. The total is the allowance you need; the gap to what's on the books is the month-end entry: debit bad debt expense, credit the allowance for doubtful accounts.</p>
+  </div>
+
+  <h2>1. The open invoices</h2>
+  <p>Export the open invoice list (the detail behind your AR aging report) at month end. On a tab named <code>Aging</code>, put <em>Customer, Invoice, Invoice date, Open amount</em> in A1:D1 and <em>Specific %</em> in H1. Credit notes and unapplied payments go in as negative amounts. A small agency's 31 December:</p>
+  <table>
+    <tr><th>Customer</th><th>Invoice</th><th>Invoice date</th><th>Open amount</th><th>Specific %</th></tr>
+    <tr><td>Harbor Dental</td><td>1041</td><td>2026-12-15</td><td>4,200.00</td><td></td></tr>
+    <tr><td>Lopez Design</td><td>1038</td><td>2026-12-02</td><td>1,850.00</td><td></td></tr>
+    <tr><td>Northside Gym</td><td>1029</td><td>2026-11-10</td><td>2,400.00</td><td></td></tr>
+    <tr><td>Pine Street Cafe</td><td>1022</td><td>2026-10-20</td><td>960.00</td><td></td></tr>
+    <tr><td>Harbor Dental</td><td>1015</td><td>2026-09-18</td><td>1,300.00</td><td></td></tr>
+    <tr><td>Bluebird Events</td><td>1003</td><td>2026-07-30</td><td>3,100.00</td><td>100%</td></tr>
+    <tr><td>Lopez Design</td><td>CM-07</td><td>2026-12-10</td><td>−250.00</td><td></td></tr>
+    <tr><td>Sutton Realty</td><td>1009</td><td>2026-08-25</td><td>700.00</td><td></td></tr>
+  </table>
+  <p>Bluebird Events closed its doors in October, so it gets a specific 100% reserve instead of the bucket rate. Four helper columns, one formula each in row 1. The as-of date sits in <code>Report!B1</code> (section 2):</p>
+  <pre>E1 ={"Check"; MAP(A2:A, B2:B, C2:C, D2:D, H2:H, LAMBDA(a, b, c, d, h, IF(a="", "",
+      IF(b="", "Invoice number needed",
+      IF(COUNTIF(B2:B, b)&gt;1, "Duplicate invoice",
+      IF(NOT(ISNUMBER(c)), "Check date",
+      IF(AND(ISNUMBER(Report!$B$1), c&gt;Report!$B$1), "After the as-of date",
+      IF(NOT(ISNUMBER(d)), "Check amount",
+      IF(d=0, "Zero balance",
+      IF(AND(h&lt;&gt;"", OR(NOT(ISNUMBER(h)), h&lt;0, h&gt;1)), "Specific % must be 0-100%", "OK"))))))))))}
+
+F1 ={"Days"; ARRAYFORMULA(IF((A2:A="")+NOT(ISNUMBER(C2:C))+NOT(ISNUMBER(Report!$B$1)), "", Report!$B$1-C2:C))}
+
+G1 ={"Bucket"; ARRAYFORMULA(IF(A2:A="", "", IF(IF(ISNUMBER(D2:D), D2:D, 0)&lt;0, "Credit", IF(F2:F="", "",
+      IF(F2:F&lt;=30, "0-30", IF(F2:F&lt;=60, "31-60", IF(F2:F&lt;=90, "61-90", IF(F2:F&lt;=120, "91-120", "Over 120"))))))))}
+
+I1 ={"Reserve"; ARRAYFORMULA(IF(A2:A="", "", IF(E2:E&lt;&gt;"OK", 0,
+      IF(H2:H&lt;&gt;"", ROUND(D2:D*H2:H, 2),
+      IF(G2:G="Credit", 0, ROUND(D2:D*IFERROR(VLOOKUP(G2:G, Report!$A$4:$B$8, 2, FALSE), 0), 2))))))}</pre>
+  <p>Every row reads <em>OK</em>. Days come out 16, 29, 51, 72, 104, 154, 21 and 128, and the reserves 42.00, 18.50, 120.00, 144.00, 520.00, 3,100.00, 0.00 and 525.00. A credit gets no reserve: it's money you owe the customer, not money you might not collect.</p>
+
+  <h2>2. The reserve rates and the summary</h2>
+  <p>On a tab named <code>Report</code>, put the as-of date in B1 and the allowance balance from your balance sheet in B2. Then the rate table in A3:D8 and the totals under it:</p>
+  <pre>A1 As-of date              B1 2026-12-31
+A2 Allowance on books      B2 3000
+A3 Bucket   B3 Rate   C3 Open amount   D3 Reserve
+A4 0-30     B4 1%
+A5 31-60    B5 5%
+A6 61-90    B6 15%
+A7 91-120   B7 40%
+A8 Over 120 B8 75%
+
+C4 =SUMIFS(Aging!$D$2:$D, Aging!$G$2:$G, A4, Aging!$E$2:$E, "OK", Aging!$H$2:$H, "")
+D4 =ROUND(SUMIFS(Aging!$I$2:$I, Aging!$G$2:$G, A4, Aging!$E$2:$E, "OK", Aging!$H$2:$H, ""), 2)
+   (fill C4:D4 down to row 8)
+A9  Specific   C9 =SUMIFS(Aging!$D$2:$D, Aging!$E$2:$E, "OK", Aging!$H$2:$H, "&lt;&gt;")
+               D9 =ROUND(SUMIFS(Aging!$I$2:$I, Aging!$E$2:$E, "OK", Aging!$H$2:$H, "&lt;&gt;"), 2)
+A10 Credits    C10 =SUMIFS(Aging!$D$2:$D, Aging!$G$2:$G, "Credit", Aging!$E$2:$E, "OK", Aging!$H$2:$H, "")
+               D10 0
+A11 Total      C11 =SUM(C4:C10)   D11 =SUM(D4:D10)
+
+B12 Reserve % of AR:    =IFERROR(D11/C11, 0)
+B13 Required allowance: =D11
+B14 Adjustment:         =IF(B2="", "Enter the allowance on books", ROUND(B13-B2, 2))
+B15 Problem rows:       =COUNTIFS(Aging!A2:A, "&lt;&gt;", Aging!E2:E, "&lt;&gt;OK")
+B16 Status:             =IF(COUNTA(Aging!A2:A)=0, "Paste the open invoices", IF(B1="", "Enter the as-of date",
+                          IF(B15&gt;0, B15&amp;" rows to fix", IF(B2="", "Enter the allowance on books",
+                          IF(B14=0, "No entry needed", "Book the adjustment")))))</pre>
+  <table>
+    <tr><th>Bucket</th><th>Rate</th><th>Open amount</th><th>Reserve</th></tr>
+    <tr><td>0-30</td><td>1%</td><td>6,050.00</td><td>60.50</td></tr>
+    <tr><td>31-60</td><td>5%</td><td>2,400.00</td><td>120.00</td></tr>
+    <tr><td>61-90</td><td>15%</td><td>960.00</td><td>144.00</td></tr>
+    <tr><td>91-120</td><td>40%</td><td>1,300.00</td><td>520.00</td></tr>
+    <tr><td>Over 120</td><td>75%</td><td>700.00</td><td>525.00</td></tr>
+    <tr><td>Specific</td><td></td><td>3,100.00</td><td>3,100.00</td></tr>
+    <tr><td>Credits</td><td></td><td>−250.00</td><td>0.00</td></tr>
+    <tr><td><strong>Total</strong></td><td></td><td><strong>14,260.00</strong></td><td><strong>4,469.50</strong></td></tr>
+  </table>
+  <p>The required allowance is 4,469.50, 31.3% of receivables (Bluebird alone is 3,100 of it). The books show 3,000, so B14 reads 1,469.50 and B16 <em>Book the adjustment</em>. The rates above are a starting point; set them from your own collection history and the rates your accountant wants.</p>
+  <p>Two more blocks on the Report tab. The entry, in F1:</p>
+  <pre>F1 ={"Account", "Debit", "Credit";
+     "Bad debt expense", IF(N(B14)&gt;0, B14, ""), IF(N(B14)&lt;0, -B14, "");
+     "Allowance for doubtful accounts", IF(N(B14)&lt;0, -B14, ""), IF(N(B14)&gt;0, B14, "")}</pre>
+  <p>And the invoices to chase, oldest first, in A18:</p>
+  <pre>A18 =IF(COUNTIFS(Aging!F2:F, "&gt;90", Aging!E2:E, "OK")=0, "Nothing over 90 days",
+      SORT(FILTER({Aging!A2:A, Aging!B2:B, Aging!F2:F, Aging!D2:D, Aging!I2:I},
+        Aging!F2:F&lt;&gt;"", Aging!F2:F&gt;90, Aging!E2:E="OK"), 3, FALSE))</pre>
+  <p>It lists Bluebird Events 1003 (154 days, reserve 3,100), Sutton Realty 1009 (128 days, 525) and Harbor Dental 1015 (104 days, 520). The <code>F2:F&lt;&gt;""</code> condition matters: in Google Sheets a blank text value counts as greater than any number, so without it empty rows would slip into the list.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type 4,469.50 in B2. B14 reads 0, B16 reads <em>No entry needed</em> and the entry is empty.</li>
+    <li>Type 5,000 in B2. B14 reads −530.50 and the entry flips: debit the allowance 530.50, credit bad debt expense 530.50. This happens when old invoices get paid or written off.</li>
+    <li>Clear B2. B14 and B16 both read <em>Enter the allowance on books</em>.</li>
+    <li>Give two invoices the number 1041, date Northside's invoice 2027-01-05, type <em>abc</em> as Pine Street's amount, type 150% as Sutton's specific reserve and add a Zero Co row with 0 open. Those rows read <em>Duplicate invoice</em>, <em>After the as-of date</em>, <em>Check amount</em>, <em>Specific % must be 0-100%</em> and <em>Zero balance</em>, get no reserve, and B16 reads <em>6 rows to fix</em>. Fix them before booking anything: the total is understated until they're in.</li>
+    <li>Clear B1. Days and buckets go blank, only the specific reserve is counted and B16 reads <em>Enter the as-of date</em>.</li>
+    <li>Clear the invoices. Totals go to 0, A18 reads <em>Nothing over 90 days</em> and B16 reads <em>Paste the open invoices</em>.</li>
+  </ul>
+
+  <h2>Booking it</h2>
+  <p>Each month end, post the adjustment from F1. For our example:</p>
+  <table>
+    <tr><th>Account</th><th>Debit</th><th>Credit</th></tr>
+    <tr><td>Bad debt expense</td><td>1,469.50</td><td></td></tr>
+    <tr><td>Allowance for doubtful accounts</td><td></td><td>1,469.50</td></tr>
+  </table>
+  <p>The allowance now holds 4,469.50 and receivables on the balance sheet show 14,260.00 − 4,469.50 = 9,790.50, what you actually expect to collect. When you give up on a specific invoice, write it off against the allowance (debit allowance, credit accounts receivable); see the <a href="write-off-bad-debts-google-sheets.html">bad debt write-off guide</a>. That write-off doesn't touch profit, because the expense was already booked here. Next month's run then needs a smaller allowance, and the adjustment takes care of the difference.</p>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>The aging total doesn't match accounts receivable on the balance sheet.</strong> Fix that first with the <a href="reconcile-ar-aging-to-balance-sheet-google-sheets.html">AR aging reconciliation</a>; an allowance built on the wrong list is wrong too.</li>
+    <li><strong>Credits sitting against old invoices.</strong> If Harbor Dental had paid 1,300 without it being applied, the payment would sit in Credits with no reserve while invoice 1015 still carried a 40% reserve, overstating the allowance by 520. Apply payments to invoices first (<a href="apply-customer-payments-to-invoices-google-sheets.html">how</a>), then run the aging.</li>
+    <li><strong>Age from invoice date or due date?</strong> This sheet ages from the invoice date. If your terms vary a lot (net 15 for some, net 60 for others), put the due date in column C instead and read the buckets as days past due.</li>
+    <li><strong>#REF! in E1, F1, G1, I1 or A18.</strong> Something is typed in the range the formula spills into. Clear the cells under it.</li>
+  </ul>
+  <p>Next steps: see who owes what with the <a href="accounts-receivable-aging-report-google-sheets.html">AR aging report guide</a>, and chase the oldest invoices with the <a href="track-unpaid-invoices-google-sheets.html">unpaid invoice tracker</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="accounts-receivable-aging-report-google-sheets.html">How to Make an Accounts Receivable Aging Report in Google Sheets</a></li><li><a href="write-off-bad-debts-google-sheets.html">How to Write Off Bad Debts in Google Sheets</a></li><li><a href="reconcile-ar-aging-to-balance-sheet-google-sheets.html">How to Reconcile the AR Aging Report to the Balance Sheet in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="allowance-for-doubtful-accounts-google-sheets.html">Guide: allowance for doubtful accounts</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2027 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
