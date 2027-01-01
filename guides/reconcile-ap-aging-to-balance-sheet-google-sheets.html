@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Reconcile the AP Aging Report to the Balance Sheet in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Your payables aging doesn't match accounts payable on the balance sheet. Bucket the open bills, list the reconciling items and let Google Sheets show what is left unexplained. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/reconcile-ap-aging-to-balance-sheet-google-sheets.html" />
+  <meta property="og:title" content="How to Reconcile the AP Aging Report to the Balance Sheet in Google Sheets" />
+  <meta property="og:description" content="The AP aging says 6,540, the balance sheet says 7,140. Paste the open bills, list the known differences and the sheet tells you whether anything is still unexplained. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to reconcile the AP aging report to the balance sheet in Google Sheets",
+    "description": "Paste the open bills and vendor credits from the accounts payable aging report into an Open tab with Vendor, Bill, Bill date and Open amount. A MAP check flags blank vendors or bill numbers, duplicate bills, bad dates, dates after the as-of date, bad amounts and zero balances. Helper columns give days outstanding and an aging bucket. A Recon tab lists the known reconciling items. A Report tab totals the buckets, compares the aging total with accounts payable on the balance sheet, subtracts the reconciling items and shows the unexplained difference, a status and the bills over 60 days.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Open bills", "text": "Paste Vendor, Bill, Bill date and Open amount into A:D of the Open tab. E1 checks each row, F1 gives days outstanding and G1 the aging bucket."},
+      {"@type": "HowToStep", "name": "Reconciling items", "text": "List each known difference between the ledger and the AP aging report on the Recon tab with a signed amount. C1 checks each row."},
+      {"@type": "HowToStep", "name": "Report", "text": "Report!B1 holds the as-of date and B2 the payables balance. B4:B13 total the buckets, the aging total, the difference, the reconciling items and the unexplained amount; B14:B15 count problem rows and give a status."},
+      {"@type": "HowToStep", "name": "Old bills", "text": "A17 lists bills over 60 days, oldest first, to pay or query."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Why doesn't my AP aging match the balance sheet?", "acceptedAnswer": {"@type": "Answer", "text": "The usual causes are journal entries posted straight to accounts payable (month-end accruals, corrections), bill payments posted to payables but not applied to a bill, an aging report run for a different date than the balance sheet, and bills dated after the as-of date. Each one is a reconciling item you can list and explain."}},
+      {"@type": "Question", "name": "Should accruals be posted to accounts payable?", "acceptedAnswer": {"@type": "Answer", "text": "Better not. An accrual for an expense with no bill yet belongs in an accrued expenses account. Posted to accounts payable it raises the balance but never shows on the aging, so the two stop agreeing."}},
+      {"@type": "Question", "name": "Should vendor credits be in the aging?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Unapplied vendor credits and overpayments reduce what you owe, so leave them in as negative amounts. The sheet puts them in their own Vendor credit bucket so they don't hide inside the 0-30 day total."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to reconcile the AP aging report to the balance sheet in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> paste the open bills from the accounts payable aging report onto an <code>Open</code> tab and bucket them by days outstanding. Take the aging total away from accounts payable on the balance sheet, then list the entries that explain the gap (journal entries posted to payables, unapplied bill payments) on a <code>Recon</code> tab. When the items add up to the difference, the unexplained amount is 0 and payables are reconciled.</p>
+  </div>
+
+  <h2>1. The open bills</h2>
+  <p>Run the AP aging report for the same date as the balance sheet and paste it onto a tab named <code>Open</code>, with <em>Vendor, Bill, Bill date, Open amount</em> in A1:D1. Keep unapplied vendor credits as negative amounts. A small print shop at 31 December:</p>
+  <table>
+    <tr><th>Vendor</th><th>Bill</th><th>Bill date</th><th>Open amount</th></tr>
+    <tr><td>Metro Paper</td><td>B-2207</td><td>2026-12-20</td><td>1,850</td></tr>
+    <tr><td>Metro Paper</td><td>B-2150</td><td>2026-11-25</td><td>640</td></tr>
+    <tr><td>Coastline Freight</td><td>CF-881</td><td>2026-12-08</td><td>2,300</td></tr>
+    <tr><td>Coastline Freight</td><td>CF-802</td><td>2026-09-28</td><td>420</td></tr>
+    <tr><td>Brightway Print</td><td>5512</td><td>2026-10-18</td><td>1,100</td></tr>
+    <tr><td>Brightway Print</td><td>VC-14</td><td>2026-12-02</td><td>-250</td></tr>
+    <tr><td>Summit Software</td><td>INV-3390</td><td>2026-12-30</td><td>480</td></tr>
+  </table>
+  <p>Three helper columns, one formula each in row 1. They read the as-of date from the report in step 3:</p>
+  <pre>E1 ={"Check"; MAP(A2:A, B2:B, C2:C, D2:D, LAMBDA(cu, inv, dt, amt,
+      IF(AND(cu="", inv="", dt="", amt=""), "",
+      IF(cu="", "Check vendor",
+      IF(inv="", "Check bill number",
+      IF(COUNTIF(B2:B, inv)&gt;1, "Duplicate bill",
+      IF(NOT(ISNUMBER(dt)), "Check date",
+      IF(AND(Report!$B$1&lt;&gt;"", dt&gt;Report!$B$1), "After the as-of date",
+      IF(NOT(ISNUMBER(amt)), "Check amount",
+      IF(amt=0, "Zero balance: remove the row", "OK"))))))))))}
+F1 ={"Days"; MAP(E2:E, C2:C, LAMBDA(e, dt, IF(OR(e&lt;&gt;"OK", Report!$B$1=""), "", Report!$B$1-dt)))}
+G1 ={"Bucket"; MAP(E2:E, D2:D, F2:F, LAMBDA(e, amt, d, IF(OR(e&lt;&gt;"OK", d=""), "",
+      IF(amt&lt;0, "Vendor credit", IF(d&lt;=30, "0-30", IF(d&lt;=60, "31-60", IF(d&lt;=90, "61-90", "Over 90")))))))}</pre>
+  <p>Format F as a plain number, not a date. Days count from the bill date; if you would rather age from the due date, paste the due date into column C instead. A bill dated after the as-of date is flagged rather than dropped: it means the aging was run for a different date than the balance sheet, and the fix is to run it again for the right date.</p>
+
+  <h2>2. The reconciling items</h2>
+  <p>On a tab named <code>Recon</code>, put <em>Item, Amount</em> in A1:B1. Each line is something in accounts payable on the balance sheet that the aging report doesn't show, or the other way round. Enter it with the sign that takes the aging total to the balance sheet figure:</p>
+  <pre>C1 ={"Check"; MAP(A2:A, B2:B, LAMBDA(it, amt, IF(AND(it="", amt=""), "",
+      IF(it="", "Describe the item", IF(NOT(ISNUMBER(amt)), "Check amount", "OK")))))}</pre>
+  <table>
+    <tr><th>Item</th><th>Amount</th></tr>
+    <tr><td>December accrual journal entry posted to payables instead of accrued expenses</td><td>900</td></tr>
+    <tr><td>Coastline Freight payment posted to payables, not yet applied to a bill</td><td>-300</td></tr>
+  </table>
+
+  <h2>3. The report</h2>
+  <p>On a tab named <code>Report</code>, labels in A:</p>
+  <pre>B1  As-of date:                   2026-12-31
+B2  Payables per balance sheet:   7140
+B4  Open items:        =COUNTIF(Open!E2:E, "OK")
+B5  0-30 days:         =SUMIFS(Open!D2:D, Open!G2:G, "0-30")
+B6  31-60 days:        =SUMIFS(Open!D2:D, Open!G2:G, "31-60")
+B7  61-90 days:        =SUMIFS(Open!D2:D, Open!G2:G, "61-90")
+B8  Over 90 days:      =SUMIFS(Open!D2:D, Open!G2:G, "Over 90")
+B9  Vendor credits:    =SUMIFS(Open!D2:D, Open!G2:G, "Vendor credit")
+B10 Aging total:       =SUM(B5:B9)
+B11 Difference:        =IF(B2="", "", ROUND(B2-B10, 2))
+B12 Reconciling items: =SUMIFS(Recon!B2:B, Recon!C2:C, "OK")
+B13 Unexplained:       =IF(B2="", "", ROUND(B11-B12, 2))
+B14 Problem rows:      =SUMPRODUCT((Open!E2:E&lt;&gt;"")*(Open!E2:E&lt;&gt;"OK"))
+                        +SUMPRODUCT((Recon!C2:C&lt;&gt;"")*(Recon!C2:C&lt;&gt;"OK"))
+B15 Status: =IF(B14&gt;0, "Fix the problem rows first",
+             IF(B1="", "Enter the as-of date",
+             IF(B4=0, "Paste the open bills from the AP aging report",
+             IF(B2="", "Enter the payables balance from the balance sheet",
+             IF(B13=0, "Reconciled: aging plus items equals the balance sheet",
+             "Unexplained difference of "&amp;TEXT(B13, "#,##0.00")&amp;": find it before you close the month")))))</pre>
+  <p>Enter the payables balance as a positive number, the way the balance sheet shows it. The problem count uses <code>SUMPRODUCT</code> because <code>COUNTIFS(…, "&lt;&gt;")</code> counts the blank strings MAP returns down the empty rows. The bills over 60 days, oldest first, in A17:</p>
+  <pre>A17 =IF(B7+B8=0, "Nothing over 60 days", VSTACK({"Vendor", "Bill", "Days", "Open amount"},
+      SORT(FILTER({Open!A2:A, Open!B2:B, Open!F2:F, Open!D2:D}, (Open!G2:G="61-90")+(Open!G2:G="Over 90")), 3, FALSE)))</pre>
+  <table>
+    <tr><th>Line</th><th>Amount</th></tr>
+    <tr><td>0-30 days</td><td>4,630</td></tr>
+    <tr><td>31-60 days</td><td>640</td></tr>
+    <tr><td>61-90 days</td><td>1,100</td></tr>
+    <tr><td>Over 90 days</td><td>420</td></tr>
+    <tr><td>Vendor credits</td><td>-250</td></tr>
+    <tr><td>Aging total</td><td>6,540</td></tr>
+    <tr><td>Difference (7,140 on the balance sheet)</td><td>600</td></tr>
+    <tr><td>Reconciling items</td><td>600</td></tr>
+    <tr><td>Unexplained</td><td>0</td></tr>
+  </table>
+  <p>The status reads <em>Reconciled: aging plus items equals the balance sheet</em>, and the list shows Coastline Freight CF-802 (94 days, 420) and Brightway Print 5512 (74 days, 1,100). The reconciliation is done, but both items still need fixing in the books: move the 900 accrual to accrued expenses, and apply the 300 payment to a Coastline Freight bill. A 94-day-old bill next to an unapplied payment to the same vendor is often the same money.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Delete the unapplied payment line from Recon. Reconciling items rise to 900 and the status reads <em>Unexplained difference of -300.00: find it before you close the month</em>.</li>
+    <li>Change the as-of date to 2026-11-30. The four December rows read <em>After the as-of date</em>, the days and buckets move (CF-802 drops to 61-90 at 63 days, 5512 to 31-60 at 43 days) and the status reads <em>Fix the problem rows first</em>.</li>
+    <li>Copy bill number B-2207 onto a second row, clear a vendor name, type <em>n/a</em> as an amount, set a bill to 0 and type <em>x</em> as a Recon amount. The rows read <em>Duplicate bill</em> (both rows), <em>Check vendor</em>, <em>Check amount</em>, <em>Zero balance: remove the row</em> and <em>Check amount</em>; B14 counts 6 and the status reads <em>Fix the problem rows first</em>.</li>
+    <li>Clear the balance sheet figure in B2. The difference and unexplained cells go blank and the status reads <em>Enter the payables balance from the balance sheet</em>.</li>
+    <li>Clear every row. The totals read 0, A17 reads <em>Nothing over 60 days</em> and the status reads <em>Paste the open bills from the AP aging report</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Accruals in payables.</strong> A month-end accrual posted to accounts payable raises the balance but has no bill behind it, so it never shows on the aging. Post it to accrued expenses instead, or list it as a reconciling item until you move it.</li>
+    <li><strong>Payments not applied to bills.</strong> A payment entered as an expense or a journal entry to payables leaves the original bill open. The aging then shows a bill you have already paid. Apply the payment to the bill.</li>
+    <li><strong>Different dates.</strong> An aging run "today" drops bills paid after month end. Run both reports for the same date, or the difference is just timing.</li>
+    <li><strong>Duplicate bills.</strong> The same bill entered twice (once from email, once from the paper copy) shows on the aging and overstates what you owe. The duplicate check catches repeated bill numbers; also look for the same vendor and amount on nearby dates.</li>
+    <li><strong>#REF! in E1 to G1, C1 or A17.</strong> Something is typed in the range the formula spills into. Clear the cells under or beside it.</li>
+  </ul>
+  <p>Next steps: build the aging itself with the <a href="accounts-payable-aging-report-google-sheets.html">accounts payable aging report guide</a>, do the receivables side with the <a href="reconcile-ar-aging-to-balance-sheet-google-sheets.html">AR aging to balance sheet guide</a>, and tie out each vendor with the <a href="vendor-statement-reconciliation-google-sheets.html">vendor statement reconciliation guide</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="accounts-payable-aging-report-google-sheets.html">How to Make an Accounts Payable Aging Report in Google Sheets</a></li><li><a href="reconcile-ar-aging-to-balance-sheet-google-sheets.html">How to Reconcile the AR Aging Report to the Balance Sheet in Google Sheets</a></li><li><a href="vendor-statement-reconciliation-google-sheets.html">How to Reconcile a Vendor Statement in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="reconcile-ap-aging-to-balance-sheet-google-sheets.html">Guide: AP aging to balance sheet</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
