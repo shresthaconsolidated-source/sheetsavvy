@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Split Loan Payments into Principal and Interest (and Fix the Loan Balance) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Split loan payments into principal, interest and fees in Google Sheets, tie the balance to the lender statement and post the correcting entry. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/loan-payment-principal-interest-split-google-sheets.html" />
+  <meta property="og:title" content="How to Split Loan Payments into Principal and Interest (and Fix the Loan Balance) in Google Sheets" />
+  <meta property="og:description" content="Interest and fees from the lender statement, principal per payment, a running balance, a tie-out to the lender and the books, and the correcting entry. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to split loan payments into principal and interest in Google Sheets",
+  "description": "List each loan payment with the interest and fees from the lender statement; formulas check every row, work out the principal and running balance, compare the balance with the lender statement and your books, and write the entry that corrects the loan account.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Payments", "text": "Payments tab A:D Date/Payment/Interest/Fees, with an E1 MAP Check (date, before opening date, duplicate date, payment, interest, fees, interest more than payment)."},
+    {"@type": "HowToStep", "name": "Principal and balance", "text": "F1 principal = payment - interest - fees; G1 balance after = opening balance - principal repaid up to that date."},
+    {"@type": "HowToStep", "name": "Report and entry", "text": "Report B1:B4 opening date, opening balance, lender statement balance, books balance; B5:B13 payments, interest, fees, principal, correct balance, lender and books differences, problem rows, status; D1 correcting entry between interest expense, loan fees and loan payable."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How do you split a loan payment into principal and interest?", "acceptedAnswer": {"@type": "Answer", "text": "Take the interest and any fees for that payment from the lender statement. Principal is the payment minus interest minus fees. Only the principal reduces the loan balance; interest and fees are expenses. A 750 payment with 144 of interest repays 606 of principal."}},
+    {"@type": "Question", "name": "Why doesn't my loan balance match the lender statement?", "acceptedAnswer": {"@type": "Answer", "text": "Usually the whole payment was posted to the loan account, so the books are too low by the interest and fees, or the whole payment was expensed, so the books are too high by the principal. A missed or doubled payment, or a wrong opening balance, are the other common causes."}},
+    {"@type": "Question", "name": "What is the entry to fix a loan balance when payments were posted in full to the loan?", "acceptedAnswer": {"@type": "Answer", "text": "Debit interest expense for the interest and loan fees for the fees, and credit the loan payable account for the total. The loan balance then matches the lender statement."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to split loan payments into principal and interest (and fix the loan balance) in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> principal = payment - interest - fees, with interest and fees taken from the lender statement. Only the principal reduces the loan. Opening balance minus principal repaid is the balance the lender should show; compare it with the loan account in your books. If the whole payment went to the loan, the books are too low by the interest and fees, so debit interest expense and loan fees and credit the loan. With the sample equipment loan: six payments of 4,525 hold 809.02 of interest, 25.00 of fees and 3,690.98 of principal, so a 24,000 loan should stand at 20,309.02, not the 19,475.00 the books show.</p>
+  </div>
+
+  <h2>1. The payments</h2>
+  <p>On a tab named <code>Payments</code>, put <em>Date, Payment, Interest, Fees</em> in A1:D1 and one row per payment. Copy interest and fees from the lender's statement or online account; don't work them out yourself, because the lender's day count and rounding win. Leave Fees blank when there are none. Sample (an equipment loan of 24,000 on 1 January 2026, 750 a month, with a 25.00 late fee in April):</p>
+  <table>
+    <tr><th>Date</th><th>Payment</th><th>Interest</th><th>Fees</th></tr>
+    <tr><td>31 Jan 2026</td><td>750.00</td><td>144.00</td><td></td></tr>
+    <tr><td>28 Feb 2026</td><td>750.00</td><td>140.36</td><td></td></tr>
+    <tr><td>31 Mar 2026</td><td>750.00</td><td>136.71</td><td></td></tr>
+    <tr><td>30 Apr 2026</td><td>775.00</td><td>133.03</td><td>25.00</td></tr>
+    <tr><td>31 May 2026</td><td>750.00</td><td>129.32</td><td></td></tr>
+    <tr><td>30 Jun 2026</td><td>750.00</td><td>125.60</td><td></td></tr>
+  </table>
+
+  <h2>2. Principal and running balance</h2>
+  <p>Paste these in E1 to G1. E checks every row and only OK rows count. G reads the opening balance from <code>Report!B2</code>:</p>
+  <pre>E1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,LAMBDA(paid,payment,interest,fees,IF(AND(paid=&quot;&quot;,payment=&quot;&quot;,interest=&quot;&quot;,fees=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(paid)),&quot;Check date&quot;,IF(AND(ISNUMBER(Report!B1),paid&lt;Report!B1),&quot;Before opening date&quot;,IF(COUNTIF(A2:A,paid)&gt;1,&quot;Duplicate date&quot;,IF(OR(NOT(ISNUMBER(payment)),payment&lt;=0),&quot;Check payment&quot;,IF(OR(interest=&quot;&quot;,NOT(ISNUMBER(interest)),N(interest)&lt;0),&quot;Check interest&quot;,IF(AND(fees&lt;&gt;&quot;&quot;,OR(NOT(ISNUMBER(fees)),N(fees)&lt;0)),&quot;Check fees&quot;,IF(N(interest)+N(fees)&gt;payment,&quot;Interest more than payment&quot;,&quot;OK&quot;))))))))))}
+F1 ={&quot;Principal&quot;;MAP(B2:B,C2:C,D2:D,E2:E,LAMBDA(payment,interest,fees,chk,IF(chk&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(payment-interest-N(fees),2))))}
+G1 ={&quot;Balance after&quot;;MAP(A2:A,E2:E,LAMBDA(paid,chk,IF(chk&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(N(Report!B2)-SUMIFS(F2:F,E2:E,&quot;OK&quot;,A2:A,&quot;&lt;=&quot;&amp;paid),2))))}</pre>
+  <table>
+    <tr><th>Date</th><th>Check</th><th>Principal</th><th>Balance after</th></tr>
+    <tr><td>31 Jan 2026</td><td>OK</td><td>606.00</td><td>23,394.00</td></tr>
+    <tr><td>28 Feb 2026</td><td>OK</td><td>609.64</td><td>22,784.36</td></tr>
+    <tr><td>31 Mar 2026</td><td>OK</td><td>613.29</td><td>22,171.07</td></tr>
+    <tr><td>30 Apr 2026</td><td>OK</td><td>616.97</td><td>21,554.10</td></tr>
+    <tr><td>31 May 2026</td><td>OK</td><td>620.68</td><td>20,933.42</td></tr>
+    <tr><td>30 Jun 2026</td><td>OK</td><td>624.40</td><td>20,309.02</td></tr>
+  </table>
+  <p>The late fee doesn't repay anything: April's 775.00 still repays 616.97 of principal.</p>
+
+  <h2>3. The report</h2>
+  <p>Make a tab named <code>Report</code> with labels in A1:A13. Type the opening date in B1 (1 Jan 2026), the opening balance in B2 (24,000), the balance on the lender statement in B3 (20,309.02) and the loan account balance from your books on the same date in B4 (19,475.00). Then these in B5:B13:</p>
+  <pre>B5  Payments:                   =SUMIFS(Payments!B2:B,Payments!E2:E,&quot;OK&quot;)
+B6  Interest:                   =SUMIFS(Payments!C2:C,Payments!E2:E,&quot;OK&quot;)
+B7  Fees:                       =SUMIFS(Payments!D2:D,Payments!E2:E,&quot;OK&quot;)
+B8  Principal repaid:           =ROUND(B5-B6-B7,2)
+B9  Correct balance:            =IF(ISNUMBER(B2),ROUND(B2-B8,2),&quot;&quot;)
+B10 Lender difference:          =IF(AND(ISNUMBER(B3),ISNUMBER(B9)),ROUND(B3-B9,2),&quot;&quot;)
+B11 Books difference:           =IF(AND(ISNUMBER(B4),ISNUMBER(B9)),ROUND(B9-B4,2),&quot;&quot;)
+B12 Problem rows:               =SUMPRODUCT((Payments!E2:E&lt;&gt;&quot;&quot;)*(Payments!E2:E&lt;&gt;&quot;OK&quot;))
+B13 Status:                     =IF(NOT(ISNUMBER(B2)),&quot;Enter the opening balance in B2&quot;,IF(B12&gt;0,&quot;Problem rows to fix: &quot;&amp;B12,IF(B5=0,&quot;No payments yet&quot;,IF(AND(B10&lt;&gt;&quot;&quot;,B10&lt;&gt;0),&quot;Lender balance off by &quot;&amp;TEXT(B10,&quot;#,##0.00&quot;),IF(B11=&quot;&quot;,&quot;Enter your books balance in B4&quot;,IF(B11&gt;0,&quot;Books too low by &quot;&amp;TEXT(B11,&quot;#,##0.00&quot;),IF(B11&lt;0,&quot;Books too high by &quot;&amp;TEXT(-B11,&quot;#,##0.00&quot;),&quot;Books match the schedule&quot;)))))))</pre>
+  <p>With the sample: payments 4,525.00, interest 809.02, fees 25.00, principal 3,690.98, correct balance 20,309.02, lender difference 0 and books difference 834.02. B13 reads <em>Books too low by 834.02</em>: the bookkeeper posted every payment straight to the loan, so the interest and the late fee never reached the profit and loss. Leave B3 blank if you have no statement yet; the lender check is skipped.</p>
+
+  <h2>4. The correcting entry</h2>
+  <p>In D1. It waits until the schedule agrees with the lender, because a schedule that's off would give the wrong correction:</p>
+  <pre>D1 =IF(NOT(ISNUMBER(B2)),&quot;Enter the opening balance&quot;,IF(B12&gt;0,&quot;Fix problem rows first&quot;,IF(B5=0,&quot;No payments yet&quot;,IF(AND(B10&lt;&gt;&quot;&quot;,B10&lt;&gt;0),&quot;Fix the lender difference first&quot;,IF(B11=&quot;&quot;,&quot;Enter your books balance in B4&quot;,IF(B11=0,&quot;No correction needed&quot;,LET(d,B11,exact,AND(d&gt;0,ROUND(d-B6-B7,2)=0),dt,TEXT(MAX(FILTER(Payments!A2:A,Payments!E2:E=&quot;OK&quot;)),&quot;d mmm yyyy&quot;),accounts,{&quot;Interest expense&quot;;&quot;Loan fees&quot;;&quot;Loan payable&quot;;&quot;Interest expense&quot;},debits,VSTACK(IF(d&gt;0,IF(exact,B6,d),0),IF(AND(d&gt;0,exact),B7,0),IF(d&lt;0,-d,0),0),credits,VSTACK(0,0,IF(d&gt;0,d,0),IF(d&lt;0,-d,0)),memos,VSTACK(IF(exact,&quot;Interest posted to the loan&quot;,&quot;Move to interest (or find the gap)&quot;),&quot;Fees posted to the loan&quot;,IF(d&gt;0,&quot;Add back to the loan&quot;,&quot;Principal posted to expense&quot;),&quot;Principal posted to expense&quot;),kept,FILTER(HSTACK(accounts,debits,credits,memos),debits+credits&lt;&gt;0),shown,MAP(kept,LAMBDA(v,IF(v=0,&quot;&quot;,v))),VSTACK({&quot;Date&quot;,&quot;Account&quot;,&quot;Debit&quot;,&quot;Credit&quot;,&quot;Memo&quot;},HSTACK(MAKEARRAY(ROWS(shown),1,LAMBDA(r,c,dt)),shown),HSTACK(&quot;&quot;,&quot;Total&quot;,ROUND(SUM(debits),2),ROUND(SUM(credits),2),&quot;&quot;)))))))))</pre>
+  <table>
+    <tr><th>Date</th><th>Account</th><th>Debit</th><th>Credit</th><th>Memo</th></tr>
+    <tr><td>30 Jun 2026</td><td>Interest expense</td><td>809.02</td><td></td><td>Interest posted to the loan</td></tr>
+    <tr><td>30 Jun 2026</td><td>Loan fees</td><td>25.00</td><td></td><td>Fees posted to the loan</td></tr>
+    <tr><td>30 Jun 2026</td><td>Loan payable</td><td></td><td>834.02</td><td>Add back to the loan</td></tr>
+    <tr><td></td><td>Total</td><td>834.02</td><td>834.02</td><td></td></tr>
+  </table>
+  <p>The other common mistake is the opposite one: every payment expensed, so the loan still shows 24,000. Type 24,000 in B4 and B13 reads <em>Books too high by 3,690.98</em>; the entry debits loan payable and credits interest expense 3,690.98 (use whichever expense account the payments actually hit). If the gap matches neither pattern, say books of 20,000.00, the entry puts the 309.02 to interest with the memo <em>Move to interest (or find the gap)</em>: look for a missed or doubled payment before you post it.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with no date, a second 31 Mar 2026, a date of <em>soon</em>, a payment dated before B1, a payment of <em>x</em>, blank interest, interest of <em>abc</em>, fees of -5 and 90 of interest plus 20 of fees on a 100 payment. They read <em>Check date</em>, <em>Duplicate date</em> (on both March rows), <em>Check date</em>, <em>Before opening date</em>, <em>Check payment</em>, <em>Check interest</em> twice, <em>Check fees</em> and <em>Interest more than payment</em>; B12 counts 10, B13 reads <em>Problem rows to fix: 10</em> and D1 <em>Fix problem rows first</em>.</li>
+    <li>Leave out the June payment: the correct balance rises to 20,933.42, B13 reads <em>Lender balance off by -624.40</em> (June's principal, which points at the missing row) and D1 <em>Fix the lender difference first</em>.</li>
+    <li>Type the books balance as 20,309.02: B13 reads <em>Books match the schedule</em> and D1 <em>No correction needed</em>. Clear B4: both read <em>Enter your books balance in B4</em>.</li>
+    <li>Clear B2: B13 reads <em>Enter the opening balance in B2</em>. Clear the payments: <em>No payments yet</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Opening balance wrong.</strong> Use the lender's balance on the opening date, not the original loan amount, if the loan started before the period you're fixing. Take it from the statement, and make sure the loan account in your books had the same balance that day.</li>
+    <li><strong>Loan received straight into the bank as income.</strong> Loan money is not revenue. If the deposit was booked as sales or other income, move it to loan payable first, then run this sheet.</li>
+    <li><strong>Payments taken by the lender on a different day.</strong> Use the date the lender applied it. One payment either side of the statement date is the usual cause of a lender difference equal to one month's principal.</li>
+    <li><strong>A current and long-term split.</strong> If your balance sheet shows the next 12 months of principal separately, move that part between the two loan accounts at year-end; the total stays the same.</li>
+    <li><strong>#REF! in E to G or D1.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: plan future payments with <a href="loan-amortization-schedule-google-sheets.html">a loan amortization schedule</a>, post the correction with <a href="journal-entry-template-google-sheets.html">a journal entry template</a>, and tie the rest of the balance sheet with <a href="balance-sheet-reconciliation-google-sheets.html">a balance sheet reconciliation</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="loan-amortization-schedule-google-sheets.html">Loan amortization schedule</a></li><li><a href="line-of-credit-tracker-google-sheets.html">Line of credit tracker</a></li><li><a href="balance-sheet-reconciliation-google-sheets.html">Balance sheet reconciliation</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="loan-payment-principal-interest-split-google-sheets.html">Guide: loan payments</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2027 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
