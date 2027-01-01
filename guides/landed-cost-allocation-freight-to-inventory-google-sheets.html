@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Allocate Landed Costs (Freight) to Inventory Items in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Spread freight and other landed costs over the items in a shipment by value, weight or quantity in Google Sheets, get landed unit costs and the journal entry. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/landed-cost-allocation-freight-to-inventory-google-sheets.html" />
+  <meta property="og:title" content="How to Allocate Landed Costs (Freight) to Inventory Items in Google Sheets" />
+  <meta property="og:description" content="The supplier invoice is not what the goods cost you. Spread the freight and other landed costs over each item by value, weight or quantity, get a true cost per unit and the entry that moves those costs into inventory. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+    <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to allocate landed costs (freight) to inventory items in Google Sheets",
+    "description": "Keep an Items tab with Item, Qty, Unit price and Weight per unit for one shipment. A MAP check flags missing names, duplicates, bad quantities and prices, and missing weights when the Weight method is chosen. Helper columns give each line's value, its base (value, weight or quantity), its share, the landed cost rounded to cents with any rounding cent moved to the largest line, the landed unit cost and the uplift. A Report tab holds the freight, other landed costs and method, checks the allocation adds up and builds the journal entry that moves the costs into inventory.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Items tab", "text": "List each item in the shipment with Item, Qty, Unit price and Weight per unit in A1:D1."},
+      {"@type": "HowToStep", "name": "Check and spread", "text": "E1 checks each row; F1 to L1 give value, base, share, rounded landed cost, landed cost with the rounding cent on the largest line, landed unit cost and uplift."},
+      {"@type": "HowToStep", "name": "Report", "text": "Report!B1:B3 hold freight, other landed costs and the method. B5:B11 give goods value, costs to spread, allocated, rounding, problem rows, total inventory cost and a status."},
+      {"@type": "HowToStep", "name": "Journal entry", "text": "D1 debits Inventory and credits the freight and other landed cost expense accounts, dropping zero lines. It waits until the allocation adds up and there are no problem rows."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is a landed cost?", "acceptedAnswer": {"@type": "Answer", "text": "The full cost of getting goods to your shelf: the supplier price plus freight, insurance in transit, broker and handling fees. Adding those to each item gives the real cost per unit, so margins are not overstated."}},
+      {"@type": "Question", "name": "Should I spread freight by value, weight or quantity?", "acceptedAnswer": {"@type": "Answer", "text": "Use weight when freight is charged by weight and the items differ a lot in size. Use value when costs follow value, like insurance, or when weights are unknown. Use quantity only when the items are similar. Pick one method and use it every time."}},
+      {"@type": "Question", "name": "What if some of the goods are already sold?", "acceptedAnswer": {"@type": "Answer", "text": "The share of landed cost on goods already sold belongs in cost of goods sold, not inventory. Split the debit in the entry between Inventory and Cost of goods sold by the units still on hand and the units sold."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to allocate landed costs (freight) to inventory items in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> list the items in one shipment on an <code>Items</code> tab, put the freight and other landed costs on a <code>Report</code> tab and choose a method: <em>Value</em>, <em>Weight</em> or <em>Quantity</em>. The sheet gives each item its share of the costs, rounds to cents without losing a cent, works out the landed cost per unit and builds the entry that moves those costs from expense into inventory.</p>
+  </div>
+
+  <h2>1. The shipment</h2>
+  <p>On a tab named <code>Items</code>, put <em>Item, Qty, Unit price, Weight per unit (kg)</em> in A1:D1, one row per item on the supplier invoice. A home goods shop's order:</p>
+  <table>
+    <tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Weight per unit (kg)</th></tr>
+    <tr><td>Mugs</td><td>200</td><td>4.50</td><td>0.40</td></tr>
+    <tr><td>Bowls</td><td>120</td><td>6.00</td><td>0.60</td></tr>
+    <tr><td>Vases</td><td>40</td><td>18.00</td><td>1.50</td></tr>
+    <tr><td>Candles</td><td>300</td><td>2.50</td><td>0.25</td></tr>
+  </table>
+  <p>Eight helper columns, one formula each in row 1:</p>
+  <pre>E1 ={"Check"; MAP(A2:A, B2:B, C2:C, D2:D, LAMBDA(a, b, c, d,
+      IF(AND(a="", b="", c="", d=""), "",
+      IF(a="", "Check item name",
+      IF(COUNTIF(A2:A, a)&gt;1, "Duplicate item",
+      IF(OR(NOT(ISNUMBER(b)), b&lt;=0), "Check qty",
+      IF(OR(NOT(ISNUMBER(c)), c&lt;0), "Check unit price",
+      IF(AND(Report!$B$3="Weight", OR(NOT(ISNUMBER(d)), d&lt;=0)), "Weight needed", "OK"))))))))}
+F1 ={"Value"; MAP(E2:E, B2:B, C2:C, LAMBDA(e, b, c, IF(e&lt;&gt;"OK", "", b*c)))}
+G1 ={"Base"; MAP(E2:E, B2:B, D2:D, F2:F, LAMBDA(e, b, d, f, IF(e&lt;&gt;"OK", "",
+      SWITCH(Report!$B$3, "Value", f, "Weight", b*d, "Quantity", b, ""))))}
+H1 ={"Share"; MAP(G2:G, LAMBDA(g, IF(OR(g="", SUM(G2:G)=0), "", g/SUM(G2:G))))}
+I1 ={"Rounded"; MAP(H2:H, LAMBDA(h, IF(h="", "", ROUND(h*Report!$B$6, 2))))}
+J1 =ARRAYFORMULA({"Landed cost"; IF(I2:I="", "",
+      I2:I+IF(ROW(I2:I)-1=IFERROR(MATCH(MAX(G2:G), G2:G, 0)), Report!$B$8, 0))})
+K1 ={"Landed unit cost"; MAP(B2:B, F2:F, J2:J, LAMBDA(b, f, j, IF(j="", "", ROUND((f+j)/b, 4))))}
+L1 ={"Uplift"; MAP(F2:F, J2:J, LAMBDA(f, j, IF(OR(j="", f=0), "", j/f)))}</pre>
+  <p>The share is each line's base over the total base. Rounding every line to cents can leave the total a cent off, so J adds that cent (from Report!B8) to the line with the largest base. The uplift is how much the landed costs add to the supplier price, as a fraction: format L as a percentage.</p>
+
+  <h2>2. The report and the entry</h2>
+  <p>On a tab named <code>Report</code>, labels in A, values in B. Put a dropdown with Value, Weight and Quantity on B3:</p>
+  <pre>B1  Freight:                              420
+B2  Other landed costs:                   120
+B3  Method (Value, Weight or Quantity):   Value
+B5  Goods value:             =SUM(Items!F2:F)
+B6  Landed costs to spread:  =N(B1)+N(B2)
+B7  Allocated:               =SUM(Items!J2:J)
+B8  Rounding moved to the largest line:
+                             =IF(COUNT(Items!I2:I)=0, 0, ROUND(B6-SUM(Items!I2:I), 2))
+B9  Problem rows:            =SUMPRODUCT((Items!E2:E&lt;&gt;"")*(Items!E2:E&lt;&gt;"OK"))
+B10 Total inventory cost:    =B5+B7
+B11 Status: =IF(AND(B3&lt;&gt;"Value", B3&lt;&gt;"Weight", B3&lt;&gt;"Quantity"), "Method must be Value, Weight or Quantity",
+              IF(B9&gt;0, "Fix the problem rows first",
+              IF(SUM(Items!G2:G)=0, "No items to spread over",
+              IF(B6=0, "No landed costs to spread",
+              IF(ROUND(B7-B6, 2)&lt;&gt;0, "Check the allocation", "Ready: post the entry in D1")))))</pre>
+  <p>The problem count uses <code>SUMPRODUCT</code> because <code>COUNTIFS(…, "&lt;&gt;")</code> counts the blank strings MAP returns down the empty rows.</p>
+  <pre>D1 =IF(B11&lt;&gt;"Ready: post the entry in D1", "No entry yet: "&amp;B11,
+     LET(f, N(B1), o, N(B2), t, B6,
+     FILTER(VSTACK({"Account", "Debit", "Credit"},
+       {"Inventory", t, ""},
+       {"Freight in (expense)", "", f},
+       {"Other landed costs (expense)", "", o},
+       {"Memo: move landed costs into the cost of the goods", "", ""}),
+       VSTACK(TRUE, TRUE, f&lt;&gt;0, o&lt;&gt;0, TRUE))))</pre>
+  <p>By value, with 420.00 freight and 120.00 other costs:</p>
+  <table>
+    <tr><th>Item</th><th>Value</th><th>Share</th><th>Landed cost</th><th>Landed unit cost</th><th>Uplift</th></tr>
+    <tr><td>Mugs</td><td>900.00</td><td>29.1%</td><td>157.27</td><td>5.2864</td><td>17.5%</td></tr>
+    <tr><td>Bowls</td><td>720.00</td><td>23.3%</td><td>125.83</td><td>7.0486</td><td>17.5%</td></tr>
+    <tr><td>Vases</td><td>720.00</td><td>23.3%</td><td>125.83</td><td>21.1458</td><td>17.5%</td></tr>
+    <tr><td>Candles</td><td>750.00</td><td>24.3%</td><td>131.07</td><td>2.9369</td><td>17.5%</td></tr>
+  </table>
+  <p>The rounded lines add to 540.01, so B8 reads -0.01 and the mugs (the largest line) take 157.27 instead of 157.28. Goods value 3,090.00, allocated 540.00, total inventory cost 3,630.00. D1 reads: debit <em>Inventory</em> 540.00, credit <em>Freight in (expense)</em> 420.00, credit <em>Other landed costs (expense)</em> 120.00. If the freight bill was posted straight to inventory or to a clearing account, change the credit account names to match.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Change B3 to <em>Weight</em>. The bases become 80, 72, 60 and 75 kg and the landed costs 150.53, 135.47, 112.89 and 141.11 (B8 reads 0.01, added to the mugs). Vases drop to 20.8223 a unit: heavy for their value is not what they are.</li>
+    <li>Change B3 to <em>Quantity</em>. Candles take 245.45 (a 32.7% uplift) and vases only 32.73: fine for similar items, misleading here.</li>
+    <li>With <em>Weight</em> chosen, clear the vases' weight. That row reads <em>Weight needed</em>, B9 counts 1 and D1 waits: <em>No entry yet: Fix the problem rows first</em>.</li>
+    <li>Set B2 to 0. Only freight is spread (420.00) and D1 drops the other-costs line.</li>
+    <li>Type <em>Mugs</em> on the bowls row, 0 as the vases' qty and <em>abc</em> as the candles' price. The rows read <em>Duplicate item</em> (twice), <em>Check qty</em> and <em>Check unit price</em>; B9 counts 4.</li>
+    <li>Type <em>weight kg</em> in B3. The status reads <em>Method must be Value, Weight or Quantity</em>. Clear B1:B2 and it reads <em>No landed costs to spread</em>; clear every item and it reads <em>No items to spread over</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Freight bill arrives after the goods.</strong> Record the goods at supplier price first, then run this sheet when the freight bill comes and post the entry then.</li>
+    <li><strong>Part of the shipment is already sold.</strong> The landed cost on those units belongs in cost of goods sold. Split the Inventory debit between Inventory and Cost of goods sold by units on hand and units sold.</li>
+    <li><strong>One freight bill covers two shipments.</strong> Split the bill first (by weight or by carton count), then run each shipment on its own copy of the sheet.</li>
+    <li><strong>#REF! in E1 to L1 or D1.</strong> Something is typed in the range the formula spills into. Clear the cells under or beside it.</li>
+  </ul>
+  <p>Next steps: carry the landed unit costs into your stock records with the <a href="fifo-inventory-cost-of-goods-sold-google-sheets.html">FIFO inventory cost guide</a>, and check margins with the <a href="gross-margin-by-product-google-sheets.html">gross margin by product guide</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="fifo-inventory-cost-of-goods-sold-google-sheets.html">How to Calculate FIFO Inventory Cost and Cost of Goods Sold in Google Sheets</a></li><li><a href="gross-margin-by-product-google-sheets.html">How to Make a Gross Margin by Product Report in Google Sheets</a></li><li><a href="three-way-match-po-receipt-bill-google-sheets.html">How to Do a Three-Way Match (PO, Receipt, Bill) in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="landed-cost-allocation-freight-to-inventory-google-sheets.html">Guide: landed costs</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
