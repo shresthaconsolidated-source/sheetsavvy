@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make an Inventory Shrinkage (Count Variance) Report in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Compare a stock count with what the books expect in Google Sheets: variance per item, shrinkage in dollars and %, recount flags and the adjusting entry." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/inventory-shrinkage-count-variance-report-google-sheets.html" />
+  <meta property="og:title" content="How to Make an Inventory Shrinkage (Count Variance) Report in Google Sheets" />
+  <meta property="og:description" content="Expected stock vs the physical count: variance per item, shrinkage in dollars and %, recount flags and the inventory adjustment entry. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to make an inventory shrinkage (count variance) report in Google Sheets",
+  "description": "List each item with its unit cost, opening quantity, quantity received, quantity sold and the physical count; formulas work out the expected quantity, the variance in units, dollars and percent, flag items to recount, total the shrinkage and write the inventory adjustment entry.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Counts", "text": "Counts tab A:F Item/Unit cost/Opening qty/Received/Sold/Counted, with a G1 MAP Check (name, duplicate, cost, quantities, sold more than on hand, not counted yet)."},
+    {"@type": "HowToStep", "name": "Item columns", "text": "H1 expected qty = opening + received - sold, I1 variance qty = counted - expected, J1 variance value, K1 variance %, L1 result Matches, Short or Over with a recount flag above your threshold."},
+    {"@type": "HowToStep", "name": "Report and entry", "text": "Report B1 count date, B2 recount threshold, B3:B13 items counted, expected and counted value, shortages, overages, net shrinkage and %, items to recount, not counted, problem rows and status; D1 adjusting entry between inventory and inventory shrinkage."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "What is inventory shrinkage?", "acceptedAnswer": {"@type": "Answer", "text": "Shrinkage is stock your books say you have but the shelf doesn't: theft, breakage, spoilage, miscounts, or sales and deliveries recorded wrong. It is the expected quantity (opening + received - sold) minus the physical count, valued at cost."}},
+    {"@type": "Question", "name": "How do you calculate the shrinkage rate?", "acceptedAnswer": {"@type": "Answer", "text": "Divide net shrinkage at cost by the expected inventory value at cost. In the sample, 30.45 of shrinkage against 924.15 of expected stock is a 3.3% shrinkage rate."}},
+    {"@type": "Question", "name": "How do you record inventory shrinkage in the books?", "acceptedAnswer": {"@type": "Answer", "text": "Debit an inventory shrinkage account (usually part of cost of goods sold) and credit inventory for the net shortage at cost, so the inventory balance matches the count. If the count is above the books, the entry runs the other way."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make an inventory shrinkage (count variance) report in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> for each item, expected quantity = opening + received - sold. Subtract it from the physical count to get the variance, multiply by unit cost for the dollar effect, and divide by expected quantity for the percent. Recount any item over your threshold (5% here) before you post anything, then book the net shortage from inventory to an inventory shrinkage expense. With the six sample items counted on 31 December 2026: 924.15 expected at cost, 893.70 counted, 30.45 of shrinkage (3.3%), and two items to recount.</p>
+  </div>
+
+  <h2>1. The counts</h2>
+  <p>On a tab named <code>Counts</code>, put <em>Item, Unit cost, Opening qty, Received, Sold, Counted</em> in A1:F1 and one row per item. Opening is last count's quantity, received and sold come from your purchase and sales records for the period, and counted is what is on the shelf today. Blank opening, received or sold counts as 0. Sample from a small café:</p>
+  <table>
+    <tr><th>Item</th><th>Unit cost</th><th>Opening qty</th><th>Received</th><th>Sold</th><th>Counted</th></tr>
+    <tr><td>Coffee beans 1 kg</td><td>14.50</td><td>40</td><td>60</td><td>82</td><td>16</td></tr>
+    <tr><td>Oat milk 1 L</td><td>2.10</td><td>120</td><td>240</td><td>318</td><td>40</td></tr>
+    <tr><td>Cups 12 oz (sleeve of 50)</td><td>6.80</td><td>30</td><td>50</td><td>44</td><td>36</td></tr>
+    <tr><td>Vanilla syrup</td><td>7.25</td><td>18</td><td>12</td><td>21</td><td>10</td></tr>
+    <tr><td>Tea tins</td><td>9.60</td><td>25</td><td>0</td><td>11</td><td>14</td></tr>
+    <tr><td>Pastry boxes</td><td>0.45</td><td>400</td><td>500</td><td>610</td><td>280</td></tr>
+  </table>
+
+  <h2>2. The item columns</h2>
+  <p>Paste these in G1 to L1. G checks every row, and only OK rows are measured. L reads the recount threshold from <code>Report!B2</code> (5% if it's blank):</p>
+  <pre>G1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,F2:F,LAMBDA(item,cost,opening,received,sold,counted,IF(AND(item=&quot;&quot;,cost=&quot;&quot;,opening=&quot;&quot;,received=&quot;&quot;,sold=&quot;&quot;,counted=&quot;&quot;),&quot;&quot;,IF(TRIM(item)=&quot;&quot;,&quot;Item name missing&quot;,IF(COUNTIF(A2:A,item)&gt;1,&quot;Duplicate item&quot;,IF(OR(NOT(ISNUMBER(cost)),cost&lt;0),&quot;Check unit cost&quot;,IF(AND(opening&lt;&gt;&quot;&quot;,OR(NOT(ISNUMBER(opening)),opening&lt;0)),&quot;Check opening qty&quot;,IF(AND(received&lt;&gt;&quot;&quot;,OR(NOT(ISNUMBER(received)),received&lt;0)),&quot;Check received qty&quot;,IF(AND(sold&lt;&gt;&quot;&quot;,OR(NOT(ISNUMBER(sold)),sold&lt;0)),&quot;Check sold qty&quot;,IF(N(opening)+N(received)-N(sold)&lt;0,&quot;Sold more than on hand&quot;,IF(counted=&quot;&quot;,&quot;Not counted yet&quot;,IF(OR(NOT(ISNUMBER(counted)),counted&lt;0),&quot;Check counted qty&quot;,&quot;OK&quot;))))))))))))}
+H1 ={&quot;Expected qty&quot;;MAP(C2:C,D2:D,E2:E,G2:G,LAMBDA(opening,received,sold,chk,IF(chk&lt;&gt;&quot;OK&quot;,&quot;&quot;,N(opening)+N(received)-N(sold))))}
+I1 ={&quot;Variance qty&quot;;MAP(F2:F,H2:H,G2:G,LAMBDA(counted,expected,chk,IF(chk&lt;&gt;&quot;OK&quot;,&quot;&quot;,counted-expected)))}
+J1 ={&quot;Variance value&quot;;MAP(B2:B,I2:I,G2:G,LAMBDA(cost,variance,chk,IF(chk&lt;&gt;&quot;OK&quot;,&quot;&quot;,ROUND(variance*cost,2))))}
+K1 ={&quot;Variance %&quot;;MAP(H2:H,I2:I,G2:G,LAMBDA(expected,variance,chk,IF(chk&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(expected=0,&quot;&quot;,ROUND(variance/expected,4)))))}
+L1 ={&quot;Result&quot;;MAP(I2:I,K2:K,G2:G,LAMBDA(variance,pct,chk,IF(chk&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(variance=0,&quot;Matches&quot;,IF(variance&lt;0,&quot;Short&quot;,&quot;Over&quot;)&amp;IF(OR(pct=&quot;&quot;,ABS(pct)&gt;=IF(ISNUMBER(Report!B2),Report!B2,0.05)),&quot; - recount&quot;,&quot;&quot;)))))}</pre>
+  <p>Format K as a percentage. Result:</p>
+  <table>
+    <tr><th>Item</th><th>Expected qty</th><th>Variance qty</th><th>Variance value</th><th>Variance %</th><th>Result</th></tr>
+    <tr><td>Coffee beans 1 kg</td><td>18</td><td>-2</td><td>-29.00</td><td>-11.1%</td><td>Short - recount</td></tr>
+    <tr><td>Oat milk 1 L</td><td>42</td><td>-2</td><td>-4.20</td><td>-4.8%</td><td>Short</td></tr>
+    <tr><td>Cups 12 oz (sleeve of 50)</td><td>36</td><td>0</td><td>0.00</td><td>0.0%</td><td>Matches</td></tr>
+    <tr><td>Vanilla syrup</td><td>9</td><td>1</td><td>7.25</td><td>11.1%</td><td>Over - recount</td></tr>
+    <tr><td>Tea tins</td><td>14</td><td>0</td><td>0.00</td><td>0.0%</td><td>Matches</td></tr>
+    <tr><td>Pastry boxes</td><td>290</td><td>-10</td><td>-4.50</td><td>-3.4%</td><td>Short</td></tr>
+  </table>
+  <p>An item with an expected quantity of 0 and anything on the shelf has no percent, so it is always flagged for a recount.</p>
+
+  <h2>3. The report</h2>
+  <p>Make a tab named <code>Report</code>. Type the count date in B1 (31 Dec 2026), the recount threshold in B2 (5%), labels in A1:A13 and these formulas in B3:B13:</p>
+  <pre>B3 Items counted:            =COUNTIF(Counts!G2:G,&quot;OK&quot;)
+B4 Expected value:           =ROUND(SUM(MAP(Counts!B2:B,Counts!H2:H,LAMBDA(cost,qty,IF(ISNUMBER(qty),cost*qty,0)))),2)
+B5 Counted value:            =ROUND(SUM(MAP(Counts!B2:B,Counts!F2:F,Counts!G2:G,LAMBDA(cost,qty,chk,IF(chk=&quot;OK&quot;,cost*qty,0)))),2)
+B6 Shortages:                =-SUMIF(Counts!J2:J,&quot;&lt;0&quot;)
+B7 Overages:                 =SUMIF(Counts!J2:J,&quot;&gt;0&quot;)
+B8 Net shrinkage:            =ROUND(B6-B7,2)
+B9 Shrinkage % of expected:  =IF(B4=0,0,ROUND(B8/B4,4))
+B10 Items to recount:         =COUNTIF(Counts!L2:L,&quot;* - recount&quot;)
+B11 Not counted yet:          =COUNTIF(Counts!G2:G,&quot;Not counted yet&quot;)
+B12 Problem rows:             =SUMPRODUCT((Counts!G2:G&lt;&gt;&quot;&quot;)*(Counts!G2:G&lt;&gt;&quot;OK&quot;)*(Counts!G2:G&lt;&gt;&quot;Not counted yet&quot;))
+B13 Status:                   =IF(B3+B11+B12=0,&quot;No items yet&quot;,IF(B12&gt;0,&quot;Problem rows to fix: &quot;&amp;B12,IF(B10&gt;0,&quot;Recount &quot;&amp;B10&amp;&quot; item(s) before posting&quot;,IF(B11&gt;0,B11&amp;&quot; item(s) not counted yet&quot;,IF(B8&gt;0,&quot;Shrinkage &quot;&amp;TEXT(B8,&quot;#,##0.00&quot;)&amp;&quot; (&quot;&amp;TEXT(B9,&quot;0.0%&quot;)&amp;&quot;)&quot;,IF(B8&lt;0,&quot;Overage &quot;&amp;TEXT(-B8,&quot;#,##0.00&quot;),&quot;Counts match the books&quot;))))))</pre>
+  <p>With the sample data: 6 items counted, 924.15 expected, 893.70 counted, 37.70 of shortages, 7.25 of overages, 30.45 net shrinkage (3.3% of expected) and 2 items to recount; B13 reads <em>Recount 2 item(s) before posting</em>. Shortages and overages are shown apart so one big overage can't hide a pattern of small losses.</p>
+
+  <h2>4. The inventory adjustment entry</h2>
+  <p>Once the recounts are done, this entry brings the inventory account down (or up) to the count. In D1:</p>
+  <pre>D1 =IF(B3=0,&quot;No items counted yet&quot;,IF(B12&gt;0,&quot;Fix problem rows first&quot;,IF(B8=0,&quot;No adjustment needed&quot;,LET(dt,IF(ISNUMBER(B1),TEXT(B1,&quot;d mmm yyyy&quot;),&quot;Count date&quot;),amt,ABS(B8),VSTACK({&quot;Date&quot;,&quot;Account&quot;,&quot;Debit&quot;,&quot;Credit&quot;,&quot;Memo&quot;},IF(B8&gt;0,VSTACK(HSTACK(dt,&quot;Inventory shrinkage (cost of goods sold)&quot;,amt,&quot;&quot;,&quot;Count below the books&quot;),HSTACK(dt,&quot;Inventory&quot;,&quot;&quot;,amt,&quot;Write down to the count&quot;)),VSTACK(HSTACK(dt,&quot;Inventory&quot;,amt,&quot;&quot;,&quot;Count above the books&quot;),HSTACK(dt,&quot;Inventory shrinkage (cost of goods sold)&quot;,&quot;&quot;,amt,&quot;Write up to the count&quot;))),HSTACK(&quot;&quot;,&quot;Total&quot;,amt,amt,&quot;&quot;))))))</pre>
+  <table>
+    <tr><th>Date</th><th>Account</th><th>Debit</th><th>Credit</th><th>Memo</th></tr>
+    <tr><td>31 Dec 2026</td><td>Inventory shrinkage (cost of goods sold)</td><td>30.45</td><td></td><td>Count below the books</td></tr>
+    <tr><td>31 Dec 2026</td><td>Inventory</td><td></td><td>30.45</td><td>Write down to the count</td></tr>
+    <tr><td></td><td>Total</td><td>30.45</td><td>30.45</td><td></td></tr>
+  </table>
+  <p>If the recount finds the beans were really 18 and the syrup 9, the shrinkage drops to 8.70 (0.9%), B13 reads <em>Shrinkage 8.70 (0.9%)</em> and the entry follows. If the count comes in above the books, the entry flips: debit inventory, credit inventory shrinkage. If everything matches, D1 reads <em>No adjustment needed</em>.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with no item name, a second <em>Tea tins</em>, a unit cost of <em>x</em>, an opening quantity of <em>abc</em>, received of -2, sold of <em>y</em>, 9 sold from 5 on hand, and a count of -1. They read <em>Item name missing</em>, <em>Duplicate item</em> (on both Tea tins rows), <em>Check unit cost</em>, <em>Check opening qty</em>, <em>Check received qty</em>, <em>Check sold qty</em>, <em>Sold more than on hand</em> and <em>Check counted qty</em>; B12 counts 9, B13 reads <em>Problem rows to fix: 9</em> and D1 <em>Fix problem rows first</em>.</li>
+    <li>An item with a blank count reads <em>Not counted yet</em>, is left out of every total and is counted in B11, so a half-finished count can't post a false shortage.</li>
+    <li>Recount the oat milk as 44 and the pastry boxes as 290 (with the recounts above): B13 reads <em>Overage 4.20</em> and D1 writes the reverse entry.</li>
+    <li>Clear B1: the entry dates read <em>Count date</em>. Clear the <code>Counts</code> tab: B13 reads <em>No items yet</em>, D1 <em>No items counted yet</em> and every total is 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Units don't match.</strong> If you buy cups by the case of 20 sleeves but count by the sleeve, received must be in sleeves too. Most big variances are a unit mix-up, not theft.</li>
+    <li><strong>Timing.</strong> Count before opening or after closing, and make sure deliveries that arrived today are in Received, or the same items show as over today and short next month.</li>
+    <li><strong>Waste and staff meals.</strong> If you log them, add them to Sold (or a separate column) so known waste doesn't show up as unexplained shrinkage.</li>
+    <li><strong>Unit cost.</strong> Use the same cost your books carry inventory at (last purchase or average cost), or the entry won't tie to the inventory account.</li>
+    <li><strong>#REF! in G to L or D1.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: keep a running stock list with <a href="inventory-tracker-google-sheets.html">an inventory tracker</a>, work out monthly cost of goods sold from your counts with <a href="cost-of-goods-sold-from-inventory-counts-google-sheets.html">the COGS from counts guide</a>, and set when to reorder with <a href="reorder-point-safety-stock-google-sheets.html">a reorder point and safety stock sheet</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="inventory-tracker-google-sheets.html">Inventory tracker in Google Sheets</a></li><li><a href="cost-of-goods-sold-from-inventory-counts-google-sheets.html">Cost of goods sold from inventory counts</a></li><li><a href="inventory-turnover-days-on-hand-google-sheets.html">Inventory turnover and days on hand</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="inventory-shrinkage-count-variance-report-google-sheets.html">Guide: inventory shrinkage</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2027 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
