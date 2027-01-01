@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Make a Common-Size P&amp;L (Expenses as a Percent of Revenue) in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Show every P&amp;L line as a percent of revenue in Google Sheets, compare it with the prior period and flag the cost lines that moved. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/common-size-pl-expenses-percent-of-revenue-google-sheets.html" />
+  <meta property="og:title" content="How to Make a Common-Size P&amp;L (Expenses as a Percent of Revenue) in Google Sheets" />
+  <meta property="og:description" content="Revenue grew but profit didn't keep up. Put each P&amp;L line as a percent of revenue next to last period's percent, and the sheet points at the cost lines that ate the margin. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to make a common-size P&L (expenses as a percent of revenue) in Google Sheets",
+    "description": "Keep a PL tab with Account, Type (Revenue, COGS, Expense, Other income, Other expense), This period and Prior period. A MAP check flags blank names, duplicate accounts, bad types and bad amounts. Helper columns give each line as a percent of revenue for both periods, the change in percentage points and a flag on cost lines that moved more than a set number of points. A Report tab builds the common-size P&L (revenue, cost of goods sold, gross profit, operating expenses, operating profit, other items, net profit) with both periods in amounts and percent, and lists the flagged cost lines, biggest increase first.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "PL tab", "text": "Put Account, Type, This period and Prior period in A1:D1 and copy in the P&L lines for both periods."},
+      {"@type": "HowToStep", "name": "Percent and flags", "text": "E1 checks each row, F1 and G1 give the percent of revenue for each period, H1 the change in points and I1 flags cost lines that moved by the threshold in Report!B1 or more."},
+      {"@type": "HowToStep", "name": "Common-size report", "text": "Report!B4:C11 total each section for both periods, D4:E11 show them as a percent of revenue, B12:B14 count problem rows and flagged lines and give a status."},
+      {"@type": "HowToStep", "name": "What moved", "text": "A16 lists the flagged cost lines with both percents and the change, biggest increase first."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is a common-size income statement?", "acceptedAnswer": {"@type": "Answer", "text": "It is the profit and loss statement with every line divided by revenue, so each line reads as a percent of sales. Revenue is 100%, and a cost line of 30% means 30 cents of every dollar of sales went to it. It lets you compare periods, or businesses, of different sizes."}},
+      {"@type": "Question", "name": "Why compare percentages instead of amounts?", "acceptedAnswer": {"@type": "Answer", "text": "When sales grow, most costs grow too, so a bigger amount is not a problem by itself. The percent of revenue shows whether a cost grew faster than sales, which is what squeezes the margin."}},
+      {"@type": "Question", "name": "How big a change should I look at?", "acceptedAnswer": {"@type": "Answer", "text": "Start with 2 percentage points for a year or quarter and raise it for single months, which move around more. Change the threshold in Report!B1 until the list shows a handful of lines worth a look."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to make a common-size P&amp;L (expenses as a percent of revenue) in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> put each P&amp;L line on a <code>PL</code> tab with its type and the amounts for this period and the prior one. Divide every line by that period's revenue, subtract last period's percent from this one and flag the cost lines that moved by 2 points or more. A short report then shows gross, operating and net margin for both periods and lists the lines that ate the margin, biggest first.</p>
+  </div>
+
+  <h2>1. The P&amp;L lines</h2>
+  <p>On a tab named <code>PL</code>, put <em>Account, Type, This period, Prior period</em> in A1:D1. Type is one of <em>Revenue, COGS, Expense, Other income, Other expense</em>; a data-validation dropdown on column B keeps the spelling right. A small fit-out company's year against the year before:</p>
+  <table>
+    <tr><th>Account</th><th>Type</th><th>This period</th><th>Prior period</th></tr>
+    <tr><td>Sales</td><td>Revenue</td><td>160,000</td><td>140,000</td></tr>
+    <tr><td>Consulting</td><td>Revenue</td><td>20,000</td><td>10,000</td></tr>
+    <tr><td>Materials</td><td>COGS</td><td>54,000</td><td>42,000</td></tr>
+    <tr><td>Subcontractors</td><td>COGS</td><td>18,000</td><td>12,000</td></tr>
+    <tr><td>Wages</td><td>Expense</td><td>45,000</td><td>39,000</td></tr>
+    <tr><td>Rent</td><td>Expense</td><td>18,000</td><td>18,000</td></tr>
+    <tr><td>Software</td><td>Expense</td><td>7,200</td><td>4,500</td></tr>
+    <tr><td>Marketing</td><td>Expense</td><td>5,400</td><td>6,000</td></tr>
+    <tr><td>Interest income</td><td>Other income</td><td>300</td><td>150</td></tr>
+    <tr><td>Loan interest</td><td>Other expense</td><td>1,800</td><td>2,100</td></tr>
+  </table>
+  <p>Five helper columns, one formula each in row 1. They read revenue from the report in step 2:</p>
+  <pre>E1 ={"Check"; MAP(A2:A, B2:B, C2:C, D2:D, LAMBDA(a, b, c, d,
+      IF(AND(a="", b="", c="", d=""), "",
+      IF(a="", "Check account name",
+      IF(COUNTIF(A2:A, a)&gt;1, "Duplicate account",
+      IF(ISNA(MATCH(b, {"Revenue", "COGS", "Expense", "Other income", "Other expense"}, 0)), "Check type",
+      IF(NOT(ISNUMBER(c)), "Check this period amount",
+      IF(AND(d&lt;&gt;"", NOT(ISNUMBER(d))), "Check prior period amount", "OK"))))))))}
+F1 ={"% of revenue"; MAP(E2:E, C2:C, LAMBDA(e, c, IF(OR(e&lt;&gt;"OK", Report!$B$4&lt;=0), "", c/Report!$B$4)))}
+G1 ={"Prior %"; MAP(E2:E, D2:D, LAMBDA(e, d, IF(OR(e&lt;&gt;"OK", d="", Report!$C$4&lt;=0), "", d/Report!$C$4)))}
+H1 ={"Change (pts)"; MAP(F2:F, G2:G, LAMBDA(f, g, IF(OR(f="", g=""), "", ROUND((f-g)*100, 1))))}
+I1 ={"Flag"; MAP(B2:B, H2:H, LAMBDA(b, h, IF(OR(h="", b="Revenue", b="Other income"), "",
+      IF(h&gt;=Report!$B$1, "Cost up "&amp;h&amp;" pts of revenue",
+      IF(h&lt;=-Report!$B$1, "Cost down "&amp;-h&amp;" pts of revenue", "")))))}</pre>
+  <p>Format F and G as percent. Enter amounts as positive numbers, costs included; the type decides whether a line adds or subtracts. Leave the prior period blank on a new account and the line simply isn't compared.</p>
+
+  <h2>2. The common-size report</h2>
+  <p>On a tab named <code>Report</code>, labels in A:</p>
+  <pre>B1  Flag a cost line that moves by (pts):  2
+A2:E2  (headers)  |  This period  |  Prior period  |  This %  |  Prior %
+B3  Lines:               =COUNTIF(PL!E2:E, "OK")
+B4  Revenue:             =SUMIFS(PL!C2:C, PL!E2:E, "OK", PL!B2:B, "Revenue")
+B5  Cost of goods sold:  =SUMIFS(PL!C2:C, PL!E2:E, "OK", PL!B2:B, "COGS")
+B6  Gross profit:        =B4-B5
+B7  Operating expenses:  =SUMIFS(PL!C2:C, PL!E2:E, "OK", PL!B2:B, "Expense")
+B8  Operating profit:    =B6-B7
+B9  Other income:        =SUMIFS(PL!C2:C, PL!E2:E, "OK", PL!B2:B, "Other income")
+B10 Other expense:       =SUMIFS(PL!C2:C, PL!E2:E, "OK", PL!B2:B, "Other expense")
+B11 Net profit:          =B8+B9-B10
+C4:C11  the same formulas on PL!D2:D (prior period)
+D4 =ARRAYFORMULA(IF(B4:B11="", "", IF(B4&lt;=0, "", ROUND(B4:B11/B4*100, 1))))
+E4 =ARRAYFORMULA(IF(C4:C11="", "", IF(C4&lt;=0, "", ROUND(C4:C11/C4*100, 1))))
+B12 Problem rows:        =SUMPRODUCT((PL!E2:E&lt;&gt;"")*(PL!E2:E&lt;&gt;"OK"))
+B13 Flagged cost lines:  =SUMPRODUCT(PL!I2:I&lt;&gt;"")
+B14 Status: =IF(B12&gt;0, "Fix the problem rows first",
+             IF(B4&lt;=0, "Enter revenue for this period",
+             IF(C4&lt;=0, "Add the prior period to compare",
+             IF(B13=0, "No cost line moved by "&amp;B1&amp;" pts or more",
+             B13&amp;" cost lines moved by "&amp;B1&amp;" pts or more: see the list below"))))</pre>
+  <p>The problem count uses <code>SUMPRODUCT</code> because <code>COUNTIFS(…, "&lt;&gt;")</code> counts the blank strings MAP returns down the empty rows. The list of lines that moved, in A16:</p>
+  <pre>A16 =IF(B13=0, "", VSTACK({"Account", "This %", "Prior %", "Change (pts)", "Flag"},
+      SORT(FILTER({PL!A2:A, ROUND(PL!F2:F*100, 1), ROUND(PL!G2:G*100, 1), PL!H2:H, PL!I2:I}, PL!I2:I&lt;&gt;""), 4, FALSE)))</pre>
+  <table>
+    <tr><th></th><th>This period</th><th>Prior period</th><th>This %</th><th>Prior %</th></tr>
+    <tr><td>Revenue</td><td>180,000</td><td>150,000</td><td>100</td><td>100</td></tr>
+    <tr><td>Cost of goods sold</td><td>72,000</td><td>54,000</td><td>40</td><td>36</td></tr>
+    <tr><td>Gross profit</td><td>108,000</td><td>96,000</td><td>60</td><td>64</td></tr>
+    <tr><td>Operating expenses</td><td>75,600</td><td>67,500</td><td>42</td><td>45</td></tr>
+    <tr><td>Operating profit</td><td>32,400</td><td>28,500</td><td>18</td><td>19</td></tr>
+    <tr><td>Other income</td><td>300</td><td>150</td><td>0.2</td><td>0.1</td></tr>
+    <tr><td>Other expense</td><td>1,800</td><td>2,100</td><td>1</td><td>1.4</td></tr>
+    <tr><td>Net profit</td><td>30,900</td><td>26,550</td><td>17.2</td><td>17.7</td></tr>
+  </table>
+  <p>Sales grew 20% and net profit grew 4,350, yet the net margin slipped from 17.7% to 17.2%. The status reads <em>3 cost lines moved by 2 pts or more</em>, and the list explains it:</p>
+  <table>
+    <tr><th>Account</th><th>This %</th><th>Prior %</th><th>Change (pts)</th><th>Flag</th></tr>
+    <tr><td>Materials</td><td>30</td><td>28</td><td>2</td><td>Cost up 2 pts of revenue</td></tr>
+    <tr><td>Subcontractors</td><td>10</td><td>8</td><td>2</td><td>Cost up 2 pts of revenue</td></tr>
+    <tr><td>Rent</td><td>10</td><td>12</td><td>-2</td><td>Cost down 2 pts of revenue</td></tr>
+  </table>
+  <p>Materials and subcontractors took 4 more points of every sales dollar, so the gross margin fell from 64% to 60%. Rent stayed at 18,000 and shrank to 10% of a bigger revenue, which is why operating expenses fell from 45% to 42% and covered most of the gap. The question for the owner is whether prices kept up with material costs.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Set B1 to 5. No line moved that much, so B13 reads 0, the list is empty and the status reads <em>No cost line moved by 5 pts or more</em>.</li>
+    <li>Clear the prior period column. Column G and H go blank, the prior totals read 0 and the status reads <em>Add the prior period to compare</em>; this period's percents still show.</li>
+    <li>Rename Consulting to Sales, type <em>Opex</em> as a type, <em>n/a</em> as this period's wages, <em>x</em> as last year's rent and add a row with no account name. The rows read <em>Duplicate account</em> (both Sales rows), <em>Check type</em>, <em>Check this period amount</em>, <em>Check prior period amount</em> and <em>Check account name</em>; B12 counts 6 and the status reads <em>Fix the problem rows first</em>.</li>
+    <li>Set both revenue lines to 0 this period. This period's percents go blank instead of dividing by zero and the status reads <em>Enter revenue for this period</em>.</li>
+    <li>Clear every row. Everything reads 0 and the status reads <em>Enter revenue for this period</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Periods of different length.</strong> Percents make a quarter comparable with a year, but seasonal costs are not: compare a month with the same month last year, not with the month before.</li>
+    <li><strong>A cost moved between accounts.</strong> If software was booked under office costs last year, both lines flag in opposite directions. Check the coding before reading anything into it.</li>
+    <li><strong>Refunds and discounts.</strong> Enter them as their own Revenue line with a negative amount, so revenue is net sales and every percent uses the right base.</li>
+    <li><strong>#REF! in E1 to I1, D4 or A16.</strong> Something is typed in the range the formula spills into. Clear the cells under or beside it.</li>
+  </ul>
+  <p>Next steps: build the P&amp;L itself with the <a href="profit-and-loss-statement-google-sheets.html">monthly profit and loss guide</a>, and compare the amounts line by line with the <a href="year-over-year-pl-comparison-google-sheets.html">year-over-year P&amp;L comparison guide</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="profit-and-loss-statement-google-sheets.html">How to Make a Monthly Profit and Loss Statement in Google Sheets</a></li><li><a href="year-over-year-pl-comparison-google-sheets.html">How to Compare This Year vs Last Year (P&amp;L) in Google Sheets</a></li><li><a href="gross-margin-by-product-google-sheets.html">How to Make a Gross Margin by Product Report in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="common-size-pl-expenses-percent-of-revenue-google-sheets.html">Guide: common-size P&amp;L</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
