@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track an Owner Loan to the Business in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Track money an owner lent the business in Google Sheets: running balance, repayments, a check against the books and the fixing entry. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/owner-loan-to-business-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track an Owner Loan to the Business in Google Sheets" />
+  <meta property="og:description" content="You put your own money in and take some back out. Log each move as Loan in or Repayment, let the sheet keep the balance the business owes you, compare it with the books and build the entry that fixes the gap. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to track an owner loan to the business in Google Sheets",
+    "description": "Keep a Loan tab with Date, Type (Loan in or Repayment), Amount and Note. A MAP check flags bad dates, wrong types and bad amounts. Helper columns sign each amount, keep a running balance by date and flag any point where more was repaid than lent. A Report tab totals money lent and repaid up to an as-of date, gives the balance owed to the owner, compares it with the owner loan balance in the books and builds the journal entry that fixes the gap.",
+    "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+    "step": [
+      {"@type": "HowToStep", "name": "Loan tab", "text": "Log every transfer between you and the business with Date, Type (Loan in or Repayment), Amount and Note in A1:D1."},
+      {"@type": "HowToStep", "name": "Check and balance", "text": "E1 checks each row, F1 signs the amount, G1 keeps the running balance by date and H1 flags Repaid more than owed."},
+      {"@type": "HowToStep", "name": "Report", "text": "Report!B1:B2 hold the as-of date and the owner loan balance in the books. B4:B10 give money lent, repaid, owed at the as-of date, the difference to the books, problem rows, over-repaid rows and a status."},
+      {"@type": "HowToStep", "name": "Journal entry", "text": "D1 builds the entry that moves the difference between the owner loan and owner equity (contributions or draws). It waits until there are no problem rows."}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is the difference between an owner loan and an owner contribution?", "acceptedAnswer": {"@type": "Answer", "text": "A loan is money the business has agreed to pay back, so it sits as a liability. A contribution is money you put in as owner with no promise of repayment, so it sits in equity. Decide which it is when the money goes in and write it down; the books should follow that decision."}},
+      {"@type": "Question", "name": "Why don't the books match what the business owes me?", "acceptedAnswer": {"@type": "Answer", "text": "Usually a repayment was coded as an owner draw, or a loan was coded as a contribution. The sheet shows the gap and the entry to move it to the right account. Check the transactions before posting."}},
+      {"@type": "Question", "name": "Should the business pay interest on my loan?", "acceptedAnswer": {"@type": "Answer", "text": "That depends on what you agreed. This tracker covers the principal only. If interest was agreed, record those payments separately and ask your accountant how to handle them."}}
+    ]
+  }
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track an owner loan to the business in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 5-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> log every transfer between you and the business on a <code>Loan</code> tab as <em>Loan in</em> or <em>Repayment</em>. The sheet keeps a running balance of what the business owes you, flags any point where you were repaid more than you lent, compares the balance at a chosen date with the owner loan account in the books and builds the entry that fixes the gap. Most gaps come from a repayment booked as an owner draw.</p>
+  </div>
+
+  <h2>1. The loan log</h2>
+  <p>On a tab named <code>Loan</code>, put <em>Date, Type, Amount, Note</em> in A1:D1. Type is <em>Loan in</em> (you paid money into the business) or <em>Repayment</em> (the business paid you back). A data-validation dropdown on column B keeps the spelling right. A small studio owner's year:</p>
+  <table>
+    <tr><th>Date</th><th>Type</th><th>Amount</th><th>Note</th></tr>
+    <tr><td>2026-02-03</td><td>Loan in</td><td>15,000.00</td><td>Start-up cash</td></tr>
+    <tr><td>2026-03-15</td><td>Repayment</td><td>1,000.00</td><td></td></tr>
+    <tr><td>2026-06-01</td><td>Loan in</td><td>5,000.00</td><td>Van deposit</td></tr>
+    <tr><td>2026-07-10</td><td>Repayment</td><td>2,500.00</td><td></td></tr>
+    <tr><td>2026-10-05</td><td>Repayment</td><td>2,500.00</td><td></td></tr>
+    <tr><td>2026-12-20</td><td>Repayment</td><td>3,000.00</td><td></td></tr>
+    <tr><td>2027-01-15</td><td>Repayment</td><td>2,000.00</td><td></td></tr>
+  </table>
+  <p>Four helper columns, one formula each in row 1:</p>
+  <pre>E1 ={"Check"; MAP(A2:A, B2:B, C2:C, LAMBDA(a, b, c,
+      IF(AND(a="", b="", c=""), "",
+      IF(NOT(ISNUMBER(a)), "Check date",
+      IF(AND(b&lt;&gt;"Loan in", b&lt;&gt;"Repayment"), "Type must be Loan in or Repayment",
+      IF(OR(NOT(ISNUMBER(c)), c&lt;=0), "Check amount", "OK"))))))}
+F1 ={"Signed"; MAP(E2:E, B2:B, C2:C, LAMBDA(e, b, c, IF(e&lt;&gt;"OK", "", IF(b="Loan in", c, -c))))}
+G1 ={"Balance"; MAP(A2:A, E2:E, LAMBDA(a, e, IF(e&lt;&gt;"OK", "", SUMIFS(F2:F, A2:A, "&lt;="&amp;a))))}
+H1 ={"Flag"; MAP(E2:E, G2:G, LAMBDA(e, g, IF(e&lt;&gt;"OK", "", IF(g&lt;0, "Repaid more than owed", ""))))}</pre>
+  <p>The balance adds every signed amount up to that row's date, so rows don't need to be sorted and two transfers on one day both count. Here every row reads <em>OK</em> and the balance runs 15,000, 14,000, 19,000, 16,500, 14,000, 11,000 and 9,000.</p>
+
+  <h2>2. The report and the entry</h2>
+  <p>On a tab named <code>Report</code>, labels in A, values in B:</p>
+  <pre>B1  As-of date:                        2026-12-31
+B2  Owner loan balance in the books:   12000
+B4  Lent up to as-of:     =SUMIFS(Loan!C2:C, Loan!E2:E, "OK", Loan!B2:B, "Loan in", Loan!A2:A, "&lt;="&amp;B1)
+B5  Repaid up to as-of:   =SUMIFS(Loan!C2:C, Loan!E2:E, "OK", Loan!B2:B, "Repayment", Loan!A2:A, "&lt;="&amp;B1)
+B6  Owed to the owner:    =B4-B5
+B7  Difference to books:  =ROUND(B6-N(B2), 2)
+B8  Problem rows:         =SUMPRODUCT((Loan!E2:E&lt;&gt;"")*(Loan!E2:E&lt;&gt;"OK"))
+B9  Over-repaid rows:     =COUNTIF(Loan!H2:H, "Repaid more than owed")
+B10 Status:  =IF(NOT(ISNUMBER(B1)), "Enter the as-of date in B1",
+               IF(B8&gt;0, "Fix the problem rows first",
+               IF(B6&lt;0, "Repaid more than lent: treat the extra as a draw",
+               IF(B7=0, "Books match", "Post the entry in D1"))))</pre>
+  <p>The problem count uses <code>SUMPRODUCT</code> because <code>COUNTIFS(…, "&lt;&gt;")</code> counts the blank strings MAP returns down the empty rows.</p>
+  <p>The entry in D1:</p>
+  <pre>D1 =IF(B10&lt;&gt;"Post the entry in D1", "No entry needed: "&amp;B10,
+     LET(x, ABS(B7), up, B7&gt;0,
+     VSTACK({"Account", "Debit", "Credit"},
+       {IF(up, "Owner contributions (equity)", "Owner loan (liability)"), x, ""},
+       {IF(up, "Owner loan (liability)", "Owner draws (equity)"), "", x},
+       {IF(up, "Memo: loan money booked as a contribution", "Memo: loan repayments booked as draws")&amp;" (check before posting)", "", ""})))</pre>
+  <table>
+    <tr><th>Lent</th><th>Repaid</th><th>Owed</th><th>Books</th><th>Difference</th><th>Problems</th><th>Over-repaid</th><th>Status</th></tr>
+    <tr><td>20,000.00</td><td>9,000.00</td><td>11,000.00</td><td>12,000.00</td><td>-1,000.00</td><td>0</td><td>0</td><td>Post the entry in D1</td></tr>
+  </table>
+  <p>At 31 December the business owes 11,000.00 (the 15 January repayment is after the as-of date), but the books show 12,000.00. The March repayment of 1,000.00 was coded as a draw. D1 reads: debit <em>Owner loan (liability)</em> 1,000.00, credit <em>Owner draws (equity)</em> 1,000.00. Look at the transactions before posting: if that 1,000 really was a draw, the loan log is what needs fixing.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Type 15,000 in B2 (the July, October and December repayments were booked as draws too). The difference reads -4,000.00 and D1 moves 4,000.00 from draws to the loan.</li>
+    <li>Type 11,000 in B2. The status reads <em>Books match</em> and D1 reads <em>No entry needed: Books match</em>.</li>
+    <li>Change B1 to 2026-06-30 and B2 to 14,000. Lent is 20,000, repaid 1,000, owed 19,000, so the books are 5,000 short: the van deposit was booked as a contribution. D1 flips: debit <em>Owner contributions (equity)</em> 5,000.00, credit <em>Owner loan (liability)</em> 5,000.00.</li>
+    <li>Change the 20 December repayment to 13,000. The balance reaches 1,000 at year end and -1,000 on 15 January, which reads <em>Repaid more than owed</em>; B9 counts 1. The extra 1,000 paid to the owner is a draw, not a repayment.</li>
+    <li>Type <em>repay</em> as a type, <em>n/a</em> as an amount and clear a date. The rows read <em>Type must be Loan in or Repayment</em>, <em>Check amount</em> and <em>Check date</em>; B8 counts 3 and D1 waits: <em>Fix the problem rows first</em>.</li>
+    <li>Clear B1. The totals read 0 and the status reads <em>Enter the as-of date in B1</em>. Clear every row and set B2 to 0: everything reads 0 and <em>Books match</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Business paid a personal bill for you.</strong> That is money out to the owner. Log it as a Repayment if it reduces the loan, or book it as a draw if it doesn't, and write down which.</li>
+    <li><strong>You paid a business bill from your personal card.</strong> That is money in from the owner. Log it as a Loan in with the bill in the note, so the expense and the loan both land in the books.</li>
+    <li><strong>No written terms.</strong> Without a note of what was agreed, a loan is hard to tell apart from a contribution. Write a short dated note of the amount and how it will be repaid and keep it with the books.</li>
+    <li><strong>#REF! in E1 to H1 or D1.</strong> Something is typed in the range the formula spills into. Clear the cells under or beside it.</li>
+  </ul>
+  <p>Next steps: keep the draws themselves straight with the <a href="owner-draws-contributions-google-sheets.html">owner draws and contributions guide</a>, and if the business borrowed from a bank as well, split those payments with the <a href="loan-payment-principal-interest-split-google-sheets.html">loan principal and interest guide</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="owner-draws-contributions-google-sheets.html">How to Track Owner's Draws and Contributions in Google Sheets</a></li><li><a href="loan-payment-principal-interest-split-google-sheets.html">How to Split Loan Payments into Principal and Interest in Google Sheets</a></li><li><a href="balance-sheet-reconciliation-google-sheets.html">How to Reconcile Every Balance Sheet Account in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="bank-reconciliation-google-sheets.html">Guide: bank reconciliation</a> · <a href="owner-loan-to-business-tracker-google-sheets.html">Guide: owner loan</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2026 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
