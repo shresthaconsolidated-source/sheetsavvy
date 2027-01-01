@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Track Chargebacks and Payment Disputes in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Log card chargebacks in Google Sheets, see every response deadline, the funds the processor is holding, your win rate and losses by reason, and get the month-end chargeback journal entry. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/chargeback-dispute-tracker-google-sheets.html" />
+  <meta property="og:title" content="How to Track Chargebacks and Payment Disputes in Google Sheets" />
+  <meta property="og:description" content="Dispute log with deadline alerts, funds held, win rate, reasons ranked and the month-end journal entry. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to track chargebacks and payment disputes in Google Sheets",
+  "description": "Log every dispute with its amount, fee, reason, response deadline and outcome, let formulas check each row and say what to do next, then read the funds held, win rate, reasons table and the month-end journal entry.",
+  "tool": [{"@type": "HowToTool", "name": "Google Sheets"}],
+  "step": [
+    {"@type": "HowToStep", "name": "Dispute log", "text": "Disputes tab Opened/Customer/Order/Amount/Fee/Reason/Respond by/Outcome (Open, Submitted, Won, Lost, Accepted)/Closed with a J1 MAP Check and a K1 Action column (Respond today, Respond in n days, Deadline missed, Waiting for bank) against the as-of date in Report!B1."},
+    {"@type": "HowToStep", "name": "Report", "text": "Report B1 as-of date, B2:B10 open disputes, funds held, respond within 3 days, deadlines missed, win rate, fees this month, lost this month, problem rows and status."},
+    {"@type": "HowToStep", "name": "Journal entry and reasons", "text": "D1 LET journal entry for the month: disputed funds held and chargeback fees against bank, won disputes back to bank, lost ones to chargeback losses; A12 LET + UNIQUE + MAP table of disputes by reason with won, lost, open and lost amount."}
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How do you record a chargeback in the books?", "acceptedAnswer": {"@type": "Answer", "text": "When the processor pulls the money, debit a disputed funds held account (an asset, because you may still win it back) and credit the bank. Debit chargeback fees for the fee. If you win, debit bank and credit disputed funds held. If you lose or accept, debit chargeback losses and credit disputed funds held."}},
+    {"@type": "Question", "name": "Is a chargeback fee refunded if you win?", "acceptedAnswer": {"@type": "Answer", "text": "Usually not. Most processors keep the dispute fee whatever the outcome, so it stays as an expense even on a won dispute. Check your processor's terms; if it does return the fee, record that as a separate credit to chargeback fees."}},
+    {"@type": "Question", "name": "What is a good chargeback win rate?", "acceptedAnswer": {"@type": "Answer", "text": "Merchants who answer every dispute with evidence often win a third to a half of them, and far fewer when the reason is fraud on a card-not-present sale. The biggest drop comes from missed deadlines: a dispute with no response is lost automatically, which is why the tracker flags every deadline."}}
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to track chargebacks and payment disputes in Google Sheets</h1>
+  <p class="muted">Updated 1 January 2027 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> log each dispute on one tab with the amount, the processor's fee, the reason, the respond-by date and the outcome (<em>Open, Submitted, Won, Lost, Accepted</em>). Formulas check every row and tell you what to do next (<em>Respond in 2 day(s)</em>, <em>Deadline missed</em>), and a report shows the money the processor is holding, your win rate, a table of reasons and the month-end journal entry: disputed funds held and chargeback fees against the bank, won disputes back to the bank, lost ones to chargeback losses. With the sample data on 31 December 2026: 4 disputes open, 368.50 held, one deadline missed, a 33% win rate and 209.99 lost in December.</p>
+  </div>
+
+  <h2>1. The dispute log</h2>
+  <p>On a tab named <code>Disputes</code>, put <em>Opened, Customer, Order, Amount, Fee, Reason, Respond by, Outcome, Closed</em> in A1:I1. Copy the opened date, reason and respond-by date from the dispute notice in Stripe, Square, PayPal or your card processor. Outcome is <em>Open</em> (nothing sent yet), <em>Submitted</em> (evidence sent, waiting for the bank), <em>Won</em>, <em>Lost</em> or <em>Accepted</em> (you chose not to fight it); Closed is the date the outcome came through. Sample (a small online shop):</p>
+  <table>
+    <tr><th>Opened</th><th>Customer</th><th>Order</th><th>Amount</th><th>Fee</th><th>Reason</th><th>Respond by</th><th>Outcome</th><th>Closed</th></tr>
+    <tr><td>2 Nov 2026</td><td>Ava Chen</td><td>#2031</td><td>64.00</td><td>15.00</td><td>Not received</td><td>20 Nov 2026</td><td>Won</td><td>12 Dec 2026</td></tr>
+    <tr><td>20 Nov 2026</td><td>Ben Ortiz</td><td>#2045</td><td>120.00</td><td>15.00</td><td>Fraudulent</td><td>8 Dec 2026</td><td>Lost</td><td>18 Dec 2026</td></tr>
+    <tr><td>3 Dec 2026</td><td>Cara Lim</td><td>#2060</td><td>48.50</td><td>15.00</td><td>Not as described</td><td>21 Dec 2026</td><td>Submitted</td><td></td></tr>
+    <tr><td>9 Dec 2026</td><td>Gus Hale</td><td>#2066</td><td>75.00</td><td>15.00</td><td>Subscription canceled</td><td>29 Dec 2026</td><td>Open</td><td></td></tr>
+    <tr><td>10 Dec 2026</td><td>Dev Patel</td><td>#2071</td><td>89.99</td><td>15.00</td><td>Fraudulent</td><td>28 Dec 2026</td><td>Accepted</td><td>14 Dec 2026</td></tr>
+    <tr><td>22 Dec 2026</td><td>Eli Novak</td><td>#2080</td><td>210.00</td><td>15.00</td><td>Duplicate charge</td><td>2 Jan 2027</td><td>Open</td><td></td></tr>
+    <tr><td>27 Dec 2026</td><td>Fay Moss</td><td>#2088</td><td>35.00</td><td>15.00</td><td>Not received</td><td>14 Jan 2027</td><td>Open</td><td></td></tr>
+    </table>
+  <p>J1 checks every row; only OK rows count anywhere else. Open and Submitted disputes must have no closed date, and Won, Lost and Accepted ones need one. An order number used twice is flagged, since one order rarely gets two disputes and a copy-paste double would double the money held:</p>
+  <pre>J1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,E2:E,F2:F,G2:G,H2:H,I2:I,LAMBDA(a,b,c,d,e,f,g,h,x,IF(AND(a=&quot;&quot;,b=&quot;&quot;,c=&quot;&quot;,d=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(a)),&quot;Check opened date&quot;,IF(b=&quot;&quot;,&quot;No customer&quot;,IF(c=&quot;&quot;,&quot;No order number&quot;,IF(OR(NOT(ISNUMBER(d)),d&lt;=0),&quot;Check amount&quot;,IF(AND(e&lt;&gt;&quot;&quot;,OR(NOT(ISNUMBER(e)),e&lt;0)),&quot;Check fee&quot;,IF(f=&quot;&quot;,&quot;No reason&quot;,IF(OR(NOT(ISNUMBER(g)),g&lt;a),&quot;Check respond-by date&quot;,IF(ISNA(MATCH(h,{&quot;Open&quot;;&quot;Submitted&quot;;&quot;Won&quot;;&quot;Lost&quot;;&quot;Accepted&quot;},0)),&quot;Check outcome&quot;,IF(OR(h=&quot;Open&quot;,h=&quot;Submitted&quot;),IF(x&lt;&gt;&quot;&quot;,&quot;Closed date on an open dispute&quot;,IF(COUNTIF(C2:C,c)&gt;1,&quot;Duplicate order&quot;,&quot;OK&quot;)),IF(OR(NOT(ISNUMBER(x)),x&lt;a),&quot;Check closed date&quot;,IF(COUNTIF(C2:C,c)&gt;1,&quot;Duplicate order&quot;,&quot;OK&quot;))))))))))))))}</pre>
+  <p>Make a tab named <code>Report</code> and type today's date in B1 (31 Dec 2026 here). K1 then says what each dispute needs, counting days to the deadline from that date:</p>
+  <pre>K1 ={&quot;Action&quot;;LET(asof,IF(ISNUMBER(Report!B$1),Report!B$1,TODAY()),MAP(A2:A,G2:G,H2:H,J2:J,LAMBDA(a,g,h,j,IF(j&lt;&gt;&quot;OK&quot;,&quot;&quot;,IF(a&gt;asof,&quot;Not opened yet&quot;,IF(h=&quot;Submitted&quot;,&quot;Waiting for bank&quot;,IF(h=&quot;Won&quot;,&quot;Won&quot;,IF(OR(h=&quot;Lost&quot;,h=&quot;Accepted&quot;),&quot;Lost&quot;,IF(g&lt;asof,&quot;Deadline missed&quot;,IF(g=asof,&quot;Respond today&quot;,IF(g-asof&lt;=3,&quot;Respond in &quot;&amp;(g-asof)&amp;&quot; day(s)&quot;,&quot;Gather evidence (&quot;&amp;(g-asof)&amp;&quot; days left)&quot;)))))))))))}</pre>
+  <p>With the sample data: Eli Novak reads <em>Respond in 2 day(s)</em>, Fay Moss <em>Gather evidence (14 days left)</em>, Cara Lim <em>Waiting for bank</em>, and Gus Hale <em>Deadline missed</em>, because 29 December passed with the dispute still Open. A dispute nobody answers is lost by default, so this column is the one to read every morning.</p>
+
+  <h2>2. The report</h2>
+  <p>On <code>Report</code>, labels in A1:A10 and these formulas in B2:B10:</p>
+  <pre>B2 Open disputes:             =IF(NOT(ISNUMBER(B1)),0,COUNTIFS(Disputes!J2:J,&quot;OK&quot;,Disputes!A2:A,&quot;&lt;=&quot;&amp;B1,Disputes!I2:I,&quot;&quot;)+COUNTIFS(Disputes!J2:J,&quot;OK&quot;,Disputes!A2:A,&quot;&lt;=&quot;&amp;B1,Disputes!I2:I,&quot;&gt;&quot;&amp;B1))
+B3 Funds held:                =IF(NOT(ISNUMBER(B1)),0,SUMIFS(Disputes!D2:D,Disputes!J2:J,&quot;OK&quot;,Disputes!A2:A,&quot;&lt;=&quot;&amp;B1,Disputes!I2:I,&quot;&quot;)+SUMIFS(Disputes!D2:D,Disputes!J2:J,&quot;OK&quot;,Disputes!A2:A,&quot;&lt;=&quot;&amp;B1,Disputes!I2:I,&quot;&gt;&quot;&amp;B1))
+B4 Respond within 3 days:     =COUNTIF(Disputes!K2:K,&quot;Respond*&quot;)
+B5 Deadlines missed:          =COUNTIF(Disputes!K2:K,&quot;Deadline missed&quot;)
+B6 Win rate:                  =LET(w,COUNTIFS(Disputes!J2:J,&quot;OK&quot;,Disputes!H2:H,&quot;Won&quot;),l,COUNTIFS(Disputes!J2:J,&quot;OK&quot;,Disputes!H2:H,&quot;Lost&quot;)+COUNTIFS(Disputes!J2:J,&quot;OK&quot;,Disputes!H2:H,&quot;Accepted&quot;),IF(w+l=0,&quot;No closed disputes&quot;,TEXT(w/(w+l),&quot;0%&quot;)&amp;&quot; (&quot;&amp;w&amp;&quot; of &quot;&amp;(w+l)&amp;&quot;)&quot;))
+B7 Fees this month:           =IF(NOT(ISNUMBER(B1)),0,SUMIFS(Disputes!E2:E,Disputes!J2:J,&quot;OK&quot;,Disputes!A2:A,&quot;&gt;=&quot;&amp;EOMONTH(B1,-1)+1,Disputes!A2:A,&quot;&lt;=&quot;&amp;EOMONTH(B1,0)))
+B8 Lost this month:           =IF(NOT(ISNUMBER(B1)),0,SUMIFS(Disputes!D2:D,Disputes!J2:J,&quot;OK&quot;,Disputes!H2:H,&quot;Lost&quot;,Disputes!I2:I,&quot;&gt;=&quot;&amp;EOMONTH(B1,-1)+1,Disputes!I2:I,&quot;&lt;=&quot;&amp;EOMONTH(B1,0))+SUMIFS(Disputes!D2:D,Disputes!J2:J,&quot;OK&quot;,Disputes!H2:H,&quot;Accepted&quot;,Disputes!I2:I,&quot;&gt;=&quot;&amp;EOMONTH(B1,-1)+1,Disputes!I2:I,&quot;&lt;=&quot;&amp;EOMONTH(B1,0)))
+B9 Problem rows:              =SUMPRODUCT((Disputes!J2:J&lt;&gt;&quot;&quot;)*(Disputes!J2:J&lt;&gt;&quot;OK&quot;))
+B10 Status:                    =IF(NOT(ISNUMBER(B1)),&quot;Type the as-of date in B1&quot;,IF(COUNTIF(Disputes!J2:J,&quot;OK&quot;)=0,&quot;No disputes yet&quot;,IF(B9&gt;0,&quot;Problem rows to fix: &quot;&amp;B9,IF(B5&gt;0,&quot;Deadline missed on &quot;&amp;B5&amp;&quot; dispute(s)&quot;,IF(B4&gt;0,&quot;Respond to &quot;&amp;B4&amp;&quot; dispute(s) within 3 days&quot;,IF(B2&gt;0,B2&amp;&quot; dispute(s) still open&quot;,&quot;All disputes closed&quot;))))))</pre>
+  <p>B2 and B3 count a dispute as open on the B1 date if it was opened by then and had not closed by then, so they also work for a past month-end: B3 is what your <em>Disputed funds held</em> account should show on that date. B6 counts every closed dispute, and <em>Accepted</em> counts as a loss. B7 and B8 cover the calendar month of B1. With the sample data: 4 open, 368.50 held, 1 to answer within 3 days, 1 deadline missed, <em>33% (1 of 3)</em>, 75.00 of fees and 209.99 lost in December, no problem rows, and B10 reads <em>Deadline missed on 1 dispute(s)</em>.</p>
+
+  <h2>3. The month-end journal entry</h2>
+  <p>When a dispute opens, the processor pulls the amount and a fee from your balance straight away. You may still win the amount back, so park it in an asset account (<em>Disputed funds held</em>) instead of writing it off, and move it out when the outcome arrives. In D1:</p>
+  <pre>D1 =IF(NOT(ISNUMBER(B1)),&quot;&quot;,LET(start,EOMONTH(B1,-1)+1,finish,EOMONTH(B1,0),opened,SUMIFS(Disputes!D2:D,Disputes!J2:J,&quot;OK&quot;,Disputes!A2:A,&quot;&gt;=&quot;&amp;start,Disputes!A2:A,&quot;&lt;=&quot;&amp;finish),fees,B7,wonamt,SUMIFS(Disputes!D2:D,Disputes!J2:J,&quot;OK&quot;,Disputes!H2:H,&quot;Won&quot;,Disputes!I2:I,&quot;&gt;=&quot;&amp;start,Disputes!I2:I,&quot;&lt;=&quot;&amp;finish),lostamt,B8,posted,TEXT(finish,&quot;d mmm yyyy&quot;),IF(opened+fees+wonamt+lostamt=0,&quot;No dispute activity this month&quot;,VSTACK({&quot;Date&quot;,&quot;Account&quot;,&quot;Debit&quot;,&quot;Credit&quot;,&quot;Memo&quot;},FILTER(VSTACK(HSTACK(posted,&quot;Disputed funds held&quot;,opened,&quot;&quot;,&quot;Disputes opened&quot;),HSTACK(posted,&quot;Chargeback fees&quot;,fees,&quot;&quot;,&quot;Fees charged&quot;),HSTACK(posted,&quot;Bank&quot;,&quot;&quot;,opened+fees,&quot;Pulled by processor&quot;),HSTACK(posted,&quot;Bank&quot;,wonamt,&quot;&quot;,&quot;Won, funds returned&quot;),HSTACK(posted,&quot;Disputed funds held&quot;,&quot;&quot;,wonamt,&quot;Won&quot;),HSTACK(posted,&quot;Chargeback losses&quot;,lostamt,&quot;&quot;,&quot;Lost or accepted&quot;),HSTACK(posted,&quot;Disputed funds held&quot;,&quot;&quot;,lostamt,&quot;Lost or accepted&quot;)),VSTACK(opened,fees,opened+fees,wonamt,wonamt,lostamt,lostamt)&gt;0),HSTACK(&quot;&quot;,&quot;Total&quot;,opened+fees+wonamt+lostamt,opened+fees+wonamt+lostamt,&quot;&quot;)))))</pre>
+  <table>
+    <tr><th>Date</th><th>Account</th><th>Debit</th><th>Credit</th><th>Memo</th></tr>
+    <tr><td>31 Dec 2026</td><td>Disputed funds held</td><td>458.49</td><td></td><td>Disputes opened</td></tr>
+    <tr><td>31 Dec 2026</td><td>Chargeback fees</td><td>75.00</td><td></td><td>Fees charged</td></tr>
+    <tr><td>31 Dec 2026</td><td>Bank</td><td></td><td>533.49</td><td>Pulled by processor</td></tr>
+    <tr><td>31 Dec 2026</td><td>Bank</td><td>64.00</td><td></td><td>Won, funds returned</td></tr>
+    <tr><td>31 Dec 2026</td><td>Disputed funds held</td><td></td><td>64.00</td><td>Won</td></tr>
+    <tr><td>31 Dec 2026</td><td>Chargeback losses</td><td>209.99</td><td></td><td>Lost or accepted</td></tr>
+    <tr><td>31 Dec 2026</td><td>Disputed funds held</td><td></td><td>209.99</td><td>Lost or accepted</td></tr>
+    <tr><td></td><td>Total</td><td>807.48</td><td>807.48</td><td></td></tr>
+  </table>
+  <p>Lines with nothing in them drop out (November has only the first three). After this entry the <em>Disputed funds held</em> account carries 368.50 into January, matching B3. If your payouts already land in the books net of disputes, use the bank lines as a check on how the payout was split instead of posting them a second time.</p>
+
+  <h2>4. Which reasons cost you money</h2>
+  <p>In A12, every dispute grouped by reason, most frequent first:</p>
+  <pre>A12 =IF(COUNTIF(Disputes!J2:J,&quot;OK&quot;)=0,&quot;&quot;,LET(reasons,UNIQUE(FILTER(Disputes!F2:F,Disputes!J2:J=&quot;OK&quot;)),total,MAP(reasons,LAMBDA(x,COUNTIFS(Disputes!F2:F,x,Disputes!J2:J,&quot;OK&quot;))),won,MAP(reasons,LAMBDA(x,COUNTIFS(Disputes!F2:F,x,Disputes!J2:J,&quot;OK&quot;,Disputes!H2:H,&quot;Won&quot;))),lost,MAP(reasons,LAMBDA(x,COUNTIFS(Disputes!F2:F,x,Disputes!J2:J,&quot;OK&quot;,Disputes!H2:H,&quot;Lost&quot;)+COUNTIFS(Disputes!F2:F,x,Disputes!J2:J,&quot;OK&quot;,Disputes!H2:H,&quot;Accepted&quot;))),lostsum,MAP(reasons,LAMBDA(x,SUMIFS(Disputes!D2:D,Disputes!F2:F,x,Disputes!J2:J,&quot;OK&quot;,Disputes!H2:H,&quot;Lost&quot;)+SUMIFS(Disputes!D2:D,Disputes!F2:F,x,Disputes!J2:J,&quot;OK&quot;,Disputes!H2:H,&quot;Accepted&quot;))),VSTACK({&quot;Reason&quot;,&quot;Disputes&quot;,&quot;Won&quot;,&quot;Lost&quot;,&quot;Open&quot;,&quot;Lost amount&quot;},SORT(HSTACK(reasons,total,won,lost,MAP(total,won,lost,LAMBDA(a,b,c,a-b-c)),lostsum),2,FALSE,6,FALSE),HSTACK(&quot;Total&quot;,SUM(total),SUM(won),SUM(lost),SUM(total)-SUM(won)-SUM(lost),SUM(lostsum)))))</pre>
+  <table>
+    <tr><th>Reason</th><th>Disputes</th><th>Won</th><th>Lost</th><th>Open</th><th>Lost amount</th></tr>
+    <tr><td>Fraudulent</td><td>2</td><td>0</td><td>2</td><td>0</td><td>209.99</td></tr>
+    <tr><td>Not received</td><td>2</td><td>1</td><td>0</td><td>1</td><td>0</td></tr>
+    <tr><td>Not as described</td><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+    <tr><td>Subscription canceled</td><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+    <tr><td>Duplicate charge</td><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+    <tr><td>Total</td><td>7</td><td>1</td><td>2</td><td>4</td><td>209.99</td></tr>
+  </table>
+  <p>Both fraud disputes were lost, while the <em>Not received</em> one was won with a tracking number. That points to checking address verification on card orders before shipping.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Add rows with the opened date typed as <em>yesterday</em>, no customer, an amount of 0, a fee of -5, no reason, a respond-by date before the opened date, <em>Pending</em> as the outcome, a closed date on an Open dispute, a Won dispute with no closed date, order #2031 again and a row with no order number. They read <em>Check opened date</em>, <em>No customer</em>, <em>Check amount</em>, <em>Check fee</em>, <em>No reason</em>, <em>Check respond-by date</em>, <em>Check outcome</em>, <em>Closed date on an open dispute</em>, <em>Check closed date</em>, <em>Duplicate order</em> (on both #2031 rows) and <em>No order number</em>; B9 counts 12 and B10 reads <em>Problem rows to fix: 12</em>. Ava Chen's won dispute drops out until the duplicate is fixed, so the win rate reads <em>0% (0 of 2)</em>.</li>
+    <li>Change B1 to 30 Nov 2026. The five December disputes read <em>Not opened yet</em>, B2 shows 2 open and B3 184.00 held (Ava Chen and Ben Ortiz, both still open then), and the entry is dated 30 Nov 2026 with only the opened, fees and bank lines (184.00, 30.00, 214.00).</li>
+    <li>Change B1 to 15 Dec 2026. B2 shows 3 open and B3 243.50: Ben Ortiz's dispute had not closed yet, while Ava Chen's and Dev Patel's had.</li>
+    <li>Change B1 to 28 Dec 2026. Gus Hale reads <em>Respond in 1 day(s)</em> instead of <em>Deadline missed</em>. On 15 Feb 2027 all three open disputes read <em>Deadline missed</em> and D1 reads <em>No dispute activity this month</em>.</li>
+    <li>Clear B1. B10 reads <em>Type the as-of date in B1</em> and K1 counts days from today instead. Clear the <code>Disputes</code> tab: B10 reads <em>No disputes yet</em>, B6 <em>No closed disputes</em> and every total is 0.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>A partial chargeback.</strong> Enter only the disputed amount, not the order total.</li>
+    <li><strong>The customer also got a refund.</strong> Then you've paid twice. Accept the dispute only if no refund went out; otherwise send the refund record as your evidence.</li>
+    <li><strong>Inquiries and retrievals.</strong> Some processors send an inquiry before a formal dispute, with no money pulled yet. Log it only once funds are actually taken, or the funds held figure will be too high.</li>
+    <li><strong>Fee returned on a win.</strong> Most processors keep it. If yours gives it back, record the refund as a credit to chargeback fees in that month.</li>
+    <li><strong>#REF! in J, K, D1 or A12.</strong> Something is typed in the range the formula spills into. Clear it.</li>
+  </ul>
+  <p>Next steps: see what the processor costs you overall with <a href="card-processing-fees-effective-rate-google-sheets.html">card processing fees and the effective rate</a>, tie payouts to the bank with <a href="stripe-payout-reconciliation-google-sheets.html">Stripe payout reconciliation</a>, and track ordinary returns with <a href="customer-refunds-tracker-google-sheets.html">a customer refunds tracker</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="customer-refunds-tracker-google-sheets.html">How to Track Customer Refunds and Returns in Google Sheets</a></li><li><a href="paypal-reconciliation-google-sheets.html">How to Reconcile PayPal in Google Sheets (Sales, Fees, Refunds and Transfers)</a></li><li><a href="card-processing-fees-effective-rate-google-sheets.html">How to Calculate Your Card Processing Fee Rate in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="month-end-close-checklist-google-sheets.html">Guide: month-end close</a> · <a href="chargeback-dispute-tracker-google-sheets.html">Guide: chargebacks</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2027 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
