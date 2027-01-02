@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Reconcile Square Deposits to Sales in Google Sheets — Sheet Savvy</title>
+  <meta name="description" content="Square deposits never match the day&#x27;s sales. Match each bank deposit to the Square transactions it pays out (net of fees and refunds), find missing or short deposits and build the entry. Formulas tested." />
+  <link rel="canonical" href="https://shresthaconsolidated-source.github.io/sheetsavvy/guides/reconcile-square-deposits-to-sales-google-sheets.html" />
+  <meta property="og:title" content="How to Reconcile Square Deposits to Sales in Google Sheets" />
+  <meta property="og:description" content="Square deposits never match the day&#x27;s sales. Match each bank deposit to the Square transactions it pays out (net of fees and refunds), find missing or short deposits and build the entry. Formulas tested." />
+  <meta property="og:type" content="article" />
+  <link rel="stylesheet" href="../assets/legal.css" />
+  <style>
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 1rem; white-space: pre; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; color: #475569; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .answer { background: #fff; border-left: 4px solid #16a34a; padding: 0.9rem 1rem; margin: 1rem 0 1.5rem; }
+    .cta { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.1rem 1.2rem; margin-top: 2rem; }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to Reconcile Square Deposits to Sales in Google Sheets",
+  "description": "Paste the Square transactions export and the Square deposits from your bank statement into Google Sheets. Each transaction gets its net after fees and an expected payout date (sale date plus your payout delay in business days). Each bank deposit is compared with the Square net due that day and reads Matched, Off by $X, Two deposits on one date or No Square sales for this payout. A report totals gross sales, fees, net due, deposits, money not paid out yet, missing deposits, the effective fee rate and problem rows, and builds the journal entry.",
+  "tool": [
+    {
+      "@type": "HowToTool",
+      "name": "Google Sheets"
+    }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Square transactions",
+      "text": "Export Transactions from the Square Dashboard and put Date, Transaction ID, Gross and Fees in A1:D1 of a tab named Square, refunds as negative gross."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Row checks and payout date",
+      "text": "E1 checks each row (bad date, missing amount, duplicate ID, fee larger than the sale), F1 gives net after fees and G1 the expected payout date: the sale date plus your payout delay in business days, so weekend sales land on Monday."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Bank deposits",
+      "text": "Put Date, Description and Amount of each Square deposit in A1:C1 of a Bank tab. D1 adds up the Square net expected on that date, E1 the difference and F1 reads Matched, Off by $X, Two deposits on one date or No Square sales for this payout."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Report",
+      "text": "B1 to B13 give gross sales, fees, net due, deposits, money not paid out yet, net missing from the bank, deposit differences, the effective fee rate, problem rows and a status."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Journal entry",
+      "text": "D1 builds the entry: Dr bank for the deposits, Dr card processing fees, Dr or Cr a Square clearing account for the timing difference and Cr sales net of refunds."
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why doesn't my Square deposit match my sales for the day?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Square pays out the day's card sales minus its processing fees and minus any refunds, usually the next business day. Sales from Friday, Saturday and Sunday often arrive together on Monday. So a deposit equals one or more days of net sales, not the gross sales total you see in the sales report."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Should I record Square deposits as sales?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Record gross sales as income and the Square fees as an expense, then match the deposit against them. Booking only the deposit as sales understates both your sales and your fees, and the bank reconciliation still has to tie."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is a Square clearing account?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A balance sheet account that holds money Square owes you. Sales and fees go in, deposits come out. At month end its balance should equal the net sales that have not been paid out yet, which is the Not paid out yet figure on the Report tab."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="../index.html" class="logo">Sheet<span>Savvy</span></a><a href="../index.html#bookkeeping" class="nav-cta">Small-Business Bookkeeping template →</a></div></nav>
+<main class="legal">
+  <h1>How to Reconcile Square Deposits to Sales in Google Sheets</h1>
+  <p class="muted">Updated 2 January 2027 · 6-minute read</p>
+
+  <div class="answer">
+    <p><strong>Short answer:</strong> a Square deposit is not a day's sales. It is one or more days of card sales <em>minus Square's fees and minus refunds</em>, paid the next business day, with Friday to Sunday arriving together on Monday. Paste the Square transactions export and the bank deposits into Google Sheets, give each sale an expected payout date, add up the net per payout date and compare it with each deposit. Every deposit then reads <em>Matched</em> or <em>Off by $X</em>, and a report shows what hasn't been paid out yet.</p>
+  </div>
+
+  <h2>1. The Square transactions</h2>
+  <p>In the Square Dashboard go to Transactions, pick the month and export. Keep four columns on a tab named <code>Square</code>: <em>Date, Transaction ID, Gross, Fees</em> in A1:D1. Refunds go in as negative gross. A small café's week:</p>
+  <table>
+    <tr><th>Date</th><th>Transaction ID</th><th>Gross</th><th>Fees</th></tr>
+    <tr><td>Mon 7 Dec</td><td>T001</td><td>85.00</td><td>2.36</td></tr><tr><td>Mon 7 Dec</td><td>T002</td><td>42.50</td><td>1.25</td></tr><tr><td>Mon 7 Dec</td><td>T003</td><td>120.00</td><td>3.27</td></tr><tr><td>Tue 8 Dec</td><td>T004</td><td>64.00</td><td>1.81</td></tr><tr><td>Tue 8 Dec</td><td>T005</td><td>210.00</td><td>5.61</td></tr><tr><td>Wed 9 Dec</td><td>T006</td><td>38.75</td><td>1.16</td></tr><tr><td>Wed 9 Dec</td><td>T007</td><td>-20.00</td><td>0.00</td></tr><tr><td>Thu 10 Dec</td><td>T008</td><td>150.00</td><td>4.05</td></tr><tr><td>Thu 10 Dec</td><td>T009</td><td>27.00</td><td>0.85</td></tr><tr><td>Fri 11 Dec</td><td>T010</td><td>95.00</td><td>2.62</td></tr><tr><td>Fri 11 Dec</td><td>T011</td><td>60.00</td><td>1.71</td></tr><tr><td>Sat 12 Dec</td><td>T012</td><td>180.00</td><td>4.83</td></tr><tr><td>Sun 13 Dec</td><td>T013</td><td>45.00</td><td>1.32</td></tr>
+  </table>
+  <p>Then three formulas. Each fills its whole column, so keep the cells below them empty:</p>
+  <pre>E1 ={&quot;Check&quot;;MAP(A2:A,B2:B,C2:C,D2:D,LAMBDA(d,id,g,f,IF(AND(d=&quot;&quot;,id=&quot;&quot;,g=&quot;&quot;),&quot;&quot;,IF(NOT(ISNUMBER(d)),&quot;Bad date&quot;,IF(NOT(ISNUMBER(g)),&quot;Amount needed&quot;,IF(AND(id&lt;&gt;&quot;&quot;,COUNTIF(B2:B,id)&gt;1),&quot;Duplicate ID&quot;,IF(AND(g&gt;0,ISNUMBER(f),f&gt;g),&quot;Fee larger than sale&quot;,&quot;OK&quot;)))))))}
+F1 ={&quot;Net&quot;;ARRAYFORMULA(IF(ISNUMBER(C2:C),C2:C-IF(ISNUMBER(D2:D),D2:D,0),&quot;&quot;))}
+G1 ={&quot;Payout date&quot;;ARRAYFORMULA(IF(ISNUMBER(A2:A)*ISNUMBER(C2:C),WORKDAY(INT(A2:A),Report!B1),&quot;&quot;))}</pre>
+  <p>E1 checks every row, F1 is gross minus fees, and G1 is the date the money should reach the bank: the sale date plus the payout delay in Report!B1, counted in business days, so Saturday and Sunday sales move to Monday. Format column G as a date.</p>
+
+  <h2>2. The bank deposits</h2>
+  <p>On a tab named <code>Bank</code>, put <em>Date, Description, Amount</em> in A1:C1 and copy in only the Square deposits from the bank statement:</p>
+  <table>
+    <tr><th>Date</th><th>Description</th><th>Amount</th><th>What it is</th></tr>
+    <tr><td>8 Dec 2026</td><td>SQUARE INC DEPOSIT</td><td>240.62</td><td>Sales of 7 Dec</td></tr><tr><td>9 Dec 2026</td><td>SQUARE INC DEPOSIT</td><td>266.58</td><td>Sales of 8 Dec</td></tr><tr><td>10 Dec 2026</td><td>SQUARE INC DEPOSIT</td><td>17.59</td><td>Sales of 9 Dec less the 20.00 refund</td></tr><tr><td>11 Dec 2026</td><td>SQUARE INC DEPOSIT</td><td>172.10</td><td>Sales of 10 Dec</td></tr><tr><td>14 Dec 2026</td><td>SQUARE INC DEPOSIT</td><td>369.52</td><td>Fri, Sat and Sun together</td></tr>
+  </table>
+  <pre>D1 ={&quot;Square net&quot;;MAP(A2:A,C2:C,LAMBDA(d,a,IF(a=&quot;&quot;,&quot;&quot;,SUMIFS(Square!F2:F,Square!G2:G,d,Square!E2:E,&quot;OK&quot;))))}
+E1 ={&quot;Difference&quot;;ARRAYFORMULA(IF(C2:C=&quot;&quot;,&quot;&quot;,ROUND(C2:C-D2:D,2)))}
+F1 ={&quot;Status&quot;;MAP(A2:A,C2:C,D2:D,E2:E,LAMBDA(d,a,x,df,IF(a=&quot;&quot;,&quot;&quot;,IF(NOT(ISNUMBER(d)),&quot;Bad date&quot;,IF(COUNTIF(A2:A,d)&gt;1,&quot;Two deposits on one date&quot;,IF(x=0,&quot;No Square sales for this payout&quot;,IF(df=0,&quot;Matched&quot;,&quot;Off by &quot;&amp;TEXT(df,&quot;#,##0.00&quot;))))))))}</pre>
+  <p>D1 adds up the Square net due on each deposit date, E1 is the difference and F1 gives the status. In the sample all five deposits read <em>Matched</em>, including the 17.59 on 10 December, which looks wrong until you see the 20.00 refund taken out of that day's sales.</p>
+
+  <h2>3. The report</h2>
+  <p>On a tab named <code>Report</code>, labels in A1:A13 and values in B1:B13 (type your payout delay in B1; 1 is Square's standard next-business-day deposit):</p>
+  <pre>B1  Payout delay (business days): 1
+B2  Bank data through:      =IFERROR(MAX(Bank!A2:A),&quot;&quot;)
+B3  Gross sales:            =SUMIFS(Square!C2:C,Square!E2:E,&quot;OK&quot;)
+B4  Fees:                   =SUMIFS(Square!D2:D,Square!E2:E,&quot;OK&quot;)
+B5  Net due:                =B3-B4
+B6  Deposits in bank:       =SUM(Bank!C2:C)
+B7  Not paid out yet:       =IFERROR(SUM(FILTER(Square!F2:F,Square!E2:E=&quot;OK&quot;,Square!G2:G&gt;B2)),0)
+B8  Missing from bank:      =IFERROR(SUM(FILTER(Square!F2:F,Square!E2:E=&quot;OK&quot;,Square!G2:G&lt;=B2,ISNA(MATCH(Square!G2:G,Bank!A2:A,0)))),0)
+B9  Deposit differences:    =SUMIFS(Bank!E2:E,Bank!F2:F,&quot;Off by*&quot;)
+B10 Deposits with no sales: =SUMIFS(Bank!C2:C,Bank!F2:F,&quot;No Square*&quot;)
+B11 Effective fee rate:     =IF(B3&lt;=0,&quot;&quot;,B4/B3)
+B12 Problems:               =SUMPRODUCT((Square!E2:E&lt;&gt;&quot;&quot;)*(Square!E2:E&lt;&gt;&quot;OK&quot;))+COUNTIF(Bank!F2:F,&quot;Bad date&quot;)+COUNTIF(Bank!F2:F,&quot;Two deposits*&quot;)
+B13 Status:                 =IF(AND(B3=0,COUNT(Bank!C2:C)=0),&quot;Paste the Square transactions and bank deposits&quot;,IF(B12&gt;0,B12&amp;&quot; rows to fix&quot;,IF(OR(B8&lt;&gt;0,B9&lt;&gt;0,B10&lt;&gt;0),&quot;Deposits differ: see the Bank tab&quot;,IF(B7=0,&quot;Reconciled&quot;,&quot;Reconciled, &quot;&amp;TEXT(B7,&quot;#,##0.00&quot;)&amp;&quot; not paid out yet&quot;))))</pre>
+  <p>Format B11 as a percent. The sample gives gross sales 1,097.25, fees 30.84, net due 1,066.41, deposits 1,066.41, nothing missing or short, an effective fee rate of 2.81% and the status <em>Reconciled</em>.</p>
+
+  <h2>4. The journal entry</h2>
+  <p>In D1 of the Report tab:</p>
+  <pre>={&quot;Account&quot;,&quot;Debit&quot;,&quot;Credit&quot;;&quot;Bank (Square deposits)&quot;,B6,&quot;&quot;;&quot;Card processing fees&quot;,B4,&quot;&quot;;&quot;Square clearing&quot;,IF(ROUND(B3-B4-B6,2)&gt;0,ROUND(B3-B4-B6,2),&quot;&quot;),IF(ROUND(B3-B4-B6,2)&lt;0,ROUND(B6-B3+B4,2),&quot;&quot;);&quot;Sales (net of refunds)&quot;,&quot;&quot;,B3}</pre>
+  <table>
+    <tr><th>Account</th><th>Debit</th><th>Credit</th></tr>
+    <tr><td>Bank (Square deposits)</td><td>1,066.41</td><td></td></tr>
+    <tr><td>Card processing fees</td><td>30.84</td><td></td></tr>
+    <tr><td>Square clearing</td><td></td><td></td></tr>
+    <tr><td>Sales (net of refunds)</td><td></td><td>1,097.25</td></tr>
+  </table>
+  <p>Sales are booked gross and the fees as an expense, so both show in full on the profit and loss. The Square clearing line carries whatever Square still owes you (or any gap you haven't explained yet), so the entry always balances. If you already post daily sales from Square's sales summary, skip the sales line and use the Bank tab only to prove each deposit.</p>
+
+  <h2>What the checks catch (tested)</h2>
+  <ul>
+    <li>Change the 9 December deposit to 261.58. It reads <em>Off by -5.00</em>, B9 shows -5, B13 reads <em>Deposits differ: see the Bank tab</em> and the entry puts 5.00 on Square clearing.</li>
+    <li>Leave out the 14 December deposit (the statement stops on the 11th). B7 shows 369.52, B13 reads <em>Reconciled, 369.52 not paid out yet</em> and the entry debits Square clearing 369.52: money in transit at month end.</li>
+    <li>Delete the 11 December deposit but keep the 14th. B8 shows 172.10 missing from the bank: a payout that never arrived, or landed in a different account.</li>
+    <li>Add a repeated transaction ID, a date typed as 12/40/2026, a row with no amount and a 1.00 sale with a 2.00 fee. They read <em>Duplicate ID</em> (both rows), <em>Bad date</em>, <em>Amount needed</em> and <em>Fee larger than sale</em>, are left out of the totals, and B13 reads <em>5 rows to fix</em>.</li>
+    <li>Add a second deposit on 9 December and a 50.00 deposit on 15 December. They read <em>Two deposits on one date</em> and <em>No Square sales for this payout</em>.</li>
+    <li>Set the payout delay to 2. Almost every deposit reads <em>Off by …</em>: a quick sign the delay setting doesn't match your account. Clear both tabs and B13 reads <em>Paste the Square transactions and bank deposits</em>.</li>
+  </ul>
+
+  <h2>Common problems</h2>
+  <ul>
+    <li><strong>Every deposit is off by one day's sales.</strong> Square closes each business day at the close-of-day time set in the Dashboard's transfer settings, so sales after that time belong to the next day's deposit. Move those rows' dates forward by one day, or export with the same close-of-day time.</li>
+    <li><strong>Instant or same-day transfers.</strong> These arrive the same day with an extra fee, so the usual payout dates no longer apply. Reconcile those days by hand and add the transfer fee to the Fees total.</li>
+    <li><strong>Two deposits on one date.</strong> A manual transfer plus the daily deposit, or two Square locations paying into one account. Add the two amounts into one row, or reconcile each location on its own sheet.</li>
+    <li><strong>Chargebacks and Square Loans repayments.</strong> Square takes them out of the deposit. Add them as negative rows on the Square tab so the net matches, and post them to their own accounts.</li>
+    <li><strong>#REF! in a formula cell.</strong> Something is typed in the column that formula fills. Clear the cells under it.</li>
+  </ul>
+  <p>Next steps: for processors that send a payout ID (Stripe, Shopify), use the <a href="stripe-payout-reconciliation-google-sheets.html">payout reconciliation guide</a>, and check what processing costs you with the <a href="card-processing-fees-effective-rate-google-sheets.html">card fee rate guide</a>.</p>
+
+  <div class="cta">
+    <p><strong>Want the rest of the books in one place?</strong> The <a href="../index.html#bookkeeping">Sheet Savvy Small-Business Bookkeeping template</a> has a transaction log with category dropdowns, a live profit and loss statement, a dashboard and a bank reconciliation tab. One-time price, works in any Google account.</p>
+  </div>
+  <div class="related" style="margin-top:2rem;">
+    <h2>Related guides</h2>
+    <ul><li><a href="stripe-payout-reconciliation-google-sheets.html">Reconcile Stripe payouts to bank deposits in Google Sheets</a></li><li><a href="cash-drawer-reconciliation-google-sheets.html">Reconcile a cash drawer in Google Sheets</a></li><li><a href="bank-reconciliation-google-sheets.html">Monthly bank reconciliation in Google Sheets</a></li></ul>
+    <p><a href="index.html">All Google Sheets bookkeeping guides →</a></p>
+  </div>
+</main>
+<footer>
+  <p style="margin-bottom:0.5rem;"><a href="../index.html#templates">Templates</a> · <a href="stripe-payout-reconciliation-google-sheets.html">Guide: Stripe payouts</a> · <a href="reconcile-square-deposits-to-sales-google-sheets.html">Guide: Square deposits</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="mailto:ashishoct35@gmail.com">Contact</a></p>
+  <p>© 2027 Sheet Savvy · Operated by Ashish Shrestha</p>
+</footer>
+</body>
+</html>
